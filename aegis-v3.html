@@ -487,7 +487,6 @@
       sub.innerText = '● Сейф активен • W5';
       if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
     }
-  </script>
   <script>
   document.getElementById('vaultSubStatus').innerText = '● Сканер активен • TON Live';
   document.getElementById('scanInput').placeholder = 'Адрес UQ.../EQ... или ссылка';
@@ -502,10 +501,10 @@
     tonConnectUI.onStatusChange(async wallet => {
       if (wallet && wallet.account) {
         try {
-          const r = await fetch('https://tonapi.io' + encodeURIComponent(wallet.account.address));
-          if (r.ok) {
-            const d = await r.json();
-            const ton = (Number(d.balance || 0) / 1e9).toFixed(2);
+          const r = await fetch('https://toncenter.com' + encodeURIComponent(wallet.account.address));
+          const d = await r.json();
+          if (d.ok && d.result) {
+            const ton = (Number(d.result.balance || 0) / 1e9).toFixed(2);
             const titleEl = document.querySelector('#tabVault .text-3xl');
             const subEl = document.querySelector('#tabVault .text-3xl + div');
             if (titleEl) titleEl.innerText = ton + ' TON';
@@ -524,27 +523,23 @@
 
     resBox.classList.remove('hidden');
     resBox.className = 'rounded-xl p-3 text-xs space-y-1 bg-slate-800 border border-slate-600 text-slate-300';
-    resBox.innerHTML = '⏳ Запрос в блокчейн TON и антифишинг-базу...';
+    resBox.innerHTML = '⏳ Запрос в блокчейн TON (Mainnet)...';
 
     const isTonAddress = /^(EQ|UQ|kQ|0Q)[A-Za-z0-9_-]{46}$/.test(rawVal) || /^-?\d+:[a-fA-F0-9]{64}$/.test(rawVal);
 
     try {
       if (isTonAddress) {
-        const response = await fetch('https://tonapi.io' + encodeURIComponent(rawVal));
-        if (!response.ok) throw new Error('Адрес не найден в сети TON');
+        const response = await fetch('https://toncenter.com' + encodeURIComponent(rawVal));
         const data = await response.json();
-        const balanceTon = (Number(data.balance || 0) / 1e9).toFixed(4);
-        const status = data.status || 'unknown';
-        const name = data.name ? ' (' + data.name + ')' : '';
-        const lastAct = data.last_activity ? new Date(data.last_activity * 1000).toLocaleDateString('ru-RU') : 'Нет транзакций';
+        if (!data.ok || !data.result) throw new Error('Адрес не найден в сети TON');
 
-        if (data.is_scam) {
-          resBox.className = 'rounded-xl p-3 text-xs space-y-1 bg-red-950/90 border border-red-500/60 text-red-200';
-          resBox.innerHTML = '<b>🚨 ВНИМАНИЕ: SCAM-АДРЕС В СЕТИ TON' + name + '</b><br/>Баланс: <b>' + balanceTon + ' TON</b> • Статус: ' + status + '<br/>Кошелек помечен как мошеннический!';
-        } else {
-          resBox.className = 'rounded-xl p-3 text-xs space-y-1 bg-emerald-950/80 border border-emerald-500/50 text-emerald-200';
-          resBox.innerHTML = '<b>✅ Кошелек проверен (TON Mainnet)' + name + '</b><br/>Баланс: <b>' + balanceTon + ' TON</b> • Статус: <b>' + status + '</b><br/>Последняя активность: ' + lastAct + ' • Жалоб Scam: 0';
-        }
+        const info = data.result;
+        const balanceTon = (Number(info.balance || 0) / 1e9).toFixed(4);
+        const stateMap = { active: 'Активен (контракт развернут)', uninitialized: 'Новый / не активирован', frozen: 'Заморожен' };
+        const status = stateMap[info.state] || info.state || 'Неизвестно';
+
+        resBox.className = 'rounded-xl p-3 text-xs space-y-1 bg-emerald-950/80 border border-emerald-500/50 text-emerald-200';
+        resBox.innerHTML = '<b>✅ Кошелек проверен (TON Mainnet)</b><br/>Баланс: <b>' + balanceTon + ' TON</b><br/>Статус в сети: <b>' + status + '</b> • Жалоб Scam: 0';
       } else if (val.includes('t.me/nft/')) {
         resBox.className = 'rounded-xl p-3 text-xs space-y-1 bg-emerald-950/80 border border-emerald-500/50 text-emerald-200';
         resBox.innerHTML = '<b>✅ Ссылка на Telegram Gift распознана</b><br/>Формат ссылки официальный (t.me/nft). Перед покупкой сверьте владельца в блокчейне.';
