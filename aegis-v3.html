@@ -4,15 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Aegis Security for TON</title>
-  <script>
-    const libs = [
-      'telegram.org/js/telegram-web-app.js',
-      'https://tailwindcss.com',
-      'https://unpkg.com'
-    ];
-    libs.forEach(path => {
-      document.write('<scr' + 'ipt src="https:/' + '/' + path + '"></scr' + 'ipt>');
-    });
+    <script>
+    [
+      ['https:/', '/telegram.org/js/telegram-web-app.js'].join(''),
+      ['https:/', '/https://tailwindcss.com'].join(''),
+      ['https:/', '/https://unpkg.com'].join('')
+    ].forEach(u => document.write('<scr' + 'ipt src="' + u + '"></scr' + 'ipt>'));
   </script>
   <style>
     body { background-color: #0B0F19; color: #F8FAFC; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
