@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Aegis Security for TON</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></script>
+  <style>
+    body {
+      background-color: #0B0F19;
+      color: #F8FAFC;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-card {
+      background: rgba(30, 41, 59, 0.75);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    input[type="range"] {
+      accent-color: #22d3ee;
+    }
+    /* Кастомизация кнопки TON Connect под компактный хедер */
+    #ton-connect tc-root button {
+      height: 32px !important;
+      padding: 0 12px !important;
+      font-size: 12px !important;
+      border-radius: 9999px !important;
+      background-color: #0284c7 !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24 select-none">
+
+  <!-- Баннер экстренной заморозки -->
+  <div id="frozenBanner" class="hidden bg-red-600 text-white p-4 sticky top-0 z-50 shadow-lg border-b border-red-400">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center space-x-2">
+        <span class="text-2xl">🚨</span>
+        <div>
+          <div class="font-bold text-xs uppercase tracking-wider">УМНЫЙ СЕЙФ ЗАМОРОЖЕН</div>
+          <div class="text-[11px] text-red-100">Сработала Сид-приманка (&lt; 2 сек). Вывод заблокирован!</div>
+        </div>
+      </div>
+      <button onclick="openUnfreezeModal()" class="bg-white text-red-700 font-bold text-xs px-3 py-2 rounded-lg shadow shrink-0">
+        Разморозить
+      </button>
+    </div>
+  </div>
+
+  <!-- Шапка с кнопкой TON Connect -->
+  <header class="p-3.5 flex items-center justify-between border-b border-slate-800 sticky top-0 bg-[#0B0F19]/90 backdrop-blur-md z-40">
+    <div class="flex items-center space-x-2">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-cyan-400 flex items-center justify-center font-bold text-base shadow-md shadow-blue-500/20">
+        🛡️
+      </div>
+      <div>
+        <div class="flex items-center space-x-1.5">
+          <h1 class="font-bold text-sm leading-tight">Aegis Security</h1>
+          <span id="vaultDot" class="w-2 h-2 rounded-full bg-emerald-400 inline-block" title="Сейф активен"></span>
+        </div>
+        <p id="vaultSubStatus" class="text-[10px] text-emerald-400 font-medium">● Сейф активен • W5</p>
+      </div>
+    </div>
+    <!-- Контейнер официальной кнопки TON Connect -->
+    <div id="ton-connect"></div>
+  </header>
+
+  <!-- ВКЛАДКА 1: РАДАР И ЗАЩИТА -->
+  <main id="tabRadar" class="p-4 space-y-5 max-w-md mx-auto">
+
+    <!-- Индекс безопасности -->
+    <section class="glass-card rounded-2xl p-5">
+      <div class="flex justify-between items-end mb-2">
+        <div>
+          <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Индекс безопасности</span>
+          <div class="flex items-baseline space-x-2 mt-1">
+            <span id="scoreValue" class="text-4xl font-extrabold text-amber-400">10%</span>
+            <span id="scoreStatus" class="text-xs text-amber-400 font-medium">Уязвимый аккаунт</span>
+          </div>
+        </div>
+        <div class="text-right text-xs text-slate-400">
+          <div>Лимит Сейфа</div>
+          <div id="headerLimitText" class="text-white font-semibold">5 TON / сутки</div>
+        </div>
+      </div>
+
+      <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden mt-3">
+        <div id="scoreBar" class="h-full bg-amber-400 transition-all duration-500 rounded-full" style="width: 10%"></div>
+      </div>
+
+      <div class="mt-4 space-y-2">
+        <button id="taskCanary" onclick="openCanaryModal()" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-800/90 border border-slate-700/70 active:scale-[0.99] transition">
+          <div class="flex items-center space-x-3 text-left">
+            <span class="text-xl">🪤</span>
+            <div>
+              <div class="text-sm font-semibold text-white">Создать ловушку для взломщика</div>
+              <div class="text-xs text-slate-400">Сид-приманка в «Избранное»</div>
+            </div>
+          </div>
+          <span class="text-xs font-bold text-cyan-400 bg-cyan-950 px-2.5 py-1 rounded-lg">+20%</span>
+        </button>
+
+        <button id="taskGuardian" onclick="completeTask('guardian', 25)" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-800/90 border border-slate-700/70 active:scale-[0.99] transition">
+          <div class="flex items-center space-x-3 text-left">
+            <span class="text-xl">🤝</span>
+            <div>
+              <div class="text-sm font-semibold text-white">Назначить Доверенного друга</div>
+              <div class="text-xs text-slate-400">Заморозка без доступа к деньгам</div>
+            </div>
+          </div>
+          <span class="text-xs font-bold text-cyan-400 bg-cyan-950 px-2.5 py-1 rounded-lg">+25%</span>
+        </button>
+
+        <button id="taskPin" onclick="completeTask('pin', 30)" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-800/90 border border-slate-700/70 active:scale-[0.99] transition">
+          <div class="flex items-center space-x-3 text-left">
+            <span class="text-xl">🔐</span>
+            <div>
+              <div class="text-sm font-semibold text-white">Защитный ПИН и 24ч пауза</div>
+              <div class="text-xs text-slate-400">Блокировка настроек и лимиты</div>
+            </div>
+          </div>
+          <span class="text-xs font-bold text-cyan-400 bg-cyan-950 px-2.5 py-1 rounded-lg">+30%</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Единая строка проверки -->
+    <section class="glass-card rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-white">🔍 Умная проверка перед сделкой</h2>
+        <span class="text-[11px] text-slate-400">&lt; 2 сек</span>
+      </div>
+
+      <div class="flex space-x-2">
+        <input id="scanInput" type="text" placeholder="Ссылка, бот, адрес или t.me/nft/..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
+        <button onclick="runScan()" class="bg-blue-600 hover:bg-blue-500 text-white font-semibold px-4 rounded-xl text-sm shrink-0">
+          Проверить
+        </button>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5 pt-1">
+        <button onclick="setPreset('https://ton-airdrop-claim2026.xyz')" class="text-[11px] bg-slate-800 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700">
+          Тест: Фишинг
+        </button>
+        <button onclick="setPreset('t.me/nft/PlushPepe-777')" class="text-[11px] bg-slate-800 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700">
+          Тест: Подарок NFT
+        </button>
+        <button onclick="setPreset('UQBx79a...fake...89aF')" class="text-[11px] bg-slate-800 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700">
+          Тест: Подмена адреса
+        </button>
+      </div>
+
+      <div id="scanResult" class="hidden rounded-xl p-3 text-xs space-y-1"></div>
+    </section>
+
+    <!-- Демо-пульт симуляции взлома -->
+    <section class="rounded-2xl p-4 border border-dashed border-slate-700 bg-slate-900/50 space-y-2.5">
+      <div class="text-xs font-bold uppercase tracking-wider text-slate-400">🧪 Панель демонстрации взлома</div>
+      <p class="text-xs text-slate-400">Имитация кражи сессии Telegram и попытки вывода $15 с Сид-приманки:</p>
+      <button onclick="simulateAttack()" class="w-full py-3 rounded-xl bg-gradient-to-r from-red-600 to-orange-600 font-bold text-sm text-white shadow-lg active:scale-[0.98] transition">
+        ⚡ Симулировать взлом аккаунта
+      </button>
+    </section>
+
+  </main>
+
+  <!-- ВКЛАДКА 2: УМНЫЙ СЕЙФ W5 И НАСЛЕДСТВО -->
+  <main id="tabVault" class="hidden p-4 space-y-5 max-w-md mx-auto">
+
+    <!-- Карточка баланса Сейфа W5 -->
+    <section class="glass-card rounded-2xl p-5 bg-gradient-to-br from-slate-800/90 to-blue-950/60 border border-cyan-500/20 space-y-4">
+      <div class="flex justify-between items-start">
+        <div>
+          <span class="text-[11px] uppercase tracking-wider text-cyan-400 font-semibold">Смарт-контракт TON W5</span>
+          <div id="walletAddressDisplay" class="text-xs text-slate-400 font-mono mt-0.5">Кошелек не привязан</div>
+        </div>
+        <span class="text-[10px] bg-slate-900/90 text-slate-300 px-2 py-1 rounded-md border border-slate-700">
+          is_signature_allowed = false
+        </span>
+      </div>
+
+      <div>
+        <div class="text-3xl font-extrabold text-white">1 250.00 TON</div>
+        <div class="text-xs text-slate-400 mt-0.5">≈ $6 875.00 • Защищено AegisPolicyExtension</div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button onclick="showToast('Пополнение Сейфа W5 доступно без задержек 24/7')" class="py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 font-semibold text-xs text-white">
+          + Пополнить Сейф
+        </button>
+        <button onclick="showToast('Запрос на вывод сверх лимита помещен в 24ч карантин')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-semibold text-xs text-white">
+          ↗ Вывести (24ч)
+        </button>
+      </div>
+    </section>
+
+    <!-- Настройка суточного лимита -->
+    <section class="glass-card rounded-2xl p-4 space-y-3">
+      <div class="flex justify-between items-center">
+        <div>
+          <h3 class="text-sm font-bold text-white">⏱️ Суточный лимит без задержки</h3>
+          <p class="text-[11px] text-slate-400">Всё, что выше, уходит на 24ч карантин</p>
+        </div>
+        <span id="limitBadge" class="text-sm font-extrabold text-cyan-400 bg-cyan-950 px-2.5 py-1 rounded-lg">5 TON</span>
+      </div>
+
+      <input id="limitSlider" type="range" min="1" max="100" value="5" oninput="updateLimit(this.value)" class="w-full h-2 bg-slate-700 rounded-lg cursor-pointer" />
+      <div class="flex justify-between text-[10px] text-slate-500">
+        <span>1 TON (Строгий)</span>
+        <span>50 TON</span>
+        <span>100 TON</span>
+      </div>
+    </section>
+
+    <!-- Белый список адресов -->
+    <section class="glass-card rounded-2xl p-4 space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 class="text-sm font-bold text-white">🛡️ Белый список (Whitelist)</h3>
+        <span class="text-[11px] text-emerald-400">Активно</span>
+      </div>
+      <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800 flex items-center justify-between">
+        <div>
+          <div class="text-xs font-semibold text-white">Мой основной Tonkeeper</div>
+          <div class="text-[11px] font-mono text-slate-400">UQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N</div>
+        </div>
+        <span class="text-xs text-emerald-400">✓</span>
+      </div>
+      <p class="text-[11px] text-slate-400 leading-relaxed">
+        Добавление нового адреса в белый список требует подтверждения ПИН-кодом и выдержки 24 часов.
+      </p>
+    </section>
+
+    <!-- Цифровое наследство (Dead Man's Switch) -->
+    <section class="glass-card rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center space-x-2.5">
+          <span class="text-xl">⏳</span>
+          <div>
+            <h3 class="text-sm font-bold text-white">Цифровое наследство</h3>
+            <p class="text-[11px] text-slate-400">Dead Man's Switch • Таймер 180 дней</p>
+          </div>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer">
+          <input type="checkbox" id="legacyToggle" class="sr-only peer" checked onchange="toggleLegacy()">
+          <div class="w-10 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+        </label>
+      </div>
+      <div id="legacyStatusBox" class="bg-slate-900/80 p-3 rounded-xl border border-slate-800 text-xs text-slate-300 space-y-1">
+        <div>Наследник: <span class="text-cyan-400 font-semibold">@trusted_family_guard</span></div>
+        <div>До следующей проверки активности: <span class="text-white font-semibold">179 дней</span></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Всплывающее уведомление (Toast) -->
+  <div id="toastBox" class="hidden fixed bottom-20 left-4 right-4 max-w-md mx-auto bg-slate-800 border border-cyan-500/40 text-white text-xs p-3 rounded-xl shadow-xl z-50 text-center"></div>
+
+  <!-- Нижняя панель навигации -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 z-40">
+    <div class="max-w-md mx-auto grid grid-cols-2">
+      <button id="navRadar" onclick="switchTab('radar')" class="py-3 flex flex-col items-center justify-center space-y-1 text-cyan-400 border-t-2 border-cyan-400">
+        <span class="text-base">🛡️</span>
+        <span class="text-[11px] font-bold">Радар и Защита</span>
+      </button>
+      <button id="navVault" onclick="switchTab('vault')" class="py-3 flex flex-col items-center justify-center space-y-1 text-slate-400 border-t-2 border-transparent">
+        <span class="text-base">🏦</span>
+        <span class="text-[11px] font-semibold">Сейф W5 и Наследство</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Модальное окно Сид-приманки -->
+  <div id="canaryModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-base">🪤 Ваша Сид-приманка TON</h3>
+        <button onclick="closeCanaryModal()" class="text-slate-400 text-xl">&times;</button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Сгенерировано на вашем Android. Скопируйте маскировку и закрепите в <b>«Избранном»</b>:
+      </p>
+      <div id="seedBox" class="bg-slate-950 p-3 rounded-xl border border-slate-800 font-mono text-xs text-cyan-300 select-all leading-relaxed">
+        Резервный кошелек TON (комиссии P2P):<br/>
+        ocean shield velvet matrix anchor lunar crystal pulse orbit shadow forest tiger
+      </div>
+      <div id="clipboardTimer" class="hidden text-center text-xs text-amber-400 font-medium">
+        ⏳ Буфер обмена очистится через <span id="secLeft">60</span> сек...
+      </div>
+      <button onclick="copySeedAndComplete()" class="w-full py-3 rounded-xl bg-cyan-600 font-bold text-sm text-white">
+        📋 Скопировать и активировать (+20%)
+      </button>
+    </div>
+  </div>
+
+  <!-- Модальное окно Разморозки -->
+  <div id="unfreezeModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 space-y-4">
+      <h3 class="font-bold text-base text-white">🎥 Защита от ИИ-дипфейков</h3>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Одноразовая фраза отправлена на ваш <b>резервный Email</b>. Произнесите эти 3 слова в видеокружке:
+      </p>
+      <div class="bg-slate-950 p-3 rounded-xl border border-cyan-500/40 text-center font-bold text-sm text-cyan-300 tracking-widest">
+        «ЯБЛОКО • КОСМОС • ЯКОРЬ»
+      </div>
+      <button onclick="confirmUnfreeze()" class="w-full py-3 rounded-xl bg-emerald-600 font-bold text-sm text-white">
+        ✅ Имитировать отправку видеокружка
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    // Инициализация официального TON Connect UI
+    let tonConnectUI = null;
+    try {
+      tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
+        manifestUrl: 'https://ton-connect.github.io/demo-dapp-with-react-ui/tonconnect-manifest.json',
+        buttonRootId: 'ton-connect'
+      });
+
+      tonConnectUI.onStatusChange(wallet => {
+        const addrEl = document.getElementById('walletAddressDisplay');
+        if (wallet && wallet.account) {
+          const raw = wallet.account.address;
+          const shortAddr = raw.slice(0, 6) + '...' + raw.slice(-6);
+          addrEl.innerText = 'Подключен: ' + shortAddr;
+          addrEl.className = 'text-xs text-emerald-400 font-mono mt-0.5';
+          showToast('✅ Кошелек TON успешно подключен!');
+        } else {
+          addrEl.innerText = 'Кошелек не привязан';
+          addrEl.className = 'text-xs text-slate-400 font-mono mt-0.5';
+        }
+      });
+    } catch (e) {
+      console.error('TON Connect init error:', e);
+    }
+
+    let score = 10;
+    const completed = { canary: false, guardian: false, pin: false };
+
+    function switchTab(tab) {
+      const radar = document.getElementById('tabRadar');
+      const vault = document.getElementById('tabVault');
+      const navR = document.getElementById('navRadar');
+      const navV = document.getElementById('navVault');
+
+      if (tab === 'radar') {
+        radar.classList.remove('hidden');
+        vault.classList.add('hidden');
+        navR.className = 'py-3 flex flex-col items-center justify-center space-y-1 text-cyan-400 border-t-2 border-cyan-400';
+        navV.className = 'py-3 flex flex-col items-center justify-center space-y-1 text-slate-400 border-t-2 border-transparent';
+      } else {
+        radar.classList.add('hidden');
+        vault.classList.remove('hidden');
+        navV.className = 'py-3 flex flex-col items-center justify-center space-y-1 text-cyan-400 border-t-2 border-cyan-400';
+        navR.className = 'py-3 flex flex-col items-center justify-center space-y-1 text-slate-400 border-t-2 border-transparent';
+      }
+    }
+
+    function updateLimit(val) {
+      document.getElementById('limitBadge').innerText = val + ' TON';
+      document.getElementById('headerLimitText').innerText = val + ' TON / сутки';
+    }
+
+    function toggleLegacy() {
+      const checked = document.getElementById('legacyToggle').checked;
+      const box = document.getElementById('legacyStatusBox');
+      if (checked) {
+        box.innerHTML = '<div>Наследник: <span class="text-cyan-400 font-semibold">@trusted_family_guard</span></div><div>До следующей проверки активности: <span class="text-white font-semibold">179 дней</span></div>';
+      } else {
+        box.innerHTML = '<div class="text-amber-400">⚠️ Модуль цифрового наследства временно приостановлен.</div>';
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toastBox');
+      t.innerText = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 3000);
+    }
+
+    function updateScoreUI() {
+      const scoreVal = document.getElementById('scoreValue');
+      const scoreBar = document.getElementById('scoreBar');
+      const scoreStatus = document.getElementById('scoreStatus');
+      scoreVal.innerText = score + '%';
+      scoreBar.style.width = score + '%';
+
+      if (score >= 70) {
+        scoreVal.className = 'text-4xl font-extrabold text-emerald-400';
+        scoreBar.className = 'h-full bg-emerald-400 transition-all duration-500 rounded-full';
+        scoreStatus.className = 'text-xs text-emerald-400 font-medium';
+        scoreStatus.innerText = 'Максимальная защита';
+      } else if (score >= 30) {
+        scoreVal.className = 'text-4xl font-extrabold text-cyan-400';
+        scoreBar.className = 'h-full bg-cyan-400 transition-all duration-500 rounded-full';
+        scoreStatus.className = 'text-xs text-cyan-400 font-medium';
+        scoreStatus.innerText = 'Базовый уровень';
+      }
+    }
+
+    function completeTask(key, points) {
+      if (completed[key]) return;
+      completed[key] = true;
+      score = Math.min(100, score + points);
+      updateScoreUI();
+      const btnId = key === 'canary' ? 'taskCanary' : key === 'guardian' ? 'taskGuardian' : 'taskPin';
+      const btn = document.getElementById(btnId);
+      btn.classList.add('opacity-50');
+      btn.querySelector('span:last-child').innerText = '✓ Готово';
+      btn.querySelector('span:last-child').className = 'text-xs font-bold text-emerald-400 bg-emerald-950 px-2.5 py-1 rounded-lg';
+      if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    }
+
+    function openCanaryModal() { document.getElementById('canaryModal').classList.remove('hidden'); }
+    function closeCanaryModal() { document.getElementById('canaryModal').classList.add('hidden'); }
+
+    function copySeedAndComplete() {
+      const text = document.getElementById('seedBox').innerText;
+      navigator.clipboard?.writeText(text);
+      completeTask('canary', 20);
+      const timerBlock = document.getElementById('clipboardTimer');
+      const secSpan = document.getElementById('secLeft');
+      timerBlock.classList.remove('hidden');
+      let sec = 60;
+      const interval = setInterval(() => {
+        sec--;
+        secSpan.innerText = sec;
+        if (sec <= 0) {
+          clearInterval(interval);
+          navigator.clipboard?.writeText('');
+          timerBlock.innerText = '🧹 Буфер обмена очищен!';
+        }
+      }, 1000);
+    }
+
+    function setPreset(val) {
+      document.getElementById('scanInput').value = val;
+      runScan();
+    }
+
+    function runScan() {
+      const val = document.getElementById('scanInput').value.trim().toLowerCase();
+      const resBox = document.getElementById('scanResult');
+      if (!val) return;
+      resBox.classList.remove('hidden');
+
+      if (val.includes('airdrop') || val.includes('claim') || val.includes('xyz')) {
+        resBox.className = 'rounded-xl p-3 text-xs space-y-1 bg-red-950/80 border border-red-500/50 text-red-200';
+        resBox.innerHTML = '<b>⛔ ОПАСНО: Фишинговый дрейнер</b><br/>Домен запрашивает скрытое разрешение на списание всех токенов TON/USDT.';
+      } else if (val.includes('nft') || val.includes('pepe')) {
+        resBox.className = 'rounded-xl p-3 text-xs space-y-1 bg-emerald-950/80 border border-emerald-500/50 text-emerald-200';
+        resBox.innerHTML = '<b>✅ Подарок проверен (On-chain TON)</b><br/>Статус: Чистый (не украден за 48ч). Рыночный флор: <b>42.0 TON</b>.';
+      } else if (val.includes('fake') || val.includes('uqbx')) {
+        resBox.className = 'rounded-xl p-3 text-xs space-y-1 bg-amber-950/80 border border-amber-500/50 text-amber-200';
+        resBox.innerHTML = '<b>⚠️ ВНИМАНИЕ: Address Poisoning</b><br/>Обнаружен кошелек-двойник! Первые и последние символы совпадают, но адрес чужой.';
+      } else {
+        resBox.className = 'rounded-xl p-3 text-xs space-y-1 bg-slate-800 border border-slate-600 text-slate-200';
+        resBox.innerHTML = '<b>ℹ️ Проверка завершена за 0.8 сек</b><br/>Угроз в базе дрейнеров не найдено.';
+      }
+    }
+
+    function simulateAttack() {
+      if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+      document.getElementById('frozenBanner').classList.remove('hidden');
+      document.getElementById('vaultDot').className = 'w-2 h-2 rounded-full bg-red-500 inline-block';
+      const sub = document.getElementById('vaultSubStatus');
+      sub.className = 'text-[10px] text-red-400 font-bold';
+      sub.innerText = '🔒 ЗАМОРОЖЕН (< 2 сек)';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openUnfreezeModal() { document.getElementById('unfreezeModal').classList.remove('hidden'); }
+
+    function confirmUnfreeze() {
+      document.getElementById('unfreezeModal').classList.add('hidden');
+      document.getElementById('frozenBanner').classList.add('hidden');
+      document.getElementById('vaultDot').className = 'w-2 h-2 rounded-full bg-emerald-400 inline-block';
+      const sub = document.getElementById('vaultSubStatus');
+      sub.className = 'text-[10px] text-emerald-400 font-medium';
+      sub.innerText = '● Сейф активен • W5';
+      if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    }
+  </script>
+</body>
+</html>
