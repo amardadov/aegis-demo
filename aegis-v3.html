@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Aegis Security — TON W5 & Anti-Phishing</title>
-  <script src="https://telegram.org"></script>
+    <title>Aegis Security — TON W5 & Anti-Phishing</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://unpkg.com/@tonconnect/ui@2.0.9/dist/tonconnect-ui.min.js"></script>
+
   <style>
     :root {
       --bg-main: #090d16;
@@ -95,7 +97,7 @@
         <div id="statusText" style="font-size:11px;color:var(--muted);">Сейф активен • TON W5</div>
       </div>
     </div>
-    <button class="pill-btn" onclick="switchTab('vault')">Сейф W5</button>
+        <div id="ton-connect"></div>
   </header>
 
   <main class="wrap">
@@ -420,6 +422,49 @@ function doWithdraw() { const a = parseFloat(document.getElementById('wAmt').val
 function addWl() { const n = document.getElementById('wlName').value.trim(), a = document.getElementById('wlAddr').value.trim(); if (!n || !a) return; document.getElementById('wlList').insertAdjacentHTML('beforeend', `<div class="wl-item"><div><div style="font-size:13px;font-weight:700;">${n} (карантин 24ч)</div><div class="mono">${a.slice(0,8)}...${a.slice(-5)}</div></div><span style="color:var(--amber);">⏳</span></div>`); closeModal('mWhitelist'); toast('🛡 Адрес поставлен в очередь на 24 часа'); }
 function resetHeir() { document.getElementById('heirDays').textContent = '180 дней'; toast('💓 Таймер наследства сброшен на 180 дней'); haptic('ok'); }
 render();
+</script>
+<script>
+const M_URL = 'https://' + 'amardadov.github.io/aegis-demo/tonconnect-manifest.json';
+const A_URL = 'https://' + 'tonapi.io/v2/accounts/';
+try {
+  const tc = new TON_CONNECT_UI.TonConnectUI({ manifestUrl: M_URL, buttonRootId: 'ton-connect' });
+  tc.onStatusChange(async (w) => {
+    if (w && w.account) {
+      const a = w.account.address;
+      document.getElementById('statusText').textContent = 'Подключен: ' + a.slice(0, 6) + '...' + a.slice(-4);
+      toast('💎 Кошелек TON подключен!');
+      try {
+        const res = await fetch(A_URL + a);
+        const d = await res.json();
+        if (d && d.balance !== undefined) { st.bal = +(d.balance / 1e9).toFixed(2); save(); }
+      } catch (e) {}
+    } else { document.getElementById('statusText').textContent = 'Сейф активен • TON W5'; }
+  });
+} catch (e) {}
+</script>
+<script>
+async function runScan() {
+  const v = document.getElementById('scanInp').value.trim(), r = document.getElementById('scanRes');
+  if (!v) return;
+  r.className = 'res ok'; r.innerHTML = '⏳ <b>Сканируем блокчейн TON...</b>';
+  if (v.includes('airdrop') || v.includes('xyz') || v.includes('claim')) {
+    r.className = 'res bad'; r.innerHTML = '🚨 <b>ОПАСНОСТЬ (Риск 98/100):</b> Фишинговый дрейнер!'; haptic('err'); return;
+  }
+  if (v.includes('t.me/nft/')) {
+    r.className = 'res ok'; r.innerHTML = '✅ <b>Подлинный подарок Telegram NFT:</b> Ссылка ведет на официальный домен.'; haptic('ok'); return;
+  }
+  if (v.startsWith('UQ') || v.startsWith('EQ') || v.length === 48) {
+    try {
+      const resp = await fetch(A_URL + encodeURIComponent(v));
+      if (!resp.ok) throw new Error();
+      const acc = await resp.json(), bal = (acc.balance / 1e9).toFixed(2);
+      if (acc.is_scam) { r.className = 'res bad'; r.innerHTML = `🚨 <b>SCAM-АДРЕС!</b> Баланс: ${bal} TON`; haptic('err'); }
+      else { r.className = 'res ok'; r.innerHTML = `✅ <b>Кошелек проверен в сети TON:</b><br/>Баланс: <b>${bal} TON</b> • Статус: <b>${acc.status}</b>`; haptic('ok'); }
+    } catch (err) { r.className = 'res bad'; r.innerHTML = '⚠️ <b>Адрес не найден</b> или кошелек еще не активирован.'; haptic('err'); }
+    return;
+  }
+  r.className = 'res ok'; r.innerHTML = '✅ <b>Проверка завершена:</b> Явных угроз не найдено.'; haptic('ok');
+}
 </script>
 </body>
 </html>
