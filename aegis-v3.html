@@ -441,7 +441,7 @@
   document.addEventListener("click", function(e) {
     const el = e.target.closest("button, [role='button'], .btn, div");
     const text = e.target.innerText ? e.target.innerText.trim() : "";
-    if (!text || text.length > 50) return;
+    if (!text || text === "×") return;
     const userId = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : null;
     if (!userId) return;
 
