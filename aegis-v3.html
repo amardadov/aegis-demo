@@ -444,7 +444,7 @@
     const userId = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : null;
     if (!userId) return;
 
-    if (/приманк|canary|замороз|freeze|panic|сейф|карантин|тест|симул/i.test(text)) {
+    
       fetch(SERVER_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -453,7 +453,7 @@
           action: "🚨 Активирован контур защиты: *" + text + "*"
         })
       }).catch(() => {});
-    }
+  
   });
 })();
 </script>
