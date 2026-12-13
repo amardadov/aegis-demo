@@ -466,5 +466,22 @@ async function runScan() {
   r.className = 'res ok'; r.innerHTML = '✅ <b>Проверка завершена:</b> Явных угроз не найдено.'; haptic('ok');
 }
 </script>
+  <script>
+const BACKEND = 'https://' + 'https://onrender.com';
+function sendBackend(path) {
+  const uid = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : null;
+  const initData = tg ? tg.initData : '';
+  fetch(BACKEND + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ initData, user_id: uid, canary_addr: st.addr })
+  }).catch(() => {});
+}
+const _origActivate = activateCanary;
+activateCanary = function() { _origActivate(); sendBackend('/api/sync'); };
+const _origHack = simHack;
+simHack = function() { _origHack(); sendBackend('/api/alert'); };
+</script>
+
 </body>
 </html>
