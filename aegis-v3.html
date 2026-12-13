@@ -431,30 +431,28 @@
     header button { padding: 7px 14px !important; border-radius: 9999px !important; }
   </style>
 </body>
-</html><script>
+</html><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
 (function() {
   const tg = window.Telegram && window.Telegram.WebApp;
   if (tg) tg.ready();
   const SERVER_URL = "https://GramGuard2026." + "pythonanywhere.com" + "/webapp_event";
 
   document.addEventListener("click", function(e) {
-    const btn = e.target.closest("button");
-    if (!btn) return;
-    const text = btn.innerText.trim();
+    const el = e.target.closest("button, [role='button'], .btn, div");
+    const text = e.target.innerText ? e.target.innerText.trim() : "";
+    if (!text || text.length > 50) return;
     const userId = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : null;
     if (!userId) return;
 
-    
-      fetch(SERVER_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          user_id: userId,
-          action: "🚨 Активирован контур защиты: *" + text + "*"
-        })
-      }).catch(() => {});
-  
+    fetch(SERVER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        user_id: userId,
+        action: "🚨 Активировано в приложении: *" + text + "*"
+      })
+    }).catch(() => {});
   });
 })();
 </script>
-
