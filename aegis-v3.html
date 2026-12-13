@@ -431,4 +431,30 @@
     header button { padding: 7px 14px !important; border-radius: 9999px !important; }
   </style>
 </body>
-</html>
+</html><script>
+(function() {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) tg.ready();
+  const SERVER_URL = "https://GramGuard2026." + "pythonanywhere.com" + "/webapp_event";
+
+  document.addEventListener("click", function(e) {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const text = btn.innerText.trim();
+    const userId = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : null;
+    if (!userId) return;
+
+    if (/приманк|canary|замороз|freeze|panic|сейф|карантин|тест|симул/i.test(text)) {
+      fetch(SERVER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: userId,
+          action: "🚨 Активирован контур защиты: *" + text + "*"
+        })
+      }).catch(() => {});
+    }
+  });
+})();
+</script>
+
