@@ -468,19 +468,26 @@ async function runScan() {
 </script>
   <script>
 const BACKEND = 'https://aegis-backend-5w9s.onrender.com';
-function sendBackend(path) {
+function sendBackend(path, extra = {}) {
   const uid = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : null;
   const initData = tg ? tg.initData : '';
   fetch(BACKEND + path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ initData, user_id: uid, canary_addr: st.addr })
+    body: JSON.stringify({ initData, user_id: uid, canary_addr: st.addr, ...extra })
   }).catch(() => {});
 }
 const _origActivate = activateCanary;
 activateCanary = function() { _origActivate(); sendBackend('/api/sync'); };
+const _origGuard = saveGuard;
+saveGuard = function() {
+  const g = document.getElementById('gInp').value.trim();
+  _origGuard();
+  if (g) sendBackend('/api/sync', { guard: g });
+};
 const _origHack = simHack;
 simHack = function() { _origHack(); sendBackend('/api/alert'); };
+
 </script>
 
 </body>
