@@ -48,7 +48,11 @@ jobs:
             // УБРАТЬ ЗВЕЗДОЧКУ В ССЫЛКЕ НИЖЕ:
             const client = new TonClient({ endpoint: 'https://testnet.toncenter.com/api/v2/jsonRPC' });
 
-            const wallet = WalletContractV5R1.create({ workchain: 0, publicKey: keyPair.publicKey });
+            const wallet = WalletContractV5R1.create({
+              workchain: 0,
+              publicKey: keyPair.publicKey,
+              walletId: { networkGlobalId: -3 }
+            });
             const walletContract = client.open(wallet);
             const owner = wallet.address;
             const heir = new Address(0, Buffer.alloc(32, 1));
