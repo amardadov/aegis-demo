@@ -1,0 +1,38 @@
+name: Build Tact Contract
+on:
+  push:
+    paths:
+      - 'aegis_vault.tact'
+      - '.github/workflows/compile.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install Tact Compiler
+        run: npm install @tact-lang/compiler @ton/core @ton/crypto
+      - name: Create tact.config.json
+        run: |
+          cat << 'EOF' > tact.config.json
+          {
+            "projects": [
+              {
+                "name": "AegisVault",
+                "path": "./aegis_vault.tact",
+                "output": "./build"
+              }
+            ]
+          }
+          EOF
+      - name: Compile Contract
+        run: npx tact --config tact.config.json
+      - name: Upload Compiled Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: aegis-vault-compiled
+          path: build/
