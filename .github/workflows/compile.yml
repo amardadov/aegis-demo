@@ -15,7 +15,7 @@ jobs:
         with:
           node-version: '20'
       - name: Install Tact and TON SDK
-        run: npm install --ignore-scripts @tact-lang/compiler@1.4.0 @ton/ton @ton/core @ton/crypto
+        run: npm install --ignore-scripts @tact-lang/compiler@1.4.0 @ton/ton @ton/core @ton/crypto tsx typescript
       - name: Create tact.config.json
         run: |
           cat << 'EOF' > tact.config.json
@@ -33,13 +33,17 @@ jobs:
         run: npx tact --config tact.config.json
       - name: Create Deploy Script
         run: |
-          cat << 'EOF' > deploy.js
-          const { TonClient, WalletContractV5R1, internal, toNano, Address } = require('@ton/ton');
-          const { mnemonicToPrivateKey } = require('@ton/crypto');
-          const { AegisPolicyExtension } = require('./build/AegisVault_AegisPolicyExtension.js');
+          cat << 'EOF' > deploy.ts
+          import * as fs from 'fs';
+          import { TonClient, WalletContractV5R1, internal, toNano, Address } from '@ton/ton';
+          import { mnemonicToPrivateKey } from '@ton/crypto';
 
           async function main() {
-            const mnemonic = process.env.TESTNET_MNEMONIC.trim().split(/\s+/);
+            const wrapperFile = fs.readdirSync('./build').find(f => f.endsWith('_AegisPolicyExtension.ts'));
+            if (!wrapperFile) throw new Error('Wrapper not found in build: ' + fs.readdirSync('./build').join(', '));
+            const { AegisPolicyExtension, storeDeploy } = await import('./build/' + wrapperFile.replace('.ts', ''));
+
+            const mnemonic = process.env.TESTNET_MNEMONIC!.trim().split(/\s+/);
             const keyPair = await mnemonicToPrivateKey(mnemonic);
             // УБРАТЬ ЗВЕЗДОЧКУ В ССЫЛКЕ НИЖЕ:
             const client = new TonClient({ endpoint: 'https://testnet.toncenter.com/api/v2/jsonRPC' });
@@ -75,7 +79,7 @@ jobs:
                   to: vault.address,
                   value: toNano('0.15'),
                   init: vault.init,
-                  body: AegisPolicyExtension.storeDeploy({ $$type: 'Deploy', queryId: 0n })
+                  body: storeDeploy({ $$type: 'Deploy', queryId: 0n })
                 })
               ]
             });
@@ -86,4 +90,4 @@ jobs:
       - name: Deploy to TON Testnet
         env:
           TESTNET_MNEMONIC: ${{ secrets.TESTNET_MNEMONIC }}
-        run: node deploy.js
+        run: npx tsx deploy.ts
