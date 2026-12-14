@@ -35,7 +35,7 @@ jobs:
         run: |
           cat << 'EOF' > deploy.ts
           import * as fs from 'fs';
-          import { TonClient, WalletContractV5R1, internal, toNano, Address } from '@ton/ton';
+          import { TonClient, WalletContractV5R1, internal, toNano, Address, beginCell } from '@ton/ton';
           import { mnemonicToPrivateKey } from '@ton/crypto';
 
           async function main() {
@@ -59,7 +59,6 @@ jobs:
             const guardian = new Address(0, Buffer.alloc(32, 2));
 
             console.log('Owner Wallet:', owner.toString({ testOnly: true }));
-            console.log('RAW ADDRESS:', owner.toRawString());
             const bal = await walletContract.getBalance();
             console.log('Wallet Balance:', Number(bal) / 1e9, 'TON');
 
@@ -70,11 +69,7 @@ jobs:
             console.log('AEGIS VAULT RAW:', vault.address.toRawString());
             console.log('====================================');
 
-            if (bal < toNano('0.2')) {
-              console.log('Not enough TON to deploy (need >= 0.2 TON)');
-              return;
-            }
-
+            const deployBody = beginCell().store(storeDeploy({ $$type: 'Deploy', queryId: 0n })).endCell();
             const seqno = await walletContract.getSeqno();
             await walletContract.sendTransfer({
               seqno,
@@ -85,7 +80,7 @@ jobs:
                   to: vault.address,
                   value: toNano('0.15'),
                   init: vault.init,
-                  body: storeDeploy({ $$type: 'Deploy', queryId: 0n })
+                  body: deployBody
                 })
               ]
             });
