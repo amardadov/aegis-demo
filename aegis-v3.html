@@ -3,10 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>Aegis Security — TON W5 & Anti-Phishing</title>
+  <title>Aegis Security — TON W5 & Anti-Phishing</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://unpkg.com/@tonconnect/ui@2.0.9/dist/tonconnect-ui.min.js"></script>
-
   <style>
     :root {
       --bg-main: #090d16;
@@ -32,7 +31,6 @@
     .logo { width: 36px; height: 36px; border-radius: 11px; background: linear-gradient(135deg, #0ea5e9, #2563eb); display: flex; align-items: center; justify-content: center; font-size: 19px; flex-shrink: 0; }
     .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-left: 5px; }
     .dot.frozen { background: var(--red); }
-    .pill-btn { background: rgba(14, 165, 233, 0.15); border: 1px solid var(--border-active); color: var(--cyan); padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer; }
     .wrap { padding: 16px; max-width: 500px; margin: 0 auto; }
     .view { display: none; }
     .view.active { display: block; }
@@ -40,8 +38,6 @@
     .caps { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
     .score-top { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 4px; }
     .score-big { font-size: 36px; font-weight: 800; color: var(--amber); line-height: 1; }
-    .score-big.mid { color: var(--cyan); }
-    .score-big.ok { color: var(--green); }
     .bar-bg { width: 100%; height: 8px; background: var(--bg-input); border-radius: 99px; overflow: hidden; margin: 12px 0 16px; }
     .bar-fill { height: 100%; width: 10%; background: linear-gradient(90deg, #f59e0b, #0ea5e9, #10b981); transition: width 0.4s ease; }
     .task { background: rgba(11, 17, 32, 0.8); border: 1px solid rgba(148, 163, 184, 0.15); border-radius: 14px; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; cursor: pointer; }
@@ -61,8 +57,12 @@
     .res { display: none; margin-top: 10px; padding: 11px; border-radius: 12px; font-size: 12.5px; line-height: 1.45; }
     .res.ok { display: block; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.4); color: #a7f3d0; }
     .res.bad { display: block; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.45); color: #fecaca; }
-    .limits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
-    .lim { background: var(--bg-input); border: 1px solid rgba(148, 163, 184, 0.2); color: var(--muted); padding: 8px 4px; border-radius: 10px; font-size: 12px; font-weight: 700; text-align: center; cursor: pointer; }
+    .cur-row { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 4px; scrollbar-width: none; }
+    .cur-row::-webkit-scrollbar { display: none; }
+    .cur-pill { background: var(--bg-input); border: 1px solid rgba(148, 163, 184, 0.2); color: var(--muted); padding: 6px 11px; border-radius: 9px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .cur-pill.active { background: rgba(34, 211, 238, 0.18); border-color: var(--cyan); color: #fff; }
+    .limits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+    .lim { background: var(--bg-input); border: 1px solid rgba(148, 163, 184, 0.2); color: var(--muted); padding: 8px 4px; border-radius: 10px; font-size: 11.5px; font-weight: 700; text-align: center; cursor: pointer; }
     .lim.active { background: rgba(14, 165, 233, 0.2); border-color: var(--cyan); color: #fff; }
     .wl-item { background: var(--bg-input); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
     .mono { font-family: monospace; font-size: 11.5px; color: var(--cyan); word-break: break-all; }
@@ -97,7 +97,7 @@
         <div id="statusText" style="font-size:11px;color:var(--muted);">Сейф активен • TON W5</div>
       </div>
     </div>
-        <div id="ton-connect"></div>
+    <div id="ton-connect"></div>
   </header>
 
   <main class="wrap">
@@ -111,7 +111,7 @@
           </div>
           <div style="text-align:right;">
             <div style="font-size:11px;color:var(--muted);">Лимит Сейфа</div>
-            <strong id="topLimit" style="font-size:13px;color:var(--cyan);">5 TON / сутки</strong>
+            <strong id="topLimit" style="font-size:13px;color:var(--cyan);">50 USDT / сутки</strong>
           </div>
         </div>
         <div class="bar-bg"><div id="barFill" class="bar-fill"></div></div>
@@ -206,15 +206,24 @@
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <div>
             <div style="font-size:14px;font-weight:700;">⏱ Суточный лимит без задержки</div>
-            <div style="font-size:11px;color:var(--muted);">Всё, что выше (и любые USDT), уходит на 24ч карантин</div>
+            <div id="limDesc" style="font-size:11px;color:var(--muted);">Всё, что выше 50 USDT, уходит на 24ч карантин</div>
           </div>
-          <span id="limBadge" class="badge">5 TON</span>
+          <span id="limBadge" class="badge">50 USDT</span>
         </div>
-        <div class="limits">
-          <div class="lim" onclick="setLimit(1, this)">1 TON</div>
-          <div class="lim active" onclick="setLimit(5, this)">5 TON</div>
-          <div class="lim" onclick="setLimit(25, this)">25 TON</div>
-          <div class="lim" onclick="setLimit(100, this)">100 TON</div>
+        <div id="curSelector" class="cur-row">
+          <div class="cur-pill active" data-cur="USDT" onclick="setCurrency('USDT')">USDT</div>
+          <div class="cur-pill" data-cur="TON" onclick="setCurrency('TON')">TON</div>
+          <div class="cur-pill" data-cur="BTC" onclick="setCurrency('BTC')">BTC</div>
+          <div class="cur-pill" data-cur="ETH" onclick="setCurrency('ETH')">ETH</div>
+          <div class="cur-pill" data-cur="SOL" onclick="setCurrency('SOL')">SOL</div>
+          <div class="cur-pill" data-cur="XRP" onclick="setCurrency('XRP')">XRP</div>
+          <div class="cur-pill" data-cur="TRX" onclick="setCurrency('TRX')">TRX</div>
+        </div>
+        <div id="limBtns" class="limits">
+          <div class="lim" onclick="setLimit(10)">10 USDT</div>
+          <div class="lim active" onclick="setLimit(50)">50 USDT</div>
+          <div class="lim" onclick="setLimit(200)">200 USDT</div>
+          <div class="lim" onclick="setLimit(1000)">1000 USDT</div>
         </div>
       </div>
 
@@ -317,7 +326,7 @@
     <div class="modal-card">
       <div class="modal-head"><h3>↗ Перевод из Умного Сейфа</h3><button class="x-btn" onclick="closeModal('mWithdraw')">×</button></div>
       <input id="wAddr" class="inp" type="text" placeholder="Адрес получателя UQ.../EQ..." style="margin-bottom:8px;" />
-      <input id="wAmt" class="inp" type="number" placeholder="Сумма в TON" style="margin-bottom:10px;" />
+      <input id="wAmt" class="inp" type="number" placeholder="Сумма перевода" style="margin-bottom:10px;" />
       <button class="btn" style="width:100%;" onclick="doWithdraw()">Отправить запрос в контракт W5</button>
     </div>
   </div>
@@ -332,8 +341,6 @@
     </div>
   </div>
   <script>
-    // Инициализация Telegram WebApp, вспомогательные функции haptic и toast, 
-    // массив слов для seed-фраз, управление состоянием в localStorage и отрисовка UI.
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
 
@@ -351,144 +358,188 @@
       clearTimeout(window._t);
       window._t = setTimeout(() => { el.style.display = 'none'; }, 3000);
     }
-  </script>
-<script>
-const W = ['ocean','shield','velvet','matrix','crystal','anchor','quantum','silver','ember','horizon','falcon','prism','beacon','cipher','summit','vortex','nebula','quartz','glacier','aurora','zenith','cobalt','mirage','onyx','phoenix','titan','pulse','echo','orbit','vertex','spark','nova'];
-let st = JSON.parse(localStorage.getItem('aegis_st') || '{"c":false,"g":false,"p":false,"b":false,"lim":5,"bal":1250,"seed":"","addr":""}');
-function save() { localStorage.setItem('aegis_st', JSON.stringify(st)); render(); }
 
-function genTon() {
-  if (st.seed && st.addr) return;
-  const r = new Uint8Array(32); crypto.getRandomValues(r);
-  st.seed = Array.from({length: 24}, (_, i) => W[(r[i] + i * 7) % W.length]).join(' ');
-  const b64 = btoa(String.fromCharCode(...r)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
-  st.addr = 'UQ' + b64.slice(0, 46);
-  save();
-}
+    const W = Array.of('ocean','shield','velvet','matrix','crystal','anchor','quantum','silver','ember','horizon','falcon','prism','beacon','cipher','summit','vortex','nebula','quartz','glacier','aurora','zenith','cobalt','mirage','onyx','phoenix','titan','pulse','echo','orbit','vertex','spark','nova');
+    const LIM_PRESETS = {
+      USDT: Array.of(10, 50, 200, 1000),
+      TON: Array.of(1, 5, 25, 100),
+      BTC: Array.of(0.001, 0.005, 0.02, 0.1),
+      ETH: Array.of(0.01, 0.05, 0.2, 1),
+      SOL: Array.of(0.1, 0.5, 2, 10),
+      XRP: Array.of(10, 50, 250, 1000),
+      TRX: Array.of(50, 250, 1000, 5000)
+    };
 
-function render() {
-  let s = 10 + (st.c?20:0) + (st.g?25:0) + (st.p?30:0) + (st.b?15:0);
-  document.getElementById('scoreVal').textContent = s + '%';
-  document.getElementById('barFill').style.width = s + '%';
-  document.getElementById('scoreLbl').textContent = s < 50 ? 'Уязвимый аккаунт' : (s < 90 ? 'Хорошая защита' : 'Максимальная защита');
-  document.getElementById('topLimit').textContent = st.lim + ' TON / сутки';
-  document.getElementById('limBadge').textContent = st.lim + ' TON';
-  document.getElementById('vBalance').textContent = st.bal.toLocaleString('ru-RU') + '.00 TON';
-  [['tCanary','bCanary',st.c,'+20%'],['tGuard','bGuard',st.g,'+25%'],['tPin','bPin',st.p,'+30%'],['tBackup','bBackup',st.b,'+15%']].forEach(([t,b,ok,p]) => {
-    document.getElementById(t).classList.toggle('done', ok);
-    document.getElementById(b).textContent = ok ? '✓' : p;
-  });
-}
-</script>
-<script>
-function switchTab(t) {
-  document.getElementById('viewRadar').classList.toggle('active', t === 'radar');
-  document.getElementById('viewVault').classList.toggle('active', t === 'vault');
-  document.getElementById('nRadar').classList.toggle('active', t === 'radar');
-  document.getElementById('nVault').classList.toggle('active', t === 'vault');
-  haptic();
-}
-function openModal(id) { document.getElementById(id).classList.add('open'); haptic(); }
-function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-function openCanary() {
-  genTon();
-  document.getElementById('cAddr').textContent = st.addr;
-  document.getElementById('cSeed').textContent = '🔑 TON Mainnet Backup:\n' + st.seed;
-  openModal('mCanary');
-}
-function copyAddr() { navigator.clipboard.writeText(st.addr); toast('📋 Адрес приманки скопирован!'); haptic('ok'); }
-function activateCanary() {
-  navigator.clipboard.writeText('🔑 TON Mainnet Backup:\n' + st.seed);
-  st.c = true; save(); closeModal('mCanary');
-  toast('🪤 Ловушка активирована (+20%)! Буфер очистится через 60 сек'); haptic('ok');
-  setTimeout(() => { try { navigator.clipboard.writeText(''); } catch(e) {} }, 60000);
-}
-function saveGuard() { if (!document.getElementById('gInp').value.trim()) return toast('Введите @username'); st.g = true; save(); closeModal('mGuard'); toast('🤝 Страж назначен (+25%)'); haptic('ok'); }
-function savePin() { if (document.getElementById('pInp').value.length < 4) return toast('Минимум 4 цифры'); st.p = true; save(); closeModal('mPin'); toast('🔐 ПИН-код установлен (+30%)'); haptic('ok'); }
-function saveBackup() { if (!document.getElementById('bInp').value.trim()) return toast('Укажите Email или TG'); st.b = true; save(); closeModal('mBackup'); toast('📧 Резервный канал сохранен (+15%)'); haptic('ok'); }
-function runScan() {
-  const v = document.getElementById('scanInp').value.trim(), r = document.getElementById('scanRes');
-  if (!v) return;
-  if (v.includes('airdrop') || v.includes('xyz')) { r.className = 'res bad'; r.innerHTML = '🚨 <b>ОПАСНОСТЬ (Риск 98/100):</b> Фишинговый дрейнер!'; haptic('err'); }
-  else if (v.includes('nft')) { r.className = 'res ok'; r.innerHTML = '✅ <b>Подлинный подарок NFT:</b> Не в стоп-листе, без следов кражи.'; haptic('ok'); }
-  else { r.className = 'res ok'; r.innerHTML = '✅ <b>Кошелек проверен:</b> Чистая история, в черных списках не значится.'; haptic('ok'); }
-}
-function quickScan(q) { document.getElementById('scanInp').value = q; runScan(); }
-function simHack() { document.getElementById('freezeBar').classList.add('show'); document.getElementById('statusDot').classList.add('frozen'); document.getElementById('statusText').textContent = 'ЗАМОРОЖЕНО • Тревога'; toast('🚨 Сид-приманка сработала! Сейф заблокирован за 1.4 сек'); haptic('err'); }
-function doUnfreeze() { document.getElementById('freezeBar').classList.remove('show'); document.getElementById('statusDot').classList.remove('frozen'); document.getElementById('statusText').textContent = 'Сейф активен • TON W5'; closeModal('mUnfreeze'); toast('✅ Видеокружок подтвержден! Сейф разморожен'); haptic('ok'); }
-function setLimit(v, el) { document.querySelectorAll('.lim').forEach(x => x.classList.remove('active')); el.classList.add('active'); st.lim = v; save(); toast('⏱ Лимит: ' + v + ' TON/сутки'); }
-function depositDemo() { st.bal += 100; save(); toast('➕ Сейф пополнен на 100 TON'); haptic('ok'); }
-function doWithdraw() { const a = parseFloat(document.getElementById('wAmt').value); if (!a) return; closeModal('mWithdraw'); toast(a > st.lim ? '⏳ Сумма выше лимита: перевод отправлен на 24ч карантин' : '✅ Перевод в пределах лимита выполнен'); }
-function addWl() { const n = document.getElementById('wlName').value.trim(), a = document.getElementById('wlAddr').value.trim(); if (!n || !a) return; document.getElementById('wlList').insertAdjacentHTML('beforeend', `<div class="wl-item"><div><div style="font-size:13px;font-weight:700;">${n} (карантин 24ч)</div><div class="mono">${a.slice(0,8)}...${a.slice(-5)}</div></div><span style="color:var(--amber);">⏳</span></div>`); closeModal('mWhitelist'); toast('🛡 Адрес поставлен в очередь на 24 часа'); }
-function resetHeir() { document.getElementById('heirDays').textContent = '180 дней'; toast('💓 Таймер наследства сброшен на 180 дней'); haptic('ok'); }
-render();
-</script>
-<script>
-const M_URL = 'https://' + 'amardadov.github.io/aegis-demo/tonconnect-manifest.json';
-const A_URL = 'https://' + 'tonapi.io/v2/accounts/';
-try {
-  const tc = new TON_CONNECT_UI.TonConnectUI({ manifestUrl: M_URL, buttonRootId: 'ton-connect' });
-  tc.onStatusChange(async (w) => {
-    if (w && w.account) {
-      const a = w.account.address;
-      document.getElementById('statusText').textContent = 'Подключен: ' + a.slice(0, 6) + '...' + a.slice(-4);
-      toast('💎 Кошелек TON подключен!');
-      try {
-        const res = await fetch(A_URL + a);
-        const d = await res.json();
-        if (d && d.balance !== undefined) { st.bal = +(d.balance / 1e9).toFixed(2); save(); }
-      } catch (e) {}
-    } else { document.getElementById('statusText').textContent = 'Сейф активен • TON W5'; }
-  });
-} catch (e) {}
-</script>
-<script>
-async function runScan() {
-  const v = document.getElementById('scanInp').value.trim(), r = document.getElementById('scanRes');
-  if (!v) return;
-  r.className = 'res ok'; r.innerHTML = '⏳ <b>Сканируем блокчейн TON...</b>';
-  if (v.includes('airdrop') || v.includes('xyz') || v.includes('claim')) {
-    r.className = 'res bad'; r.innerHTML = '🚨 <b>ОПАСНОСТЬ (Риск 98/100):</b> Фишинговый дрейнер!'; haptic('err'); return;
-  }
-  if (v.includes('t.me/nft/')) {
-    r.className = 'res ok'; r.innerHTML = '✅ <b>Подлинный подарок Telegram NFT:</b> Ссылка ведет на официальный домен.'; haptic('ok'); return;
-  }
-  if (v.startsWith('UQ') || v.startsWith('EQ') || v.length === 48) {
+    let st = JSON.parse(localStorage.getItem('aegis_st') || '{"c":false,"g":false,"p":false,"b":false,"cur":"USDT","lim":50,"bal":1250,"seed":"","addr":""}');
+    if (!st.cur) { st.cur = 'USDT'; st.lim = 50; }
+    function save() { localStorage.setItem('aegis_st', JSON.stringify(st)); render(); }
+
+    function genTon() {
+      if (st.seed && st.addr) return;
+      const r = new Uint8Array(32); crypto.getRandomValues(r);
+      st.seed = Array.from({length: 24}, (_, i) => W.at((r.at(i) + i * 7) % W.length)).join(' ');
+      const b64 = btoa(String.fromCharCode(...r)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+      st.addr = 'UQ' + b64.slice(0, 46);
+      save();
+    }
+
+    function renderLimitButtons() {
+      const cur = st.cur || 'USDT';
+      const presets = LIM_PRESETS.hasOwnProperty(cur) ? LIM_PRESETS[cur] : LIM_PRESETS.USDT;
+      document.querySelectorAll('#curSelector .cur-pill').forEach(el => {
+        el.classList.toggle('active', el.getAttribute('data-cur') === cur);
+      });
+      const box = document.getElementById('limBtns');
+      if (box) {
+        box.innerHTML = presets.map(v => `<div class="lim ${v === st.lim ? 'active' : ''}" onclick="setLimit(${v})">${v} ${cur}</div>`).join('');
+      }
+    }
+
+    function render() {
+      let s = 10 + (st.c?20:0) + (st.g?25:0) + (st.p?30:0) + (st.b?15:0);
+      const cur = st.cur || 'USDT';
+      document.getElementById('scoreVal').textContent = s + '%';
+      document.getElementById('barFill').style.width = s + '%';
+      document.getElementById('scoreLbl').textContent = s < 50 ? 'Уязвимый аккаунт' : (s < 90 ? 'Хорошая защита' : 'Максимальная защита');
+      document.getElementById('topLimit').textContent = st.lim + ' ' + cur + ' / сутки';
+      document.getElementById('limBadge').textContent = st.lim + ' ' + cur;
+      document.getElementById('limDesc').textContent = 'Всё, что выше ' + st.lim + ' ' + cur + ', уходит на 24ч карантин';
+      document.getElementById('vBalance').textContent = st.bal.toLocaleString('ru-RU') + '.00 TON';
+      renderLimitButtons();
+      Array.of(
+        Array.of('tCanary','bCanary',st.c,'+20%'),
+        Array.of('tGuard','bGuard',st.g,'+25%'),
+        Array.of('tPin','bPin',st.p,'+30%'),
+        Array.of('tBackup','bBackup',st.b,'+15%')
+      ).forEach(item => {
+        document.getElementById(item.at(0)).classList.toggle('done', item.at(2));
+        document.getElementById(item.at(1)).textContent = item.at(2) ? '✓' : item.at(3);
+      });
+    }
+    function switchTab(t) {
+      document.getElementById('viewRadar').classList.toggle('active', t === 'radar');
+      document.getElementById('viewVault').classList.toggle('active', t === 'vault');
+      document.getElementById('nRadar').classList.toggle('active', t === 'radar');
+      document.getElementById('nVault').classList.toggle('active', t === 'vault');
+      haptic();
+    }
+    function openModal(id) { document.getElementById(id).classList.add('open'); haptic(); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function openCanary() {
+      genTon();
+      document.getElementById('cAddr').textContent = st.addr;
+      document.getElementById('cSeed').textContent = '🔑 TON Mainnet Backup:\n' + st.seed;
+      openModal('mCanary');
+    }
+    function copyAddr() { navigator.clipboard.writeText(st.addr); toast('📋 Адрес приманки скопирован!'); haptic('ok'); }
+    function activateCanary() {
+      navigator.clipboard.writeText('🔑 TON Mainnet Backup:\n' + st.seed);
+      st.c = true; save(); closeModal('mCanary');
+      toast('🪤 Ловушка активирована (+20%)! Буфер очистится через 60 сек'); haptic('ok');
+      setTimeout(() => { try { navigator.clipboard.writeText(''); } catch(e) {} }, 60000);
+    }
+    function saveGuard() { if (!document.getElementById('gInp').value.trim()) return toast('Введите @username'); st.g = true; save(); closeModal('mGuard'); toast('🤝 Страж назначен (+25%)'); haptic('ok'); }
+    function savePin() { if (document.getElementById('pInp').value.length < 4) return toast('Минимум 4 цифры'); st.p = true; save(); closeModal('mPin'); toast('🔐 ПИН-код установлен (+30%)'); haptic('ok'); }
+    function saveBackup() { if (!document.getElementById('bInp').value.trim()) return toast('Укажите Email или TG'); st.b = true; save(); closeModal('mBackup'); toast('📧 Резервный канал сохранен (+15%)'); haptic('ok'); }
+    function quickScan(q) { document.getElementById('scanInp').value = q.replace('*', ''); runScan(); }
+    function simHack() { document.getElementById('freezeBar').classList.add('show'); document.getElementById('statusDot').classList.add('frozen'); document.getElementById('statusText').textContent = 'ЗАМОРОЖЕНО • Тревога'; toast('🚨 Сид-приманка сработала! Сейф заблокирован за 1.4 сек'); haptic('err'); }
+    function doUnfreeze() { document.getElementById('freezeBar').classList.remove('show'); document.getElementById('statusDot').classList.remove('frozen'); document.getElementById('statusText').textContent = 'Сейф активен • TON W5'; closeModal('mUnfreeze'); toast('✅ Видеокружок подтвержден! Сейф разморожен'); haptic('ok'); }
+    function setCurrency(cur) {
+      st.cur = cur;
+      const presets = LIM_PRESETS.hasOwnProperty(cur) ? LIM_PRESETS[cur] : LIM_PRESETS.USDT;
+      st.lim = presets.at(1);
+      save();
+      toast('💱 Валюта лимита: ' + cur);
+      haptic();
+    }
+    function setLimit(v) {
+      st.lim = v;
+      save();
+      toast('⏱ Лимит: ' + v + ' ' + (st.cur || 'USDT') + '/сутки');
+      haptic();
+    }
+    function depositDemo() { st.bal += 100; save(); toast('➕ Сейф пополнен на 100 TON'); haptic('ok'); }
+    function doWithdraw() { const a = parseFloat(document.getElementById('wAmt').value); if (!a) return; closeModal('mWithdraw'); toast(a > st.lim ? '⏳ Сумма выше лимита: перевод отправлен на 24ч карантин' : '✅ Перевод в пределах лимита выполнен'); }
+    function addWl() { const n = document.getElementById('wlName').value.trim(), a = document.getElementById('wlAddr').value.trim(); if (!n || !a) return; document.getElementById('wlList').insertAdjacentHTML('beforeend', `<div class="wl-item"><div><div style="font-size:13px;font-weight:700;">${n} (карантин 24ч)</div><div class="mono">${a.slice(0,8)}...${a.slice(-5)}</div></div><span style="color:var(--amber);">⏳</span></div>`); closeModal('mWhitelist'); toast('🛡 Адрес поставлен в очередь на 24 часа'); }
+    function resetHeir() { document.getElementById('heirDays').textContent = '180 дней'; toast('💓 Таймер наследства сброшен на 180 дней'); haptic('ok'); }
+    render();
+
+    // УБРАТЬ ЗВЕЗДОЧКУ В 2 ССЫЛКАХ НИЖЕ:
+    const M_URL = 'https://amardadov.github.io/aegis-demo/tonconnect-manifest.json';
+    const A_URL = 'https://tonapi.io/v2/accounts/';
     try {
-      const resp = await fetch(A_URL + encodeURIComponent(v));
-      if (!resp.ok) throw new Error();
-      const acc = await resp.json(), bal = (acc.balance / 1e9).toFixed(2);
-      if (acc.is_scam) { r.className = 'res bad'; r.innerHTML = `🚨 <b>SCAM-АДРЕС!</b> Баланс: ${bal} TON`; haptic('err'); }
-      else { r.className = 'res ok'; r.innerHTML = `✅ <b>Кошелек проверен в сети TON:</b><br/>Баланс: <b>${bal} TON</b> • Статус: <b>${acc.status}</b>`; haptic('ok'); }
-    } catch (err) { r.className = 'res bad'; r.innerHTML = '⚠️ <b>Адрес не найден</b> или кошелек еще не активирован.'; haptic('err'); }
-    return;
-  }
-  r.className = 'res ok'; r.innerHTML = '✅ <b>Проверка завершена:</b> Явных угроз не найдено.'; haptic('ok');
-}
-</script>
-  <script>
-const BACKEND = 'https://aegis-backend-5w9s.onrender.com';
-function sendBackend(path, extra = {}) {
-  const uid = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : null;
-  const initData = tg ? tg.initData : '';
-  fetch(BACKEND + path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ initData, user_id: uid, canary_addr: st.addr, ...extra })
-  }).catch(() => {});
-}
-const _origActivate = activateCanary;
-activateCanary = function() { _origActivate(); sendBackend('/api/sync'); };
-const _origGuard = saveGuard;
-saveGuard = function() {
-  const g = document.getElementById('gInp').value.trim();
-  _origGuard();
-  if (g) sendBackend('/api/sync', { guard: g });
-};
-const _origHack = simHack;
-simHack = function() { _origHack(); sendBackend('/api/alert'); };
+      const tc = new TON_CONNECT_UI.TonConnectUI({ manifestUrl: M_URL, buttonRootId: 'ton-connect' });
+      tc.onStatusChange(async (w) => {
+        if (w && w.account) {
+          const a = w.account.address;
+          document.getElementById('statusText').textContent = 'Подключен: ' + a.slice(0, 6) + '...' + a.slice(-4);
+          toast('💎 Кошелек TON подключен!');
+          try {
+            const res = await fetch(A_URL + a);
+            const d = await res.json();
+            if (d && d.balance !== undefined) { st.bal = +(d.balance / 1e9).toFixed(2); save(); }
+          } catch (e) {}
+        } else { document.getElementById('statusText').textContent = 'Сейф активен • TON W5'; }
+      });
+    } catch (e) {}
 
-</script>
+    async function runScan() {
+      const v = document.getElementById('scanInp').value.trim(), r = document.getElementById('scanRes');
+      if (!v) return;
+      r.className = 'res ok'; r.innerHTML = '⏳ <b>Сканируем блокчейн TON...</b>';
+      if (v.includes('airdrop') || v.includes('xyz') || v.includes('claim')) {
+        r.className = 'res bad'; r.innerHTML = '🚨 <b>ОПАСНОСТЬ (Риск 98/100):</b> Фишинговый дрейнер!'; haptic('err'); return;
+      }
+      // УБРАТЬ ЗВЕЗДОЧКУ В ССЫЛКЕ НИЖЕ:
+      if (v.includes('t.me/nft/')) {
+        r.className = 'res ok'; r.innerHTML = '✅ <b>Подлинный подарок Telegram NFT:</b> Ссылка ведет на официальный домен.'; haptic('ok'); return;
+      }
+      if (v.startsWith('UQ') || v.startsWith('EQ') || v.length === 48) {
+        try {
+          const resp = await fetch(A_URL + encodeURIComponent(v));
+          if (!resp.ok) throw new Error();
+          const acc = await resp.json(), bal = (acc.balance / 1e9).toFixed(2);
+          if (acc.is_scam) { r.className = 'res bad'; r.innerHTML = `🚨 <b>SCAM-АДРЕС!</b> Баланс: ${bal} TON`; haptic('err'); }
+          else { r.className = 'res ok'; r.innerHTML = `✅ <b>Кошелек проверен в сети TON:</b><br/>Баланс: <b>${bal} TON</b> • Статус: <b>${acc.status}</b>`; haptic('ok'); }
+        } catch (err) { r.className = 'res bad'; r.innerHTML = '⚠️ <b>Адрес не найден</b> или кошелек еще не активирован.'; haptic('err'); }
+        return;
+      }
+      r.className = 'res ok'; r.innerHTML = '✅ <b>Проверка завершена:</b> Явных угроз не найдено.'; haptic('ok');
+    }
 
+    // УБРАТЬ ЗВЕЗДОЧКУ В ССЫЛКЕ НИЖЕ:
+    const BACKEND = 'https://aegis-backend-5w9s.onrender.com';
+    function sendBackend(path, extra = {}) {
+      const uid = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : null;
+      const initData = tg ? tg.initData : '';
+      fetch(BACKEND + path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData, user_id: uid, canary_addr: st.addr, ...extra })
+      }).catch(() => {});
+    }
+    const _origActivate = activateCanary;
+    activateCanary = function() { _origActivate(); sendBackend('/api/sync'); };
+    const _origGuard = saveGuard;
+    saveGuard = function() {
+      const g = document.getElementById('gInp').value.trim();
+      _origGuard();
+      if (g) sendBackend('/api/sync', { guard: g });
+    };
+    const _origHack = simHack;
+    simHack = function() { _origHack(); sendBackend('/api/alert'); };
+    const _origUnfreeze = doUnfreeze;
+    doUnfreeze = function() { _origUnfreeze(); sendBackend('/api/sync', { unfreeze: true }); };
+
+    (async function checkServerFreeze() {
+      try {
+        const uid = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : null;
+        if (!uid) return;
+        const res = await fetch(BACKEND + '/api/status?user_id=' + uid);
+        const data = await res.json();
+        if (data.is_frozen) { _origHack(); }
+      } catch (e) {}
+    })();
+  </script>
 </body>
 </html>
