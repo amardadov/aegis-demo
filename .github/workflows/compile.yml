@@ -38,6 +38,8 @@ jobs:
           import { TonClient, WalletContractV5R1, internal, toNano, Address, beginCell } from '@ton/ton';
           import { mnemonicToPrivateKey } from '@ton/crypto';
 
+          const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+
           async function main() {
             const wrapperFile = fs.readdirSync('./build').find(f => f.endsWith('_AegisPolicyExtension.ts'));
             if (!wrapperFile) throw new Error('Wrapper not found in build');
@@ -58,19 +60,17 @@ jobs:
             const heir = new Address(0, Buffer.alloc(32, 1));
             const guardian = new Address(0, Buffer.alloc(32, 2));
 
-            console.log('Owner Wallet:', owner.toString({ testOnly: true }));
-            const bal = await walletContract.getBalance();
-            console.log('Wallet Balance:', Number(bal) / 1e9, 'TON');
-
             const vault = await AegisPolicyExtension.fromInit(owner, heir, guardian);
-            const vaultAddress = vault.address.toString({ testOnly: true });
             console.log('====================================');
-            console.log('AEGIS VAULT CONTRACT ADDRESS:', vaultAddress);
+            console.log('AEGIS VAULT CONTRACT ADDRESS:', vault.address.toString({ testOnly: true }));
             console.log('AEGIS VAULT RAW:', vault.address.toRawString());
             console.log('====================================');
 
-            const deployBody = beginCell().store(storeDeploy({ $$type: 'Deploy', queryId: 0n })).endCell();
+            await sleep(2000);
             const seqno = await walletContract.getSeqno();
+            await sleep(2000);
+            const deployBody = beginCell().store(storeDeploy({ $$type: 'Deploy', queryId: 0n })).endCell();
+
             await walletContract.sendTransfer({
               seqno,
               secretKey: keyPair.secretKey,
