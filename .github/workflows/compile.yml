@@ -40,7 +40,7 @@ jobs:
 
           async function main() {
             const wrapperFile = fs.readdirSync('./build').find(f => f.endsWith('_AegisPolicyExtension.ts'));
-            if (!wrapperFile) throw new Error('Wrapper not found in build: ' + fs.readdirSync('./build').join(', '));
+            if (!wrapperFile) throw new Error('Wrapper not found in build');
             const { AegisPolicyExtension, storeDeploy } = await import('./build/' + wrapperFile.replace('.ts', ''));
 
             const mnemonic = process.env.TESTNET_MNEMONIC!.trim().split(/\s+/);
@@ -51,8 +51,8 @@ jobs:
             const wallet = WalletContractV5R1.create({ workchain: 0, publicKey: keyPair.publicKey });
             const walletContract = client.open(wallet);
             const owner = wallet.address;
-            const heir = Address.parse('UQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N');
-            const guardian = Address.parse('UQCSESU1zyqcVkG0guH1b6IMeU4cvaEwmIrU5qbQgnN8fo2A');
+            const heir = new Address(0, Buffer.alloc(32, 1));
+            const guardian = new Address(0, Buffer.alloc(32, 2));
 
             console.log('Owner Wallet:', owner.toString({ testOnly: true }));
             const bal = await walletContract.getBalance();
