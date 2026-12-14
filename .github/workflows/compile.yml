@@ -1,4 +1,4 @@
-name: Build Tact Contract
+name: Build and Deploy Tact Contract
 on:
   push:
     paths:
@@ -14,8 +14,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Install Tact Compiler
-        run: npm install --ignore-scripts @tact-lang/compiler@1.4.0 @ton/core @ton/crypto
+      - name: Install Tact and TON SDK
+        run: npm install --ignore-scripts @tact-lang/compiler@1.4.0 @ton/ton @ton/core @ton/crypto
       - name: Create tact.config.json
         run: |
           cat << 'EOF' > tact.config.json
@@ -31,8 +31,59 @@ jobs:
           EOF
       - name: Compile Contract
         run: npx tact --config tact.config.json
-      - name: Upload Compiled Artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: aegis-vault-compiled
-          path: build/
+      - name: Create Deploy Script
+        run: |
+          cat << 'EOF' > deploy.js
+          const { TonClient, WalletContractV5R1, internal, toNano, Address } = require('@ton/ton');
+          const { mnemonicToPrivateKey } = require('@ton/crypto');
+          const { AegisPolicyExtension } = require('./build/AegisVault_AegisPolicyExtension.js');
+
+          async function main() {
+            const mnemonic = process.env.TESTNET_MNEMONIC.trim().split(/\s+/);
+            const keyPair = await mnemonicToPrivateKey(mnemonic);
+            // УБРАТЬ ЗВЕЗДОЧКУ В ССЫЛКЕ НИЖЕ:
+            const client = new TonClient({ endpoint: 'https://testnet.toncenter.com/api/v2/jsonRPC' });
+
+            const wallet = WalletContractV5R1.create({ workchain: 0, publicKey: keyPair.publicKey });
+            const walletContract = client.open(wallet);
+            const owner = wallet.address;
+            const heir = Address.parse('UQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N');
+            const guardian = Address.parse('UQCSESU1zyqcVkG0guH1b6IMeU4cvaEwmIrU5qbQgnN8fo2A');
+
+            console.log('Owner Wallet:', owner.toString({ testOnly: true }));
+            const bal = await walletContract.getBalance();
+            console.log('Wallet Balance:', Number(bal) / 1e9, 'TON');
+
+            const vault = await AegisPolicyExtension.fromInit(owner, heir, guardian);
+            const vaultAddress = vault.address.toString({ testOnly: true });
+            console.log('====================================');
+            console.log('AEGIS VAULT CONTRACT ADDRESS:', vaultAddress);
+            console.log('====================================');
+
+            if (bal < toNano('0.2')) {
+              console.log('Not enough TON to deploy (need >= 0.2 TON)');
+              return;
+            }
+
+            const seqno = await walletContract.getSeqno();
+            await walletContract.sendTransfer({
+              seqno,
+              secretKey: keyPair.secretKey,
+              sendMode: 3,
+              messages: [
+                internal({
+                  to: vault.address,
+                  value: toNano('0.15'),
+                  init: vault.init,
+                  body: AegisPolicyExtension.storeDeploy({ $$type: 'Deploy', queryId: 0n })
+                })
+              ]
+            });
+            console.log('Deploy transaction sent successfully!');
+          }
+          main().catch(err => { console.error(err); process.exit(1); });
+          EOF
+      - name: Deploy to TON Testnet
+        env:
+          TESTNET_MNEMONIC: ${{ secrets.TESTNET_MNEMONIC }}
+        run: node deploy.js
