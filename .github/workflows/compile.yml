@@ -59,6 +59,7 @@ jobs:
             const guardian = new Address(0, Buffer.alloc(32, 2));
 
             console.log('Owner Wallet:', owner.toString({ testOnly: true }));
+            console.log('RAW ADDRESS:', owner.toRawString());
             const bal = await walletContract.getBalance();
             console.log('Wallet Balance:', Number(bal) / 1e9, 'TON');
 
@@ -66,6 +67,7 @@ jobs:
             const vaultAddress = vault.address.toString({ testOnly: true });
             console.log('====================================');
             console.log('AEGIS VAULT CONTRACT ADDRESS:', vaultAddress);
+            console.log('AEGIS VAULT RAW:', vault.address.toRawString());
             console.log('====================================');
 
             if (bal < toNano('0.2')) {
