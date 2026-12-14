@@ -1,6 +1,10 @@
 import "@stdlib/deploy";
 
-message SetDailyLimit { newLimit: Int as coins; }
+message SetDailyLimits {
+    newTonLimit: Int as coins;
+    newUsdtLimit: Int as uint64;
+}
+message SetUsdtWallet { usdtWallet: Address; }
 message AddWhitelist { target: Address; }
 message RemoveWhitelist { target: Address; }
 message AddGuardian { guardian: Address; }
@@ -31,14 +35,20 @@ struct PendingTx {
 contract AegisPolicyExtension with Deployable {
     owner: Address;
     heir: Address;
+    usdtJettonWallet: Address?;
+
     isFrozen: Bool = false;
     frozenAt: Int as uint64 = 0;
     frozenByOwner: Bool = false;
     ownerFreezeCooldownUntil: Int as uint64 = 0;
 
-    dailyLimit: Int as coins = ton("5");
-    spentInWindow: Int as coins = 0;
-    windowStart: Int as uint64 = 0;
+    tonDailyLimit: Int as coins = ton("5");
+    tonSpentInWindow: Int as coins = 0;
+    tonWindowStart: Int as uint64 = 0;
+
+    usdtDailyLimit: Int as uint64 = 50000000;
+    usdtSpentInWindow: Int as uint64 = 0;
+    usdtWindowStart: Int as uint64 = 0;
 
     whitelist: map<Address, Int as uint64>;
 
@@ -119,11 +129,17 @@ contract AegisPolicyExtension with Deployable {
         self.ownerFreezeCooldownUntil = now() + self.QUARANTINE_TIME;
         self.lastActivity = now();
     }
-
-    receive(msg: SetDailyLimit) {
+    receive(msg: SetDailyLimits) {
         require(sender() == self.owner && !self.isFrozen, "Forbidden");
-        require(msg.newLimit >= 0, "Invalid limit");
-        self.dailyLimit = msg.newLimit;
+        require(msg.newTonLimit >= 0 && msg.newUsdtLimit >= 0, "Invalid limit");
+        self.tonDailyLimit = msg.newTonLimit;
+        self.usdtDailyLimit = msg.newUsdtLimit;
+        self.lastActivity = now();
+    }
+
+    receive(msg: SetUsdtWallet) {
+        require(sender() == self.owner && !self.isFrozen, "Forbidden");
+        self.usdtJettonWallet = msg.usdtWallet;
         self.lastActivity = now();
     }
 
@@ -178,18 +194,40 @@ contract AegisPolicyExtension with Deployable {
             return;
         }
 
+        if (msg.payload != null && self.usdtJettonWallet != null && msg.to == self.usdtJettonWallet!!) {
+            let slice: Slice = msg.payload!!.beginParse();
+            if (slice.bits() >= 96) {
+                let op: Int = slice.loadUint(32);
+                if (op == 0x0f8a7ea5) {
+                    slice.skipBits(64);
+                    let jettonAmount: Int = slice.loadCoins();
+                    if (now() - self.usdtWindowStart >= self.QUARANTINE_TIME) {
+                        self.usdtWindowStart = now();
+                        self.usdtSpentInWindow = 0;
+                    }
+                    if (self.usdtSpentInWindow + jettonAmount <= self.usdtDailyLimit && msg.amount <= ton("0.2")) {
+                        self.usdtSpentInWindow += jettonAmount;
+                        self.executeTransfer(msg.to, msg.amount, msg.payload);
+                        return;
+                    }
+                }
+            }
+            self.enqueuePending(msg.to, msg.amount, msg.payload);
+            return;
+        }
+
         if (msg.payload != null) {
             self.enqueuePending(msg.to, msg.amount, msg.payload);
             return;
         }
 
-        if (now() - self.windowStart >= self.QUARANTINE_TIME) {
-            self.windowStart = now();
-            self.spentInWindow = 0;
+        if (now() - self.tonWindowStart >= self.QUARANTINE_TIME) {
+            self.tonWindowStart = now();
+            self.tonSpentInWindow = 0;
         }
 
-        if (self.spentInWindow + msg.amount <= self.dailyLimit) {
-            self.spentInWindow += msg.amount;
+        if (self.tonSpentInWindow + msg.amount <= self.tonDailyLimit) {
+            self.tonSpentInWindow += msg.amount;
             self.executeTransfer(msg.to, msg.amount, null);
         } else {
             self.enqueuePending(msg.to, msg.amount, null);
@@ -264,7 +302,8 @@ contract AegisPolicyExtension with Deployable {
     receive() {}
 
     get fun status(): Bool { return self.isFrozen; }
-    get fun dailyLimit(): Int { return self.dailyLimit; }
+    get fun tonDailyLimit(): Int { return self.tonDailyLimit; }
+    get fun usdtDailyLimit(): Int { return self.usdtDailyLimit; }
     get fun nonce(): Int { return self.txNonce; }
     get fun pendingTx(txId: Int): PendingTx? { return self.pendingTxs.get(txId); }
     get fun whitelistUnlockTime(target: Address): Int? { return self.whitelist.get(target); }
