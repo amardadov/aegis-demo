@@ -14,8 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Install Tact Compiler
-        run: npm install @tact-lang/compiler @ton/core @ton/crypto
+        run: npm install --ignore-scripts @tact-lang/compiler @ton/core @ton/crypto
       - name: Create tact.config.json
         run: |
           cat << 'EOF' > tact.config.json
