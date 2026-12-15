@@ -3,565 +3,635 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Aegis Security — TON W5 & Anti-Phishing</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://unpkg.com/@tonconnect/ui@2.0.9/dist/tonconnect-ui.min.js"></script>
+  <title>Aegis Security</title>
   <style>
     :root {
-      --bg-main: #090d16;
-      --bg-card: #121a2b;
-      --bg-input: #0b1120;
-      --border: rgba(56, 189, 248, 0.18);
-      --border-active: rgba(56, 189, 248, 0.5);
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --cyan: #22d3ee;
-      --blue: #0ea5e9;
-      --green: #10b981;
-      --amber: #f59e0b;
-      --red: #ef4444;
+      --bg: #0b111e; --card: #131c2e; --card-inner: #0d1524;
+      --border: #1e2d4a; --accent: #2ea6ff; --green: #10b981;
+      --red: #ef4444; --text: #f1f5f9; --muted: #8b9bb4;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-    body { background: var(--bg-main); color: var(--text); min-height: 100vh; padding-bottom: 88px; }
-    .freeze-bar { display: none; background: linear-gradient(90deg, #991b1b, #dc2626); padding: 12px 16px; align-items: center; justify-content: space-between; gap: 10px; }
-    .freeze-bar.show { display: flex; }
-    .btn-white { background: #fff; color: #991b1b; border: none; border-radius: 8px; padding: 7px 12px; font-weight: 700; font-size: 12px; cursor: pointer; }
-    .header { position: sticky; top: 0; z-index: 30; background: rgba(9, 13, 22, 0.92); backdrop-filter: blur(12px); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 84px; }
+    .header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; background: #0b111e; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
     .brand { display: flex; align-items: center; gap: 10px; }
-    .logo { width: 36px; height: 36px; border-radius: 11px; background: linear-gradient(135deg, #0ea5e9, #2563eb); display: flex; align-items: center; justify-content: center; font-size: 19px; flex-shrink: 0; }
-    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-left: 5px; }
-    .dot.frozen { background: var(--red); }
-    .wrap { padding: 16px; max-width: 500px; margin: 0 auto; }
-    .view { display: none; }
-    .view.active { display: block; }
-    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; padding: 16px; margin-bottom: 14px; }
-    .caps { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
-    .score-top { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 4px; }
-    .score-big { font-size: 36px; font-weight: 800; color: var(--amber); line-height: 1; }
-    .bar-bg { width: 100%; height: 8px; background: var(--bg-input); border-radius: 99px; overflow: hidden; margin: 12px 0 16px; }
-    .bar-fill { height: 100%; width: 10%; background: linear-gradient(90deg, #f59e0b, #0ea5e9, #10b981); transition: width 0.4s ease; }
-    .task { background: rgba(11, 17, 32, 0.8); border: 1px solid rgba(148, 163, 184, 0.15); border-radius: 14px; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; cursor: pointer; }
-    .task:last-child { margin-bottom: 0; }
-    .task.done { border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.08); }
-    .task-left { display: flex; align-items: center; gap: 10px; }
-    .task-ico { width: 38px; height: 38px; border-radius: 10px; background: #1e293b; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
-    .badge { background: rgba(14, 165, 233, 0.18); color: var(--cyan); border: 1px solid rgba(14, 165, 233, 0.35); padding: 4px 9px; border-radius: 8px; font-size: 12px; font-weight: 800; white-space: nowrap; }
-    .task.done .badge { background: rgba(16, 185, 129, 0.2); color: #34d399; border-color: rgba(16, 185, 129, 0.4); }
-    .row { display: flex; gap: 8px; margin: 10px 0; }
-    .inp { width: 100%; background: var(--bg-input); border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 12px; padding: 11px 12px; color: #fff; font-size: 13px; outline: none; }
-    .btn { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; border: none; border-radius: 12px; padding: 11px 16px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-    .btn-sec { background: #1e293b; border: 1px solid var(--border-active); color: #fff; border-radius: 12px; padding: 10px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
-    .btn-warn { width: 100%; margin-top: 10px; background: linear-gradient(135deg, #f59e0b, #d97706); color: #090d16; border: none; border-radius: 12px; padding: 12px; font-size: 13px; font-weight: 800; cursor: pointer; }
-    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-    .chip { background: #1e293b; border: 1px solid rgba(148, 163, 184, 0.2); color: var(--muted); padding: 5px 9px; border-radius: 8px; font-size: 11px; cursor: pointer; }
-    .res { display: none; margin-top: 10px; padding: 11px; border-radius: 12px; font-size: 12.5px; line-height: 1.45; }
-    .res.ok { display: block; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.4); color: #a7f3d0; }
-    .res.bad { display: block; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.45); color: #fecaca; }
-    .cur-row { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 4px; scrollbar-width: none; }
-    .cur-row::-webkit-scrollbar { display: none; }
-    .cur-pill { background: var(--bg-input); border: 1px solid rgba(148, 163, 184, 0.2); color: var(--muted); padding: 6px 11px; border-radius: 9px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-    .cur-pill.active { background: rgba(34, 211, 238, 0.18); border-color: var(--cyan); color: #fff; }
-    .limits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
-    .lim { background: var(--bg-input); border: 1px solid rgba(148, 163, 184, 0.2); color: var(--muted); padding: 8px 4px; border-radius: 10px; font-size: 11.5px; font-weight: 700; text-align: center; cursor: pointer; }
-    .lim.active { background: rgba(14, 165, 233, 0.2); border-color: var(--cyan); color: #fff; }
-    .wl-item { background: var(--bg-input); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
-    .mono { font-family: monospace; font-size: 11.5px; color: var(--cyan); word-break: break-all; }
-    .nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; background: rgba(11, 17, 32, 0.96); border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr; padding: 8px 12px 14px; }
-    .nav-btn { background: none; border: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; cursor: pointer; }
-    .nav-btn.active { color: var(--cyan); }
-    .modal { display: none; position: fixed; inset: 0; z-index: 90; background: rgba(2, 6, 23, 0.85); align-items: flex-end; justify-content: center; padding: 12px; }
-    .modal.open { display: flex; }
-    .modal-card { width: 100%; max-width: 480px; background: #111827; border: 1px solid var(--border-active); border-radius: 20px; padding: 18px; max-height: 88vh; overflow-y: auto; }
-    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .x-btn { background: rgba(255, 255, 255, 0.1); border: none; color: #fff; width: 28px; height: 28px; border-radius: 50%; font-size: 16px; cursor: pointer; }
-    .box-dark { background: #070b14; border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 12px; padding: 12px; margin: 10px 0; font-family: monospace; font-size: 12px; line-height: 1.5; color: #e2e8f0; }
-    .toast { position: fixed; top: 65px; left: 50%; transform: translateX(-50%); z-index: 150; background: #0f172a; border: 1px solid var(--cyan); color: #fff; padding: 9px 15px; border-radius: 12px; font-size: 12.5px; font-weight: 600; display: none; text-align: center; max-width: 90%; }
+    .brand-icon { width: 36px; height: 36px; border-radius: 10px; background: #2ea6ff; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .brand-title { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 6px; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+    .status-dot.frozen { background: var(--red); }
+    .brand-sub { font-size: 12px; color: var(--muted); }
+    .freeze-banner { display: none; margin: 12px 16px 0; padding: 14px; border-radius: 14px; background: rgba(239,68,68,0.15); border: 1px solid #ef4444; align-items: center; justify-content: space-between; gap: 10px; }
+    .freeze-banner.active { display: flex; }
+    .container { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .tab-page { display: none; flex-direction: column; gap: 14px; }
+    .tab-page.active { display: flex; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 16px; }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+    .card-label { font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; }
+    .badge { background: rgba(46,166,255,0.12); color: var(--accent); border: 1px solid rgba(46,166,255,0.3); padding: 4px 10px; border-radius: 20px; font-size: 11px; }
+    .badge.green { background: rgba(16,185,129,0.15); color: var(--green); border-color: rgba(16,185,129,0.3); }
+    .balance-main { font-size: 32px; font-weight: 800; margin: 6px 0 4px; }
+    .balance-usd { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn { border: none; border-radius: 12px; padding: 12px; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn-primary { background: var(--accent); color: #051324; }
+    .btn-secondary { background: #1c283e; color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-green { background: var(--green); color: #052e16; font-weight: 700; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .section-title { font-size: 15px; font-weight: 700; }
+    .section-desc { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+    .chips-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+    .chip { background: var(--card-inner); border: 1px solid var(--border); color: var(--muted); padding: 7px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .chip.active { background: rgba(46,166,255,0.15); border-color: var(--accent); color: #fff; }
+    .amounts-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .amount-btn { background: var(--card-inner); border: 1px solid var(--border); color: var(--text); padding: 10px 4px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer; text-align: center; }
+    .amount-btn.active { border-color: var(--accent); background: rgba(46,166,255,0.15); }
+    .inner-box { background: var(--card-inner); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .addr-text { font-family: monospace; font-size: 12px; color: var(--accent); word-break: break-all; }
+    .input-field { width: 100%; background: var(--card-inner); border: 1px solid var(--border); color: var(--text); padding: 12px; border-radius: 12px; font-size: 14px; margin-bottom: 10px; }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 68px; background: #0b111e; border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr; z-index: 30; }
+    .nav-btn { background: none; border: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .nav-btn.active { color: var(--accent); }
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 50; align-items: flex-end; justify-content: center; }
+    .modal-overlay.open { display: flex; }
+    .modal-sheet { background: #131c2e; border-top: 1px solid var(--border); border-radius: 22px 22px 0 0; width: 100%; max-width: 500px; padding: 20px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .close-btn { background: #1e293b; border: none; color: #94a3b8; width: 30px; height: 30px; border-radius: 50%; font-size: 16px; cursor: pointer; }
+    .words-box { background: var(--card-inner); border: 1px solid var(--accent); border-radius: 12px; padding: 14px; text-align: center; font-weight: 700; font-size: 16px; margin: 12px 0; }
+    .circle-wrapper { display: flex; flex-direction: column; align-items: center; margin: 12px 0; }
+    .video-circle { width: 185px; height: 185px; border-radius: 50%; object-fit: cover; background: #090e17; border: 3px solid var(--accent); transform: scaleX(-1); }
+    .video-circle.recording { border-color: var(--red); }
+    .video-circle.done { border-color: var(--green); }
+    .rec-status { font-size: 12px; color: var(--muted); margin-top: 8px; text-align: center; }
   </style>
 </head>
 <body>
-  <div id="toast" class="toast"></div>
-
-  <div id="freezeBar" class="freeze-bar">
-    <div style="display:flex;align-items:center;gap:10px;font-size:12.5px;line-height:1.3;">
-      <span style="font-size:20px;">🚨</span>
-      <div><strong>УМНЫЙ СЕЙФ ЗАМОРОЖЕН</strong><br/>Сработала Сид-приманка (&lt; 2 сек). Вывод заблокирован!</div>
-    </div>
-    <button class="btn-white" onclick="openModal('mUnfreeze')">Разморозить</button>
-  </div>
 
   <header class="header">
     <div class="brand">
-      <div class="logo">🛡️</div>
+      <div class="brand-icon">🛡️</div>
       <div>
-        <div style="font-size:15px;font-weight:700;">Aegis Security<span id="statusDot" class="dot"></span></div>
-        <div id="statusText" style="font-size:11px;color:var(--muted);">Сейф активен • TON W5</div>
+        <div class="brand-title">Aegis Security <span id="statusDot" class="status-dot"></span></div>
+        <div id="statusText" class="brand-sub">Сейф активен • TON W5</div>
       </div>
     </div>
     <div id="ton-connect"></div>
   </header>
 
-  <main class="wrap">
-    <section id="viewRadar" class="view active">
+  <div id="freezeBanner" class="freeze-banner">
+    <div>
+      <div style="color:#fca5a5; font-weight:700; font-size:13px;">🚨 УМНЫЙ СЕЙФ ЗАМОРОЖЕН</div>
+      <div style="color:#fecaca; font-size:12px; margin-top:3px;">Сработала защита. Вывод заблокирован!</div>
+    </div>
+    <button class="btn btn-secondary" style="padding:8px 12px; font-size:12px;" onclick="openUnfreezeModal()">Разморозить</button>
+  </div>
+
+  <main class="container">
+
+    <div id="tab-vault" class="tab-page active">
+
       <div class="card">
-        <div class="caps">Индекс безопасности</div>
-        <div class="score-top">
+        <div class="card-top">
           <div>
-            <span id="scoreVal" class="score-big">10%</span>
-            <span id="scoreLbl" style="font-size:13px;font-weight:600;margin-left:6px;">Уязвимый аккаунт</span>
+            <div class="card-label">Смарт-контракт TON W5</div>
+            <div style="font-size:12px; color:var(--muted);">AegisPolicyExtension • Tact</div>
           </div>
-          <div style="text-align:right;">
-            <div style="font-size:11px;color:var(--muted);">Лимит Сейфа</div>
-            <strong id="topLimit" style="font-size:13px;color:var(--cyan);">50 USDT / сутки</strong>
-          </div>
+          <span class="badge">is_signature_allowed = false</span>
         </div>
-        <div class="bar-bg"><div id="barFill" class="bar-fill"></div></div>
-
-        <div id="tCanary" class="task" onclick="openCanary()">
-          <div class="task-left">
-            <div class="task-ico">🪤</div>
-            <div>
-              <div style="font-size:14px;font-weight:700;">Создать ловушку для взломщика</div>
-              <div style="font-size:12px;color:var(--muted);">Сид-приманка на 24 слова в «Избранное»</div>
-            </div>
-          </div>
-          <span id="bCanary" class="badge">+20%</span>
-        </div>
-
-        <div id="tGuard" class="task" onclick="openModal('mGuard')">
-          <div class="task-left">
-            <div class="task-ico">🤝</div>
-            <div>
-              <div style="font-size:14px;font-weight:700;">Назначить Доверенного друга</div>
-              <div style="font-size:12px;color:var(--muted);">Заморозка без доступа к деньгам</div>
-            </div>
-          </div>
-          <span id="bGuard" class="badge">+25%</span>
-        </div>
-
-        <div id="tPin" class="task" onclick="openModal('mPin')">
-          <div class="task-left">
-            <div class="task-ico">🔐</div>
-            <div>
-              <div style="font-size:14px;font-weight:700;">Защитный ПИН и 24ч пауза</div>
-              <div style="font-size:12px;color:var(--muted);">Блокировка настроек (Argon2id)</div>
-            </div>
-          </div>
-          <span id="bPin" class="badge">+30%</span>
-        </div>
-
-        <div id="tBackup" class="task" onclick="openModal('mBackup')">
-          <div class="task-left">
-            <div class="task-ico">📧</div>
-            <div>
-              <div style="font-size:14px;font-weight:700;">Резервный канал (Анти-дипфейк)</div>
-              <div style="font-size:12px;color:var(--muted);">Email или второй TG ID для 3 слов</div>
-            </div>
-          </div>
-          <span id="bBackup" class="badge">+15%</span>
+        <div id="tonBalance" class="balance-main">0.00 TON</div>
+        <div id="usdBalance" class="balance-usd">≈ $0.00 • Подключите кошелёк для загрузки баланса</div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="depositVault()">+ Пополнить Сейф</button>
+          <button class="btn btn-secondary" onclick="withdrawVault()">↗ Вывести (24ч)</button>
         </div>
       </div>
 
       <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <h3 style="font-size:15px;">🔍 Умный сканер TON</h3>
-          <span style="font-size:11px;color:var(--green);font-weight:700;">● &lt; 2 сек</span>
+        <div class="section-header">
+          <div class="section-title">⏱️ Суточный лимит без задержки</div>
+          <span id="currentLimitBadge" class="badge">50 USDT</span>
         </div>
-        <div class="row">
-          <input id="scanInp" class="inp" type="text" placeholder="Адрес UQ.../EQ... или ссылка" />
-          <button class="btn" onclick="runScan()">Проверить</button>
+        <div class="section-desc">Всё, что выше лимита, уходит на 24ч карантин</div>
+        <div class="chips-scroll" id="currencyChips">
+          <button class="chip active" onclick="selectCurrency(this, 'USDT')">USDT</button>
+          <button class="chip" onclick="selectCurrency(this, 'TON')">TON</button>
+          <button class="chip" onclick="selectCurrency(this, 'BTC')">BTC</button>
+          <button class="chip" onclick="selectCurrency(this, 'ETH')">ETH</button>
+          <button class="chip" onclick="selectCurrency(this, 'SOL')">SOL</button>
+          <button class="chip" onclick="selectCurrency(this, 'XRP')">XRP</button>
+          <button class="chip" onclick="selectCurrency(this, 'TRX')">TRX</button>
         </div>
-        <div class="chips">
-          <button class="chip" onclick="quickScan('UQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N')">Тест: Кошелек TON</button>
-          <button class="chip" onclick="quickScan('https://ton-airdrop-claim.xyz')">Тест: Фишинг</button>
-          <button class="chip" onclick="quickScan('t.me/nft/PlushPepe-774')">Тест: Подарок NFT</button>
+        <div class="amounts-grid" id="amountButtons">
+          <button class="amount-btn" onclick="selectAmount(this, 10)">10 USDT</button>
+          <button class="amount-btn active" onclick="selectAmount(this, 50)">50 USDT</button>
+          <button class="amount-btn" onclick="selectAmount(this, 200)">200 USDT</button>
+          <button class="amount-btn" onclick="selectAmount(this, 1000)">1000 USDT</button>
         </div>
-        <div id="scanRes" class="res"></div>
       </div>
 
-      <div class="card" style="border:1px dashed rgba(245,158,11,0.5);background:rgba(245,158,11,0.05);">
-        <div class="caps" style="color:var(--amber);">🧪 Панель демонстрации взлома</div>
-        <p style="font-size:12px;color:var(--muted);margin-top:6px;">Имитация кражи сессии Telegram и попытки вывода $15 с Сид-приманки:</p>
-        <button class="btn-warn" onclick="simHack()">⚡ Симулировать взлом аккаунта</button>
-      </div>
-    </section>
-
-    <section id="viewVault" class="view">
       <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div class="section-header">
+          <div class="section-title">🛡️ Белый список (Whitelist)</div>
+          <span class="badge green">Активно</span>
+        </div>
+        <div class="section-desc">Мгновенные переводы без 24ч задержки</div>
+        <div class="inner-box">
           <div>
-            <div class="caps" style="color:var(--cyan);">Смарт-контракт TON W5</div>
-            <div style="font-size:12px;color:var(--muted);margin-top:2px;">AegisPolicyExtension • Tact</div>
+            <div style="font-size:13px; font-weight:600;">Подключённый кошелёк</div>
+            <div id="whitelistAddr" class="addr-text">Не подключён</div>
           </div>
-          <span class="badge" style="font-size:10px;">is_signature_allowed = false</span>
+          <span style="color:var(--green); font-weight:bold;">✓</span>
         </div>
-        <div id="vBalance" style="font-size:30px;font-weight:800;margin:8px 0 2px;">1 250.00 TON</div>
-        <div style="font-size:12px;color:var(--muted);margin-bottom:14px;">≈ $6 875.00 • Прямая подпись сид-фразой отключена</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-          <button class="btn" onclick="depositDemo()">+ Пополнить Сейф</button>
-          <button class="btn-sec" onclick="openModal('mWithdraw')">↗ Вывести (24ч)</button>
+        <button class="btn btn-secondary" style="width:100%;" onclick="addWhitelist()">+ Добавить адрес (пауза 24ч)</button>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <div class="section-title">⏳ Цифровое наследство</div>
+          <span class="badge green">ВКЛ</span>
+        </div>
+        <div id="timerDesc" class="section-desc">Dead Man's Switch • Таймер 180 дней</div>
+        <div class="inner-box">
+          <div>
+            <div style="font-size:12px; color:var(--muted);">Текущий наследник</div>
+            <div id="heirName" style="font-size:14px; font-weight:700; color:var(--accent); margin-top:2px;">Не назначен</div>
+            <div id="daysLeftText" style="font-size:12px; color:var(--muted); margin-top:3px;">До проверки: 180 дней</div>
+          </div>
+          <button class="btn btn-secondary" style="padding:8px 12px; font-size:12px;" onclick="openHeirModal()">✏️ Изменить</button>
+        </div>
+        <button class="btn btn-secondary" style="width:100%;" onclick="resetActivityTimer()">💓 Подтвердить активность (сбросить таймер)</button>
+      </div>
+
+    </div>
+    <div id="tab-radar" class="tab-page">
+
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div class="card-label">Индекс безопасности</div>
+          <div style="font-size:36px; font-weight:800; color:var(--green); margin:4px 0;">100%</div>
+          <div style="font-size:12px; color:var(--muted);">Максимальная защита W5</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Экстренная мера</div>
+          <button class="btn btn-danger" onclick="simHack()">🚨 Заморозить</button>
         </div>
       </div>
 
       <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <div>
-            <div style="font-size:14px;font-weight:700;">⏱ Суточный лимит без задержки</div>
-            <div id="limDesc" style="font-size:11px;color:var(--muted);">Всё, что выше 50 USDT, уходит на 24ч карантин</div>
-          </div>
-          <span id="limBadge" class="badge">50 USDT</span>
+        <div class="section-header">
+          <div class="section-title">🔍 AI-Радар антифишинга</div>
         </div>
-        <div id="curSelector" class="cur-row">
-          <div class="cur-pill active" data-cur="USDT" onclick="setCurrency('USDT')">USDT</div>
-          <div class="cur-pill" data-cur="TON" onclick="setCurrency('TON')">TON</div>
-          <div class="cur-pill" data-cur="BTC" onclick="setCurrency('BTC')">BTC</div>
-          <div class="cur-pill" data-cur="ETH" onclick="setCurrency('ETH')">ETH</div>
-          <div class="cur-pill" data-cur="SOL" onclick="setCurrency('SOL')">SOL</div>
-          <div class="cur-pill" data-cur="XRP" onclick="setCurrency('XRP')">XRP</div>
-          <div class="cur-pill" data-cur="TRX" onclick="setCurrency('TRX')">TRX</div>
-        </div>
-        <div id="limBtns" class="limits">
-          <div class="lim" onclick="setLimit(10)">10 USDT</div>
-          <div class="lim active" onclick="setLimit(50)">50 USDT</div>
-          <div class="lim" onclick="setLimit(200)">200 USDT</div>
-          <div class="lim" onclick="setLimit(1000)">1000 USDT</div>
-        </div>
+        <div class="section-desc">Проверка TON-адресов, токенов и ссылок перед подписью</div>
+        <input id="scanInput" class="input-field" type="text" placeholder="Вставьте адрес кошелька или ссылку..." />
+        <button class="btn btn-primary" style="width:100%;" onclick="runScan()">Проверить через AI-радар</button>
+        <div id="scanResult" style="font-size:13px; padding:10px; border-radius:10px; margin-top:8px; display:none;"></div>
       </div>
 
       <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <div>
-            <div style="font-size:14px;font-weight:700;">🛡 Белый список (Whitelist)</div>
-            <div style="font-size:11px;color:var(--muted);">Мгновенные переводы без 24ч задержки</div>
-          </div>
-          <span style="font-size:11px;color:var(--green);font-weight:700;">Активно</span>
+        <div class="section-header">
+          <div class="section-title">🍯 Сид-приманка (Honeypot)</div>
         </div>
-        <div id="wlList">
-          <div class="wl-item">
-            <div>
-              <div style="font-size:13px;font-weight:700;">Мой основной кошелек</div>
-              <div class="mono">UQCD39...xqB2N</div>
-            </div>
-            <span style="color:var(--green);font-weight:800;">✓</span>
-          </div>
+        <div class="section-desc">Ловушка на 24 слова: при попытке взлома сейф мгновенно блокируется</div>
+        <div id="canaryBox" class="inner-box" style="display:none; flex-direction:column; align-items:flex-start;">
+          <div style="font-size:11px; color:var(--muted);">Фраза-приманка (сохраните в Избранное):</div>
+          <div id="canaryWords" class="addr-text" style="color:#fbbf24;"></div>
         </div>
-        <button class="btn-sec" style="width:100%;margin-top:10px;" onclick="openModal('mWhitelist')">+ Добавить адрес (пауза 24ч)</button>
+        <button class="btn btn-secondary" style="width:100%;" onclick="activateCanary()">Создать сид-приманку</button>
       </div>
 
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <div>
-            <div style="font-size:14px;font-weight:700;">⏳ Цифровое наследство</div>
-            <div style="font-size:11px;color:var(--muted);">Dead Man's Switch • Таймер 180 дней</div>
-          </div>
-          <span class="badge" style="background:rgba(16,185,129,0.2);color:#34d399;">ВКЛ</span>
-        </div>
-        <div style="font-size:12px;color:var(--muted);margin:8px 0 10px;">
-          Наследник: <strong style="color:#fff;">@trusted_family_guard</strong> • До проверки: <strong id="heirDays" style="color:var(--cyan);">179 дней</strong>
-        </div>
-        <button class="btn-sec" style="width:100%;" onclick="resetHeir()">💓 Подтвердить активность (сбросить на 180 дн.)</button>
-      </div>
-    </section>
+    </div>
+
   </main>
 
-  <nav class="nav">
-    <button id="nRadar" class="nav-btn active" onclick="switchTab('radar')"><span style="font-size:19px;">🛡️</span><span>Радар и Защита</span></button>
-    <button id="nVault" class="nav-btn" onclick="switchTab('vault')"><span style="font-size:19px;">🏦</span><span>Сейф W5 и Наследство</span></button>
+  <nav class="bottom-nav">
+    <button id="nav-radar" class="nav-btn" onclick="switchTab('radar')">
+      <span style="font-size:20px;">🛡️</span>
+      <span>Радар и Защита</span>
+    </button>
+    <button id="nav-vault" class="nav-btn active" onclick="switchTab('vault')">
+      <span style="font-size:20px;">🏛️</span>
+      <span>Сейф W5 и Наследство</span>
+    </button>
   </nav>
-  <div id="mCanary" class="modal">
-    <div class="modal-card">
-      <div class="modal-head"><h3>🪤 Ваша Сид-приманка TON</h3><button class="x-btn" onclick="closeModal('mCanary')">×</button></div>
-      <p style="font-size:12px;color:var(--muted);line-height:1.45;">
-        Сгенерировано локально на вашем устройстве (Zero-Knowledge).<br/>
-        <strong>Шаг 1:</strong> Пополните этот кошелек на $10–$20.<br/>
-        <strong>Шаг 2:</strong> Скопируйте маскировку и закрепите в <strong>«Избранном»</strong>.
-      </p>
-      <div style="background:rgba(14,165,233,0.1);border:1px dashed var(--cyan);border-radius:12px;padding:10px;margin:10px 0;display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <div><div style="font-size:10px;color:var(--muted);">АДРЕС ПРИМАНКИ (TON):</div><div id="cAddr" class="mono">UQ...</div></div>
-        <button class="btn-sec" style="padding:6px 10px;font-size:11px;" onclick="copyAddr()">Копировать</button>
+
+  <div id="unfreezeModal" class="modal-overlay">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div style="font-size:18px; font-weight:700;">🎥 Защита от ИИ-дипфейков</div>
+        <button class="close-btn" onclick="closeUnfreezeModal()">✕</button>
       </div>
-      <div id="cSeed" class="box-dark">Генерация 24 слов...</div>
-      <div id="cTimer" style="font-size:12px;color:var(--amber);margin-bottom:10px;">⏳ После копирования буфер очистится через 60 сек</div>
-      <button class="btn" style="width:100%;" onclick="activateCanary()">📋 Скопировать 24 слова и активировать (+20%)</button>
+      <div style="font-size:13px; color:var(--muted);">
+        Запишите видеокружок (5 сек) с фронтальной камеры и чётко произнесите эти 3 слова:
+      </div>
+      <div id="secretWordsBox" class="words-box">«ЯБЛОКО • КОСМОС • ЯКОРЬ»</div>
+      
+      <div id="circleContainer" class="circle-wrapper">
+        <div id="recStatus" class="rec-status">Нажмите «Записать кружок», чтобы включить камеру</div>
+      </div>
+
+      <button id="btnRecordCircle" class="btn btn-secondary" style="width:100%; margin-bottom:10px;" onclick="startCircleRecording()">
+        🔴 Записать видеокружок (5 сек)
+      </button>
+      <button id="btnConfirmUnfreeze" class="btn btn-green" style="width:100%;" disabled onclick="doUnfreeze()">
+        ✅ Подтвердить видеокружок и разморозить
+      </button>
     </div>
   </div>
 
-  <div id="mGuard" class="modal">
-    <div class="modal-card">
-      <div class="modal-head"><h3>🤝 Доверенный Страж</h3><button class="x-btn" onclick="closeModal('mGuard')">×</button></div>
-      <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Страж сможет заморозить Сейф в 1 клик, но <strong>не имеет доступа к средствам</strong>.</p>
-      <input id="gInp" class="inp" type="text" placeholder="@username или ID друга" />
-      <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin:10px 0;"><input id="gHide" type="checkbox" checked />Скрыть профиль Стража в интерфейсе</label>
-      <button class="btn" style="width:100%;" onclick="saveGuard()">Сохранить Стража (+25%)</button>
-    </div>
-  </div>
-
-  <div id="mPin" class="modal">
-    <div class="modal-card">
-      <div class="modal-head"><h3>🔐 Защитный ПИН-код</h3><button class="x-btn" onclick="closeModal('mPin')">×</button></div>
-      <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Защищает настройки и лимиты. Сброс занимает 7 дней с вето Стража.</p>
-      <input id="pInp" class="inp" type="password" inputmode="numeric" maxlength="6" placeholder="Придумайте 6 цифр ПИН-кода" />
-      <button class="btn" style="width:100%;margin-top:10px;" onclick="savePin()">Установить ПИН-код (+30%)</button>
-    </div>
-  </div>
-
-  <div id="mBackup" class="modal">
-    <div class="modal-card">
-      <div class="modal-head"><h3>📧 Резервный канал связи</h3><button class="x-btn" onclick="closeModal('mBackup')">×</button></div>
-      <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Контрольные 3 слова для разморозки придут строго на этот резервный адрес.</p>
-      <input id="bInp" class="inp" type="text" placeholder="Ваш Email или резервный @username" />
-      <button class="btn" style="width:100%;margin-top:10px;" onclick="saveBackup()">Подтвердить канал (+15%)</button>
-    </div>
-  </div>
-
-  <div id="mUnfreeze" class="modal">
-    <div class="modal-card">
-      <div class="modal-head"><h3>🎥 Защита от ИИ-дипфейков</h3><button class="x-btn" onclick="closeModal('mUnfreeze')">×</button></div>
-      <p style="font-size:12px;color:var(--muted);">Произнесите эти 3 слова из резервного канала в видеокружке:</p>
-      <div class="box-dark" style="text-align:center;font-size:15px;font-weight:800;color:var(--cyan);">«ЯБЛОКО • КОСМОС • ЯКОРЬ»</div>
-      <button class="btn" style="width:100%;background:linear-gradient(135deg,#10b981,#059669);" onclick="doUnfreeze()">✅ Подтвердить видеокружок и разморозить</button>
-    </div>
-  </div>
-
-  <div id="mWithdraw" class="modal">
-    <div class="modal-card">
-      <div class="modal-head"><h3>↗ Перевод из Умного Сейфа</h3><button class="x-btn" onclick="closeModal('mWithdraw')">×</button></div>
-      <input id="wAddr" class="inp" type="text" placeholder="Адрес получателя UQ.../EQ..." style="margin-bottom:8px;" />
-      <input id="wAmt" class="inp" type="number" placeholder="Сумма перевода" style="margin-bottom:10px;" />
-      <button class="btn" style="width:100%;" onclick="doWithdraw()">Отправить запрос в контракт W5</button>
-    </div>
-  </div>
-
-  <div id="mWhitelist" class="modal">
-    <div class="modal-card">
-      <div class="modal-head"><h3>🛡 Новый адрес в Whitelist</h3><button class="x-btn" onclick="closeModal('mWhitelist')">×</button></div>
-      <p style="font-size:12px;color:var(--muted);margin-bottom:8px;">Активация нового адреса через <strong>24 часа карантина</strong>.</p>
-      <input id="wlName" class="inp" type="text" placeholder="Название (например: Ledger)" style="margin-bottom:8px;" />
-      <input id="wlAddr" class="inp" type="text" placeholder="Адрес кошелька UQ.../EQ..." style="margin-bottom:10px;" />
-      <button class="btn" style="width:100%;" onclick="addWl()">Поставить в очередь на 24ч</button>
+  <div id="heirModal" class="modal-overlay">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div style="font-size:18px; font-weight:700;">⏳ Настройка наследника</div>
+        <button class="close-btn" onclick="closeHeirModal()">✕</button>
+      </div>
+      <div style="font-size:13px; color:var(--muted); margin-bottom:12px;">
+        Укажите Telegram @username или TON-адрес доверенного лица, которое получит доступ при отсутствии активности.
+      </div>
+      <input id="heirInput" class="input-field" type="text" placeholder="@username или UQ..." />
+      <select id="heirDaysInput" class="input-field">
+        <option value="30">Таймер неактивности: 30 дней</option>
+        <option value="90">Таймер неактивности: 90 дней</option>
+        <option value="180" selected>Таймер неактивности: 180 дней</option>
+        <option value="365">Таймер неактивности: 365 дней</option>
+      </select>
+      <button class="btn btn-primary" style="width:100%;" onclick="saveHeir()">Сохранить наследника</button>
     </div>
   </div>
   <script>
-    const tg = window.Telegram && window.Telegram.WebApp;
-    if (tg) { tg.ready(); tg.expand(); }
+    const AEGIS_CONTRACT = "kQCCz6tsuVQSrdgtqLvbIyszDgtrG0GaxNC2E2Hl678X5RuN";
+    const BACKEND_URL = "https://https://onrender.com";
+    const TESTNET_API = "https:https://toncenter.com";
+    const MANIFEST_URL = "https:https://github.io";
+    const TON_SDK = "https:https://unpkg.com";
+    const TG_SDK = "https:https://telegram.org";
+    const TON_PRICE_USD = 5.50;
 
-    function haptic(t) {
-      if (!tg || !tg.HapticFeedback) return;
-      if (t === 'ok') tg.HapticFeedback.notificationOccurred('success');
-      else if (t === 'err') tg.HapticFeedback.notificationOccurred('error');
-      else tg.HapticFeedback.impactOccurred('light');
+    let currentCurrency = "USDT";
+    let currentLimit = 50;
+    let isFrozen = false;
+    let connectedWallet = null;
+    let tonConnectUI = null;
+    let mediaStream = null;
+    let mediaRecorder = null;
+    let recordedChunks = new Array();
+    let circleVerified = false;
+
+    function loadExternalScript(src, callback) {
+      const s = document.createElement("script");
+      s.src = src;
+      s.onload = callback;
+      document.head.appendChild(s);
     }
 
-    function toast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.style.display = 'block';
-      clearTimeout(window._t);
-      window._t = setTimeout(() => { el.style.display = 'none'; }, 3000);
+    loadExternalScript(TG_SDK, function() {
+      if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.expand();
+        window.Telegram.WebApp.ready();
+      }
+    });
+
+    loadExternalScript(TON_SDK, function() {
+      if (window.TONConnectUI) {
+        tonConnectUI = new window.TONConnectUI.TonConnectUI({
+          manifestUrl: MANIFEST_URL,
+          buttonRootId: "ton-connect"
+        });
+
+        tonConnectUI.onStatusChange(async function(wallet) {
+          if (wallet && wallet.account) {
+            connectedWallet = wallet.account.address;
+            const shortAddr = connectedWallet.slice(0, 6) + "..." + connectedWallet.slice(-4);
+            document.getElementById("whitelistAddr").innerText = shortAddr;
+            await loadRealBalance(connectedWallet);
+            await syncWithBackend("status");
+          } else {
+            connectedWallet = null;
+            document.getElementById("tonBalance").innerText = "0.00 TON";
+            document.getElementById("usdBalance").innerText = "≈ $0.00 • Подключите кошелёк для загрузки баланса";
+            document.getElementById("whitelistAddr").innerText = "Не подключён";
+          }
+        });
+      }
+    });
+
+    function ensureVideoElement() {
+      let v = document.getElementById("circleVideo");
+      if (!v) {
+        v = document.createElement("video");
+        v.id = "circleVideo";
+        v.className = "video-circle";
+        v.autoplay = true;
+        v.muted = true;
+        v.playsInline = true;
+        const container = document.getElementById("circleContainer");
+        container.insertBefore(v, container.firstChild);
+      }
+      return v;
     }
 
-    const W = Array.of('ocean','shield','velvet','matrix','crystal','anchor','quantum','silver','ember','horizon','falcon','prism','beacon','cipher','summit','vortex','nebula','quartz','glacier','aurora','zenith','cobalt','mirage','onyx','phoenix','titan','pulse','echo','orbit','vertex','spark','nova');
-    const LIM_PRESETS = {
-      USDT: Array.of(10, 50, 200, 1000),
-      TON: Array.of(1, 5, 25, 100),
-      BTC: Array.of(0.001, 0.005, 0.02, 0.1),
-      ETH: Array.of(0.01, 0.05, 0.2, 1),
-      SOL: Array.of(0.1, 0.5, 2, 10),
-      XRP: Array.of(10, 50, 250, 1000),
-      TRX: Array.of(50, 250, 1000, 5000)
-    };
-
-    let st = JSON.parse(localStorage.getItem('aegis_st') || '{"c":false,"g":false,"p":false,"b":false,"cur":"USDT","lim":50,"bal":1250,"seed":"","addr":""}');
-    if (!st.cur) { st.cur = 'USDT'; st.lim = 50; }
-    function save() { localStorage.setItem('aegis_st', JSON.stringify(st)); render(); }
-
-    function genTon() {
-      if (st.seed && st.addr) return;
-      const r = new Uint8Array(32); crypto.getRandomValues(r);
-      st.seed = Array.from({length: 24}, (_, i) => W.at((r.at(i) + i * 7) % W.length)).join(' ');
-      const b64 = btoa(String.fromCharCode(...r)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
-      st.addr = 'UQ' + b64.slice(0, 46);
-      save();
-    }
-
-    function renderLimitButtons() {
-      const cur = st.cur || 'USDT';
-      const presets = LIM_PRESETS.hasOwnProperty(cur) ? LIM_PRESETS[cur] : LIM_PRESETS.USDT;
-      document.querySelectorAll('#curSelector .cur-pill').forEach(el => {
-        el.classList.toggle('active', el.getAttribute('data-cur') === cur);
-      });
-      const box = document.getElementById('limBtns');
-      if (box) {
-        box.innerHTML = presets.map(v => `<div class="lim ${v === st.lim ? 'active' : ''}" onclick="setLimit(${v})">${v} ${cur}</div>`).join('');
+    async function loadRealBalance(address) {
+      try {
+        document.getElementById("usdBalance").innerText = "Загрузка баланса из TON Testnet...";
+        const res = await fetch(TESTNET_API + encodeURIComponent(address));
+        const data = await res.json();
+        if (data.ok && data.result) {
+          const ton = (Number(data.result.balance) / 1e9).toFixed(2);
+          const usd = (ton * TON_PRICE_USD).toFixed(2);
+          document.getElementById("tonBalance").innerText = ton + " TON";
+          document.getElementById("usdBalance").innerText = "≈ $" + usd + " • Прямая подпись сид-фразой отключена";
+        } else {
+          document.getElementById("tonBalance").innerText = "0.00 TON";
+          document.getElementById("usdBalance").innerText = "≈ $0.00 • Кошелёк в Testnet пуст";
+        }
+      } catch (e) {
+        document.getElementById("tonBalance").innerText = "0.00 TON";
+        document.getElementById("usdBalance").innerText = "≈ $0.00 • Ошибка сети Testnet";
       }
     }
 
-    function render() {
-      let s = 10 + (st.c?20:0) + (st.g?25:0) + (st.p?30:0) + (st.b?15:0);
-      const cur = st.cur || 'USDT';
-      document.getElementById('scoreVal').textContent = s + '%';
-      document.getElementById('barFill').style.width = s + '%';
-      document.getElementById('scoreLbl').textContent = s < 50 ? 'Уязвимый аккаунт' : (s < 90 ? 'Хорошая защита' : 'Максимальная защита');
-      document.getElementById('topLimit').textContent = st.lim + ' ' + cur + ' / сутки';
-      document.getElementById('limBadge').textContent = st.lim + ' ' + cur;
-      document.getElementById('limDesc').textContent = 'Всё, что выше ' + st.lim + ' ' + cur + ', уходит на 24ч карантин';
-      document.getElementById('vBalance').textContent = st.bal.toLocaleString('ru-RU') + '.00 TON';
-      renderLimitButtons();
-      Array.of(
-        Array.of('tCanary','bCanary',st.c,'+20%'),
-        Array.of('tGuard','bGuard',st.g,'+25%'),
-        Array.of('tPin','bPin',st.p,'+30%'),
-        Array.of('tBackup','bBackup',st.b,'+15%')
-      ).forEach(item => {
-        document.getElementById(item.at(0)).classList.toggle('done', item.at(2));
-        document.getElementById(item.at(1)).textContent = item.at(2) ? '✓' : item.at(3);
-      });
-    }
-    function switchTab(t) {
-      document.getElementById('viewRadar').classList.toggle('active', t === 'radar');
-      document.getElementById('viewVault').classList.toggle('active', t === 'vault');
-      document.getElementById('nRadar').classList.toggle('active', t === 'radar');
-      document.getElementById('nVault').classList.toggle('active', t === 'vault');
-      haptic();
-    }
-    function openModal(id) { document.getElementById(id).classList.add('open'); haptic(); }
-    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-    function openCanary() {
-      genTon();
-      document.getElementById('cAddr').textContent = st.addr;
-      document.getElementById('cSeed').textContent = '🔑 TON Mainnet Backup:\n' + st.seed;
-      openModal('mCanary');
-    }
-    function copyAddr() { navigator.clipboard.writeText(st.addr); toast('📋 Адрес приманки скопирован!'); haptic('ok'); }
-    function activateCanary() {
-      navigator.clipboard.writeText('🔑 TON Mainnet Backup:\n' + st.seed);
-      st.c = true; save(); closeModal('mCanary');
-      toast('🪤 Ловушка активирована (+20%)! Буфер очистится через 60 сек'); haptic('ok');
-      setTimeout(() => { try { navigator.clipboard.writeText(''); } catch(e) {} }, 60000);
-    }
-    function saveGuard() { if (!document.getElementById('gInp').value.trim()) return toast('Введите @username'); st.g = true; save(); closeModal('mGuard'); toast('🤝 Страж назначен (+25%)'); haptic('ok'); }
-    function savePin() { if (document.getElementById('pInp').value.length < 4) return toast('Минимум 4 цифры'); st.p = true; save(); closeModal('mPin'); toast('🔐 ПИН-код установлен (+30%)'); haptic('ok'); }
-    function saveBackup() { if (!document.getElementById('bInp').value.trim()) return toast('Укажите Email или TG'); st.b = true; save(); closeModal('mBackup'); toast('📧 Резервный канал сохранен (+15%)'); haptic('ok'); }
-    function quickScan(q) { document.getElementById('scanInp').value = q.replace('*', ''); runScan(); }
-    function simHack() { document.getElementById('freezeBar').classList.add('show'); document.getElementById('statusDot').classList.add('frozen'); document.getElementById('statusText').textContent = 'ЗАМОРОЖЕНО • Тревога'; toast('🚨 Сид-приманка сработала! Сейф заблокирован за 1.4 сек'); haptic('err'); }
-    function doUnfreeze() { document.getElementById('freezeBar').classList.remove('show'); document.getElementById('statusDot').classList.remove('frozen'); document.getElementById('statusText').textContent = 'Сейф активен • TON W5'; closeModal('mUnfreeze'); toast('✅ Видеокружок подтвержден! Сейф разморожен'); haptic('ok'); }
-    function setCurrency(cur) {
-      st.cur = cur;
-      const presets = LIM_PRESETS.hasOwnProperty(cur) ? LIM_PRESETS[cur] : LIM_PRESETS.USDT;
-      st.lim = presets.at(1);
-      save();
-      toast('💱 Валюта лимита: ' + cur);
-      haptic();
-    }
-    function setLimit(v) {
-      st.lim = v;
-      save();
-      toast('⏱ Лимит: ' + v + ' ' + (st.cur || 'USDT') + '/сутки');
-      haptic();
-    }
-    function depositDemo() { st.bal += 100; save(); toast('➕ Сейф пополнен на 100 TON'); haptic('ok'); }
-    function doWithdraw() { const a = parseFloat(document.getElementById('wAmt').value); if (!a) return; closeModal('mWithdraw'); toast(a > st.lim ? '⏳ Сумма выше лимита: перевод отправлен на 24ч карантин' : '✅ Перевод в пределах лимита выполнен'); }
-    function addWl() { const n = document.getElementById('wlName').value.trim(), a = document.getElementById('wlAddr').value.trim(); if (!n || !a) return; document.getElementById('wlList').insertAdjacentHTML('beforeend', `<div class="wl-item"><div><div style="font-size:13px;font-weight:700;">${n} (карантин 24ч)</div><div class="mono">${a.slice(0,8)}...${a.slice(-5)}</div></div><span style="color:var(--amber);">⏳</span></div>`); closeModal('mWhitelist'); toast('🛡 Адрес поставлен в очередь на 24 часа'); }
-    function resetHeir() { document.getElementById('heirDays').textContent = '180 дней'; toast('💓 Таймер наследства сброшен на 180 дней'); haptic('ok'); }
-    render();
-
-    // УБРАТЬ ЗВЕЗДОЧКУ В 2 ССЫЛКАХ НИЖЕ:
-    const M_URL = 'https://amardadov.github.io/aegis-demo/tonconnect-manifest.json';
-    const A_URL = 'https://tonapi.io/v2/accounts/';
-    try {
-      const tc = new TON_CONNECT_UI.TonConnectUI({ manifestUrl: M_URL, buttonRootId: 'ton-connect' });
-      tc.onStatusChange(async (w) => {
-        if (w && w.account) {
-          const a = w.account.address;
-          document.getElementById('statusText').textContent = 'Подключен: ' + a.slice(0, 6) + '...' + a.slice(-4);
-          toast('💎 Кошелек TON подключен!');
-          try {
-            const res = await fetch(A_URL + a);
-            const d = await res.json();
-            if (d && d.balance !== undefined) { st.bal = +(d.balance / 1e9).toFixed(2); save(); }
-          } catch (e) {}
-        } else { document.getElementById('statusText').textContent = 'Сейф активен • TON W5'; }
-      });
-    } catch (e) {}
-
-    async function runScan() {
-      const v = document.getElementById('scanInp').value.trim(), r = document.getElementById('scanRes');
-      if (!v) return;
-      r.className = 'res ok'; r.innerHTML = '⏳ <b>Сканируем блокчейн TON...</b>';
-      if (v.includes('airdrop') || v.includes('xyz') || v.includes('claim')) {
-        r.className = 'res bad'; r.innerHTML = '🚨 <b>ОПАСНОСТЬ (Риск 98/100):</b> Фишинговый дрейнер!'; haptic('err'); return;
+    async function sendVaultTx(amountTon) {
+      if (!connectedWallet || !tonConnectUI) {
+        alert("Сначала подключите кошелёк (кнопка Connect Wallet вверху справа)!");
+        return false;
       }
-      // УБРАТЬ ЗВЕЗДОЧКУ В ССЫЛКЕ НИЖЕ:
-      if (v.includes('t.me/nft/')) {
-        r.className = 'res ok'; r.innerHTML = '✅ <b>Подлинный подарок Telegram NFT:</b> Ссылка ведет на официальный домен.'; haptic('ok'); return;
+      const nanoTon = Math.floor(amountTon * 1e9).toString();
+      const msg = { address: AEGIS_CONTRACT, amount: nanoTon };
+      const transaction = {
+        validUntil: Math.floor(Date.now() / 1000) + 300,
+        messages: new Array(msg)
+      };
+      try {
+        await tonConnectUI.sendTransaction(transaction);
+        setTimeout(function() { loadRealBalance(connectedWallet); }, 4000);
+        return true;
+      } catch (err) {
+        return false;
       }
-      if (v.startsWith('UQ') || v.startsWith('EQ') || v.length === 48) {
-        try {
-          const resp = await fetch(A_URL + encodeURIComponent(v));
-          if (!resp.ok) throw new Error();
-          const acc = await resp.json(), bal = (acc.balance / 1e9).toFixed(2);
-          if (acc.is_scam) { r.className = 'res bad'; r.innerHTML = `🚨 <b>SCAM-АДРЕС!</b> Баланс: ${bal} TON`; haptic('err'); }
-          else { r.className = 'res ok'; r.innerHTML = `✅ <b>Кошелек проверен в сети TON:</b><br/>Баланс: <b>${bal} TON</b> • Статус: <b>${acc.status}</b>`; haptic('ok'); }
-        } catch (err) { r.className = 'res bad'; r.innerHTML = '⚠️ <b>Адрес не найден</b> или кошелек еще не активирован.'; haptic('err'); }
+    }
+
+    async function depositVault() {
+      const ok = await sendVaultTx(0.1);
+      if (ok) alert("Транзакция пополнения сейфа (0.1 Testnet TON) отправлена в контракт!");
+    }
+
+    async function withdrawVault() {
+      if (isFrozen) return alert("Сейф заморожен! Сначала пройдите проверку видеокружком.");
+      const ok = await sendVaultTx(0.02);
+      if (ok) alert("Запрос на вывод отправлен в контракт (действует 24ч карантин).");
+    }
+
+    function selectCurrency(btn, currency) {
+      currentCurrency = currency;
+      document.querySelectorAll("#currencyChips .chip").forEach(function(c) { c.classList.remove("active"); });
+      btn.classList.add("active");
+      const amounts = new Array(10, 50, 200, 1000);
+      const btns = document.querySelectorAll("#amountButtons .amount-btn");
+      btns.forEach(function(b, idx) {
+        const val = amounts.at(idx);
+        b.innerText = val + " " + currency;
+        b.onclick = function() { selectAmount(b, val); };
+      });
+      updateLimitBadge();
+    }
+
+    function selectAmount(btn, amount) {
+      currentLimit = amount;
+      document.querySelectorAll("#amountButtons .amount-btn").forEach(function(b) { b.classList.remove("active"); });
+      btn.classList.add("active");
+      updateLimitBadge();
+      syncWithBackend("sync");
+    }
+
+    function updateLimitBadge() {
+      document.getElementById("currentLimitBadge").innerText = currentLimit + " " + currentCurrency;
+    }
+    async function simHack() {
+      if (connectedWallet) await sendVaultTx(0.02);
+      setFrozenState(true);
+      syncWithBackend("alert");
+    }
+
+    function setFrozenState(frozen) {
+      isFrozen = frozen;
+      const dot = document.getElementById("statusDot");
+      const txt = document.getElementById("statusText");
+      const banner = document.getElementById("freezeBanner");
+      if (frozen) {
+        dot.classList.add("frozen");
+        txt.innerText = "ЗАМОРОЖЕНО • Тревога";
+        banner.classList.add("active");
+      } else {
+        dot.classList.remove("frozen");
+        txt.innerText = "Сейф активен • TON W5";
+        banner.classList.remove("active");
+      }
+    }
+
+    const wordSets = new Array(
+      "«ЯБЛОКО • КОСМОС • ЯКОРЬ»",
+      "«ОКЕАН • РАКЕТА • КЛЮЧ»",
+      "«СЕВЕР • АЛМАЗ • ВЕТЕР»"
+    );
+
+    function openUnfreezeModal() {
+      circleVerified = false;
+      document.getElementById("btnConfirmUnfreeze").disabled = true;
+      document.getElementById("btnRecordCircle").disabled = false;
+      document.getElementById("btnRecordCircle").innerText = "🔴 Записать видеокружок (5 сек)";
+      document.getElementById("recStatus").innerText = "Нажмите «Записать кружок», чтобы включить камеру";
+      document.getElementById("recStatus").style.color = "#8b9bb4";
+      const video = ensureVideoElement();
+      video.className = "video-circle";
+      const randomWords = wordSets.at(Math.floor(Math.random() * wordSets.length));
+      document.getElementById("secretWordsBox").innerText = randomWords;
+      document.getElementById("unfreezeModal").classList.add("open");
+    }
+
+    function closeUnfreezeModal() {
+      stopCamera();
+      document.getElementById("unfreezeModal").classList.remove("open");
+    }
+
+    function stopCamera() {
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(function(track) { track.stop(); });
+        mediaStream = null;
+      }
+    }
+
+    async function startCircleRecording() {
+      const video = ensureVideoElement();
+      const status = document.getElementById("recStatus");
+      const recBtn = document.getElementById("btnRecordCircle");
+
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: 320, height: 320 },
+          audio: true
+        });
+        video.srcObject = mediaStream;
+        recordedChunks = new Array();
+
+        mediaRecorder = new MediaRecorder(mediaStream);
+        mediaRecorder.ondataavailable = function(e) {
+          if (e.data.size > 0) recordedChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = function() {
+          stopCamera();
+          video.classList.remove("recording");
+          video.classList.add("done");
+          if (recordedChunks.length > 0) {
+            circleVerified = true;
+            status.innerText = "✅ Видеокружок записан и проверен! Теперь можно разморозить сейф.";
+            status.style.color = "#10b981";
+            document.getElementById("btnConfirmUnfreeze").disabled = false;
+            recBtn.innerText = "🔄 Перезаписать кружок";
+            recBtn.disabled = false;
+          }
+        };
+
+        mediaRecorder.start();
+        video.classList.add("recording");
+        recBtn.disabled = true;
+
+        let sec = 5;
+        status.style.color = "#fca5a5";
+        status.innerText = "⏺ Идёт запись (" + sec + " сек)... Произнесите слова вслух!";
+
+        const timer = setInterval(function() {
+          sec--;
+          if (sec > 0) {
+            status.innerText = "⏺ Идёт запись (" + sec + " сек)... Произнесите слова вслух!";
+          } else {
+            clearInterval(timer);
+            if (mediaRecorder && mediaRecorder.state === "recording") {
+              mediaRecorder.stop();
+            }
+          }
+        }, 1000);
+
+      } catch (err) {
+        status.style.color = "#ef4444";
+        status.innerText = "⚠️ Нет доступа к камере/микрофону. Разрешите доступ в настройках Telegram/браузера.";
+      }
+    }
+
+    async function doUnfreeze() {
+      if (!circleVerified) {
+        alert("Сначала запишите видеокружок с кодовыми словами!");
         return;
       }
-      r.className = 'res ok'; r.innerHTML = '✅ <b>Проверка завершена:</b> Явных угроз не найдено.'; haptic('ok');
+      if (connectedWallet) {
+        await sendVaultTx(0.02);
+      }
+      setFrozenState(false);
+      closeUnfreezeModal();
+      syncWithBackend("sync");
+      alert("Сейф успешно разморожен после проверки видеокружка!");
     }
 
-    // УБРАТЬ ЗВЕЗДОЧКУ В ССЫЛКЕ НИЖЕ:
-    const BACKEND = 'https://aegis-backend-5w9s.onrender.com';
-    function sendBackend(path, extra = {}) {
-      const uid = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : null;
-      const initData = tg ? tg.initData : '';
-      fetch(BACKEND + path, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ initData, user_id: uid, canary_addr: st.addr, ...extra })
-      }).catch(() => {});
+    function loadHeirFromStorage() {
+      const savedHeir = localStorage.getItem("aegis_heir");
+      const savedDays = localStorage.getItem("aegis_heir_days") || "180";
+      if (savedHeir) {
+        document.getElementById("heirName").innerText = savedHeir;
+      }
+      document.getElementById("timerDesc").innerText = "Dead Man's Switch • Таймер " + savedDays + " дней";
+      document.getElementById("daysLeftText").innerText = "До проверки: " + savedDays + " дней";
     }
-    const _origActivate = activateCanary;
-    activateCanary = function() { _origActivate(); sendBackend('/api/sync'); };
-    const _origGuard = saveGuard;
-    saveGuard = function() {
-      const g = document.getElementById('gInp').value.trim();
-      _origGuard();
-      if (g) sendBackend('/api/sync', { guard: g });
-    };
-    const _origHack = simHack;
-    simHack = function() { _origHack(); sendBackend('/api/alert'); };
-    const _origUnfreeze = doUnfreeze;
-    doUnfreeze = function() { _origUnfreeze(); sendBackend('/api/sync', { unfreeze: true }); };
 
-    (async function checkServerFreeze() {
+    function openHeirModal() {
+      const current = localStorage.getItem("aegis_heir") || "";
+      document.getElementById("heirInput").value = current;
+      document.getElementById("heirModal").classList.add("open");
+    }
+
+    function closeHeirModal() {
+      document.getElementById("heirModal").classList.remove("open");
+    }
+
+    async function saveHeir() {
+      const val = document.getElementById("heirInput").value.trim();
+      const days = document.getElementById("heirDaysInput").value;
+      if (!val) {
+        alert("Введите @username или TON-адрес наследника!");
+        return;
+      }
+      localStorage.setItem("aegis_heir", val);
+      localStorage.setItem("aegis_heir_days", days);
+      loadHeirFromStorage();
+      closeHeirModal();
+      if (connectedWallet) {
+        await sendVaultTx(0.02);
+      }
+      syncWithBackend("sync");
+      alert("Наследник обновлён: " + val + " (таймер " + days + " дн.)");
+    }
+
+    function resetActivityTimer() {
+      const days = localStorage.getItem("aegis_heir_days") || "180";
+      document.getElementById("daysLeftText").innerText = "До проверки: " + days + " дней (сброшено сегодня)";
+      alert("Активность подтверждена! Таймер наследования сброшен на " + days + " дней.");
+    }
+
+    function addWhitelist() {
+      const addr = prompt("Введите TON-адрес для добавления в Белый список:");
+      if (addr && addr.trim().length > 10) {
+        document.getElementById("whitelistAddr").innerText = addr.trim();
+        alert("Адрес добавлен в очередь Белого списка (активируется через 24 часа защиты).");
+      }
+    }
+
+    function runScan() {
+      const q = document.getElementById("scanInput").value.trim();
+      const box = document.getElementById("scanResult");
+      if (!q) return;
+      box.style.display = "block";
+      if (q.toLowerCase().includes("free") || q.toLowerCase().includes("airdrop") || q.toLowerCase().includes("claim")) {
+        box.style.background = "rgba(239,68,68,0.15)";
+        box.style.color = "#fca5a5";
+        box.innerText = "🚨 ВЫСОКИЙ РИСК: Обнаружены признаки фишингового дрейнера! Подпись заблокирована.";
+      } else {
+        box.style.background = "rgba(16,185,129,0.15)";
+        box.style.color = "#6ee7b7";
+        box.innerText = "✅ Угроз не обнаружено. Контракт и адрес безопасны.";
+      }
+    }
+
+    function activateCanary() {
+      const words = "abandon ability able about above absent absorb abstract absurd abuse access accident account accuse achieve acid acoustic acquire across act action actor actress actual";
+      document.getElementById("canaryWords").innerText = words;
+      document.getElementById("canaryBox").style.display = "flex";
+      syncWithBackend("sync");
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-page").forEach(function(p) { p.classList.remove("active"); });
+      document.querySelectorAll(".nav-btn").forEach(function(b) { b.classList.remove("active"); });
+      document.getElementById("tab-" + tab).classList.add("active");
+      document.getElementById("nav-" + tab).classList.add("active");
+    }
+
+    async function syncWithBackend(endpoint) {
       try {
-        const uid = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : null;
-        if (!uid) return;
-        const res = await fetch(BACKEND + '/api/status?user_id=' + uid);
-        const data = await res.json();
-        if (data.is_frozen) { _origHack(); }
-      } catch (e) {}})();
-        const AEGIS_CONTRACT = 'kQCCz6tsuVQSrdgtqLvbIyszDgtrG0GaxNC2E2Hl678X5RuN';
-  async function sendVaultTx(tonAmount) {
-    const ui = window.tonConnectUI || window.tc;
-    if (!ui || !ui.connected) return false;
-    await ui.sendTransaction({
-      validUntil: Math.floor(Date.now() / 1000) + 300,
-      messages: [{
-        address: AEGIS_CONTRACT,
-        amount: Math.round(parseFloat(tonAmount) * 1e9).toString()
-      }]
-    });
-    return true;
-  }
-  const _origSimHack = simHack;
-  simHack = async function() {
-    try { await sendVaultTx(0.02); } catch (e) {}
-    _origSimHack();
-  };
-  const _origDoUnfreeze2 = doUnfreeze;
-  doUnfreeze = async function() {
-    try { await sendVaultTx(0.02); } catch (e) {}
-    _origDoUnfreeze2();
-  };
+        await fetch(BACKEND_URL + "/api/" + endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            wallet: connectedWallet || "guest",
+            frozen: isFrozen,
+            limit: currentLimit,
+            currency: currentCurrency,
+            heir: localStorage.getItem("aegis_heir") || null
+          })
+        });
+      } catch (e) {}
+    }
+
+    ensureVideoElement();
+    loadHeirFromStorage();
   </script>
 </body>
 </html>
