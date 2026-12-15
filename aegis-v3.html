@@ -320,21 +320,23 @@
     </div>
   </div>
 
-  <div id="mUnfreeze" class="modal">
+     <div id="mUnfreeze" class="modal">
     <div class="modal-card">
-      <div class="modal-head"><h3>🎥 Защита от ИИ-дипфейков</h3><button class="x-btn" onclick="closeUnfreezeModal()">×</button></div>
-      <p style="font-size:12px;color:var(--muted);">Запишите видеокружок (5 сек) с камеры и произнесите эти 3 слова:</p>
+      <div class="modal-head"><h3>🎥 Защита от ИИ-дипфейков</h3><button class="x-btn" onclick="closeModal('mUnfreeze')">×</button></div>
+      <p style="font-size:12px;color:var(--muted);line-height:1.45;">
+        Для защиты от дипфейков и подмены видео запишите <strong>живой видеокружок</strong> в боте <strong>@aegis_ton_7788_bot</strong>, чётко произнеся эти 3 слова:
+      </p>
       <div id="unfreezeWords" class="box-dark" style="text-align:center;font-size:15px;font-weight:800;color:var(--cyan);">«ЯБЛОКО • КОСМОС • ЯКОРЬ»</div>
       
-      <div id="circleHolder" class="circle-box">
-        <div id="recStatusText" style="font-size:12px;color:var(--muted);margin-top:8px;text-align:center;">Нажмите красную кнопку ниже, чтобы включить камеру</div>
-      </div>
+      <button id="btnGoBotCircle" class="btn" style="width:100%;margin-bottom:10px;" onclick="openBotForCircle()">📹 Записать видеокружок в боте</button>
 
-      <button id="btnRecCircle" class="btn-sec" style="width:100%;margin-bottom:8px;" onclick="recordCircle()">🔴 Записать видеокружок (5 сек)</button>
-      <button id="btnDoUnfreeze" class="btn" style="width:100%;background:linear-gradient(135deg,#10b981,#059669);" disabled onclick="doUnfreeze()">✅ Подтвердить видеокружок и разморозить</button>
+      <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;">После отправки кружка бот проверит слова и пришлёт 6-значный код разморозки:</div>
+      <input id="unfreezeCodeInp" class="inp" type="text" inputmode="numeric" maxlength="6" placeholder="Введите 6-значный код из бота" style="margin-bottom:10px;text-align:center;font-weight:700;letter-spacing:2px;" oninput="checkUnfreezeCode()" />
+
+      <button id="btnDoUnfreeze" class="btn" style="width:100%;background:linear-gradient(135deg,#10b981,#059669);" disabled onclick="doUnfreeze()">✅ Подтвердить и разморозить</button>
     </div>
   </div>
-
+ 
   <div id="mHeir" class="modal">
     <div class="modal-card">
       <div class="modal-head"><h3>⏳ Настройка наследника</h3><button class="x-btn" onclick="closeModal('mHeir')">×</button></div>
@@ -502,92 +504,30 @@
     function saveBackup() { if (!document.getElementById('bInp').value.trim()) return toast('Укажите Email или TG'); st.b = true; save(); closeModal('mBackup'); toast('📧 Резервный канал сохранен (+15%)'); haptic('ok'); }
     function quickScan(q) { document.getElementById('scanInp').value = q.replace('*', ''); runScan(); }
 
-    let camStream = null;
-    let camRecorder = null;
-    let camChunks = new Array();
-    let circleReady = false;
-    const WORD_SETS = Array.of('«ЯБЛОКО • КОСМОС • ЯКОРЬ»', '«ОКЕАН • РАКЕТА • КЛЮЧ»', '«СЕВЕР • АЛМАЗ • ВЕТЕР»');
-
-    function ensureCamVideo() {
-      let v = document.getElementById('camVideoEl');
-      if (!v) {
-        v = document.createElement('video');
-        v.id = 'camVideoEl';
-        v.className = 'circle-cam';
-        v.autoplay = true;
-        v.muted = true;
-        v.playsInline = true;
-        const holder = document.getElementById('circleHolder');
-        holder.insertBefore(v, holder.firstChild);
-      }
-      return v;
-    }
+    let currentUnfreezeWords = 'ЯБЛОКО • КОСМОС • ЯКОРЬ';
+    const WORD_SETS = Array.of('ЯБЛОКО • КОСМОС • ЯКОРЬ', 'ОКЕАН • РАКЕТА • КЛЮЧ', 'СЕВЕР • АЛМАЗ • ВЕТЕР');
 
     function openUnfreezeModal() {
-      circleReady = false;
+      currentUnfreezeWords = WORD_SETS.at(Math.floor(Math.random() * WORD_SETS.length));
+      document.getElementById('unfreezeWords').textContent = '«' + currentUnfreezeWords + '»';
+      document.getElementById('unfreezeCodeInp').value = '';
       document.getElementById('btnDoUnfreeze').disabled = true;
-      document.getElementById('btnRecCircle').disabled = false;
-      document.getElementById('btnRecCircle').textContent = '🔴 Записать видеокружок (5 сек)';
-      const stTxt = document.getElementById('recStatusText');
-      stTxt.textContent = 'Нажмите красную кнопку ниже, чтобы включить камеру';
-      stTxt.style.color = '#94a3b8';
-      const v = ensureCamVideo();
-      v.className = 'circle-cam';
-      document.getElementById('unfreezeWords').textContent = WORD_SETS.at(Math.floor(Math.random() * WORD_SETS.length));
       openModal('mUnfreeze');
     }
 
-    function closeUnfreezeModal() {
-      if (camStream) {
-        camStream.getTracks().forEach(function(t) { t.stop(); });
-        camStream = null;
+    function openBotForCircle() {
+      sendBackend('/api/request-unfreeze', { words: currentUnfreezeWords });
+      const botUrl = atob('aHR0cHM6Ly90Lm1lL2FlZ2lzX3Rvbl83Nzg4X2JvdD9zdGFydD11bmZyZWV6ZQ==');
+      if (tg && tg.openTelegramLink) {
+        tg.openTelegramLink(botUrl);
+      } else {
+        window.open(botUrl, '_blank');
       }
-      closeModal('mUnfreeze');
     }
-    async function recordCircle() {
-      const v = ensureCamVideo();
-      const stTxt = document.getElementById('recStatusText');
-      const btn = document.getElementById('btnRecCircle');
-      try {
-        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 320, height: 320 }, audio: true });
-        v.srcObject = camStream;
-        camChunks = new Array();
-        camRecorder = new MediaRecorder(camStream);
-        camRecorder.ondataavailable = function(e) { if (e.data.size > 0) camChunks.push(e.data); };
-        camRecorder.onstop = function() {
-          if (camStream) { camStream.getTracks().forEach(function(t) { t.stop(); }); camStream = null; }
-          v.classList.remove('rec');
-          v.classList.add('ok');
-          if (camChunks.length > 0) {
-            circleReady = true;
-            stTxt.textContent = '✅ Видеокружок записан! Нажмите зелёную кнопку для разморозки.';
-            stTxt.style.color = '#10b981';
-            document.getElementById('btnDoUnfreeze').disabled = false;
-            btn.textContent = '🔄 Перезаписать видеокружок';
-            btn.disabled = false;
-            haptic('ok');
-          }
-        };
-        camRecorder.start();
-        v.classList.add('rec');
-        btn.disabled = true;
-        let sec = 5;
-        stTxt.style.color = '#fca5a5';
-        stTxt.textContent = '⏺ Идёт запись (' + sec + ' сек)... Произнесите слова вслух!';
-        const iv = setInterval(function() {
-          sec--;
-          if (sec > 0) {
-            stTxt.textContent = '⏺ Идёт запись (' + sec + ' сек)... Произнесите слова вслух!';
-          } else {
-            clearInterval(iv);
-            if (camRecorder && camRecorder.state === 'recording') camRecorder.stop();
-          }
-        }, 1000);
-      } catch (err) {
-        stTxt.style.color = '#ef4444';
-        stTxt.textContent = '⚠️ Нет доступа к камере/микрофону. Разрешите доступ в настройках.';
-        haptic('err');
-      }
+
+    function checkUnfreezeCode() {
+      const val = document.getElementById('unfreezeCodeInp').value.trim();
+      document.getElementById('btnDoUnfreeze').disabled = (val.length < 6);
     }
 
     async function simHack() {
@@ -601,15 +541,40 @@
     }
 
     async function doUnfreeze() {
-      if (!circleReady) return toast('Сначала запишите видеокружок со словами!');
+      const code = document.getElementById('unfreezeCodeInp').value.trim();
+      if (code.length < 6) return toast('Введите 6-значный код после записи кружка в боте!');
+      const btn = document.getElementById('btnDoUnfreeze');
+      btn.disabled = true;
+      btn.textContent = '⏳ Проверка видеокружка на сервере...';
+
+      try {
+        const uid = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : null;
+        const res = await fetch(BACKEND + '/api/verify-unfreeze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_id: uid, code: code })
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          btn.disabled = false;
+          btn.textContent = '✅ Подтвердить и разморозить';
+          haptic('err');
+          return toast('❌ ' + (data.error || 'Неверный код или видеокружок ещё не записан в боте!'));
+        }
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = '✅ Подтвердить и разморозить';
+        return toast('⚠️ Сервер проверки просыпается, повторите через 5 секунд');
+      }
+
       try { await sendVaultTx(0.02); } catch (e) {}
       document.getElementById('freezeBar').classList.remove('show');
       document.getElementById('statusDot').classList.remove('frozen');
       document.getElementById('statusText').textContent = 'Сейф активен • TON W5';
-      closeUnfreezeModal();
+      btn.textContent = '✅ Подтвердить и разморозить';
+      closeModal('mUnfreeze');
       toast('✅ Видеокружок подтвержден! Сейф разморожен');
       haptic('ok');
-      sendBackend('/api/sync', { unfreeze: true });
     }
 
     function openHeirModal() {
@@ -812,7 +777,6 @@
       } catch (e) {}
     });
 
-    ensureCamVideo();
     render();
   </script>
 </body>
