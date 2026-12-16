@@ -196,13 +196,13 @@
             <div style="font-size:12px;color:var(--muted);margin-top:2px;">AegisPolicyExtension • Tact</div>
           </div>
           <span class="badge" style="font-size:10px;">is_signature_allowed = false</span>
-        </div>
-        <div id="vBalance" style="font-size:30px;font-weight:800;margin:8px 0 2px;">0.00 TON</div>
-        <div id="vUsd" style="font-size:12px;color:var(--muted);margin-bottom:14px;">≈ $0.00 • Прямая подпись сид-фразой отключена</div>
+                <div id="vBalance" style="font-size:30px;font-weight:800;margin:8px 0 2px;">0.00 GRAM</div>
+        <div id="vUsd" style="font-size:12px;color:var(--muted);margin-bottom:14px;">≈ $0.00 • Прямая подпись сид-фразой бессильна</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-          <button class="btn" onclick="depositDemo()">+ Пополнить Сейф</button>
+          <button id="btnDeposit" class="btn" onclick="depositDemo()">+ Пополнить Сейф</button>
           <button class="btn-sec" onclick="openModal('mWithdraw')">↗ Вывести (24ч)</button>
         </div>
+        <button id="btnHomeScreen" class="btn-sec" style="width:100%;margin-top:8px;padding:8px;font-size:12px;" onclick="addAppToHome()">📲 Добавить ярлык Aegis Security на экран</button>
       </div>
 
       <div class="card">
@@ -215,14 +215,14 @@
         </div>
         <div id="curSelector" class="cur-row">
           <div class="cur-pill active" data-cur="USDT" onclick="setCurrency('USDT')">USDT</div>
-          <div class="cur-pill" data-cur="TON" onclick="setCurrency('TON')">TON</div>
+          <div class="cur-pill" data-cur="GRAM" onclick="setCurrency('GRAM')">GRAM</div>
           <div class="cur-pill" data-cur="BTC" onclick="setCurrency('BTC')">BTC</div>
           <div class="cur-pill" data-cur="ETH" onclick="setCurrency('ETH')">ETH</div>
           <div class="cur-pill" data-cur="SOL" onclick="setCurrency('SOL')">SOL</div>
           <div class="cur-pill" data-cur="XRP" onclick="setCurrency('XRP')">XRP</div>
           <div class="cur-pill" data-cur="TRX" onclick="setCurrency('TRX')">TRX</div>
         </div>
-        <div id="limBtns" class="limits">
+
           <div class="lim" onclick="setLimit(10)">10 USDT</div>
           <div class="lim active" onclick="setLimit(50)">50 USDT</div>
           <div class="lim" onclick="setLimit(200)">200 USDT</div>
@@ -282,10 +282,12 @@
         <strong>Шаг 1:</strong> Пополните этот кошелек на $10–$20.<br/>
         <strong>Шаг 2:</strong> Скопируйте маскировку и закрепите в <strong>«Избранном»</strong>.
       </p>
-      <div style="background:rgba(14,165,233,0.1);border:1px dashed var(--cyan);border-radius:12px;padding:10px;margin:10px 0;display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <div><div style="font-size:10px;color:var(--muted);">АДРЕС ПРИМАНКИ (TON):</div><div id="cAddr" class="mono">UQ...</div></div>
-        <button class="btn-sec" style="padding:6px 10px;font-size:11px;" onclick="copyAddr()">Копировать</button>
-      </div>
+          <div style="background:rgba(14,165,233,0.1);border:1px dashed var(--cyan);border-radius:12px;padding:10px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:6px;">
+      <div style="min-width:0;flex:1;"><div style="font-size:10px;color:var(--muted);">АДРЕС ПРИМАНКИ (GRAM)</div><div id="cAddr" class="mono" style="overflow:hidden;text-overflow:ellipsis;">UQ...</div></div>
+      <button class="btn-sec" style="padding:6px 8px;font-size:11px;white-space:nowrap;" onclick="regenerateCanary()">🎲 Новая</button>
+      <button class="btn-sec" style="padding:6px 10px;font-size:11px;white-space:nowrap;" onclick="copyAddr()">Копировать</button>
+    </div>
+
       <div id="cSeed" class="box-dark">Генерация 24 слов...</div>
       <div id="cTimer" style="font-size:12px;color:var(--amber);margin-bottom:10px;">⏳ После копирования буфер очистится через 60 сек</div>
       <button class="btn" style="width:100%;" onclick="activateCanary()">📋 Скопировать 24 слова и активировать (+20%)</button>
@@ -399,7 +401,7 @@
     const W = Array.of('ocean','shield','velvet','matrix','crystal','anchor','quantum','silver','ember','horizon','falcon','prism','beacon','cipher','summit','vortex','nebula','quartz','glacier','aurora','zenith','cobalt','mirage','onyx','phoenix','titan','pulse','echo','orbit','vertex','spark','nova');
     const LIM_PRESETS = {
       USDT: Array.of(10, 50, 200, 1000),
-      TON: Array.of(1, 5, 25, 100),
+      GRAM: Array.of(1, 5, 25, 100),
       BTC: Array.of(0.001, 0.005, 0.02, 0.1),
       ETH: Array.of(0.01, 0.05, 0.2, 1),
       SOL: Array.of(0.1, 0.5, 2, 10),
@@ -451,7 +453,7 @@
       document.getElementById('limDesc').textContent = 'Всё, что выше ' + st.lim + ' ' + cur + ', уходит на 24ч карантин';
       
       const balNum = Number(st.bal) || 0;
-      document.getElementById('vBalance').textContent = balNum.toFixed(2) + ' TON';
+      document.getElementById('vBalance').textContent = balNum.toFixed(2) + ' GRAM';
       const usdVal = (balNum * TON_RATE).toFixed(2);
       document.getElementById('vUsd').textContent = '≈ $' + usdVal + ' • Прямая подпись сид-фразой отключена';
 
@@ -481,11 +483,27 @@
     function openModal(id) { document.getElementById(id).classList.add('open'); haptic(); }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
     function openCanary() {
-      genTon();
-      document.getElementById('cAddr').textContent = st.addr;
-      document.getElementById('cSeed').textContent = '🔑 TON Mainnet Backup:\n' + st.seed;
-      openModal('mCanary');
-    }
+  genTon();
+  document.getElementById('cAddr').textContent = st.addr;
+  document.getElementById('cSeed').textContent = '🔑 GRAM Mainnet Backup:\n' + st.seed;
+  openModal('mCanary');
+}
+function regenerateCanary() {
+  st.seed = '';
+  st.addr = '';
+  genTon();
+  document.getElementById('cAddr').textContent = st.addr;
+  document.getElementById('cSeed').textContent = '🔑 GRAM Mainnet Backup:\n' + st.seed;
+  toast('🎲 Сгенерирована новая сид-приманка');
+  haptic();
+}
+function addAppToHome() {
+  if (tg && typeof tg.addToHomeScreen === 'function') {
+    tg.addToHomeScreen();
+  } else {
+    toast('📲 Нажмите ⋮ справа сверху → «Добавить на экран домой»');
+  }
+}
     function copyAddr() { navigator.clipboard.writeText(st.addr); toast('📋 Адрес приманки скопирован!'); haptic('ok'); }
     function activateCanary() {
       navigator.clipboard.writeText('🔑 TON Mainnet Backup:\n' + st.seed);
@@ -627,10 +645,19 @@
       haptic();
     }
     async function depositDemo() {
-      const ok = await sendVaultTx(0.1);
-      if (ok) toast('➕ Транзакция пополнения (0.1 Testnet TON) отправлена!');
-      else toast('Подключите кошелек TON Connect для пополнения');
-    }
+  const btn = document.getElementById('btnDeposit');
+  if (btn && btn.disabled) return;
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Отправка...'; }
+  try {
+    const ok = await sendVaultTx(0.1);
+    if (ok) toast('➕ Транзакция пополнения (0.1 Testnet GRAM) отправлена!');
+    else toast('Подключите кошелек TON Connect для пополнения');
+  } catch (e) {
+    toast('⚠️ Транзакция отменена');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '+ Пополнить Сейф'; }
+  }
+}
     async function doWithdraw() {
   const to = document.getElementById('wAddr').value.trim();
   const rawAmt = document.getElementById('wAmt').value.trim().replace(',', '.');
