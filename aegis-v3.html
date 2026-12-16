@@ -65,8 +65,8 @@
     .lim.active { background: rgba(14, 165, 233, 0.2); border-color: var(--cyan); color: #fff; }
     .wl-item { background: var(--bg-input); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
     .mono { font-family: monospace; font-size: 11.5px; color: var(--cyan); word-break: break-all; }
-    .nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; background: rgba(11, 17, 32, 0.96); border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr; padding: 8px 12px 14px; }
-    .nav-btn { background: none; border: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; display: grid; grid-template-columns: repeat(3, 1fr); background: rgba(11, 17, 32, 0.96); border-top: 1px solid var(--border); padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); }
+    .nav-btn { width: 100%; background: none; border: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 600; cursor: pointer; }
     .nav-btn.active { color: var(--cyan); }
     .modal { display: none; position: fixed; inset: 0; z-index: 90; background: rgba(2, 6, 23, 0.85); align-items: flex-end; justify-content: center; padding: 12px; }
     .modal.open { display: flex; }
