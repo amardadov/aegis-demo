@@ -984,12 +984,27 @@ async function refreshTestnetBalance() {
     function getNftState() {
       if (!Array.isArray(st.nfts)) {
         st.nfts = [
-          { id: 'demo1', title: 'Plush Pepe #774', ref: 't.me/nft/PlushPepe-774', mode: 'vault', status: 'locked' },
-          { id: 'demo2', title: '+888 0421 7799', ref: 'Fragment Anonymous Number', mode: 'radar', status: 'locked' }
+          { id: 'demo1', title: 'Plush Pepe #774', ref: 't.me/nft/PlushPepe-774', emoji: '🐸', bg: 'linear-gradient(135deg,#10b981,#3b82f6)', mode: 'vault', status: 'locked' },
+          { id: 'demo2', title: '+888 0421 7799', ref: 'Fragment Number', emoji: '📱', bg: 'linear-gradient(135deg,#f59e0b,#ef4444)', mode: 'radar', status: 'locked' }
         ];
       }
       if (st.nftArmor === undefined) st.nftArmor = true;
       return st.nfts;
+    }
+
+    function getNftVisual(item) {
+      var httpsPrefix = 'h*t*t*p*s://'.replace(/\*/g, '');
+      if (item.img && String(item.img).indexOf(httpsPrefix) === 0) {
+        return '<img src="' + escHtml(item.img) + '" style="width:100%;height:100%;object-fit:cover;border-radius:12px;display:block;" alt="NFT" />';
+      }
+      var low = (String(item.title) + ' ' + String(item.ref)).toLowerCase();
+      var em = item.emoji || '🎁';
+      var bg = item.bg || 'linear-gradient(135deg,#0ea5e9,#6366f1)';
+      if (low.indexOf('pepe') !== -1) { em = '🐸'; bg = 'linear-gradient(135deg,#10b981,#059669)'; }
+      else if (low.indexOf('cap') !== -1 || low.indexOf('durov') !== -1) { em = '🧢'; bg = 'linear-gradient(135deg,#3b82f6,#1d4ed8)'; }
+      else if (low.indexOf('+888') !== -1 || low.indexOf('number') !== -1) { em = '📱'; bg = 'linear-gradient(135deg,#f59e0b,#d97706)'; }
+      else if (low.indexOf('diamond') !== -1 || low.indexOf('gem') !== -1) { em = '💎'; bg = 'linear-gradient(135deg,#22d3ee,#0284c7)'; }
+      return '<div style="width:100%;height:100%;border-radius:12px;background:' + bg + ';display:flex;align-items:center;justify-content:center;font-size:46px;box-shadow:inset 0 0 18px rgba(255,255,255,0.22);">' + em + '</div>';
     }
 
     function renderNfts() {
@@ -1004,31 +1019,38 @@ async function refreshTestnetBalance() {
         armorBtn.style.color = st.nftArmor ? 'var(--green)' : 'var(--amber)';
       }
       if (!list.length) {
-        box.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:12px;">Сейф пуст. Нажмите «+ Внести NFT» или «Из кошелька».</div>';
+        box.style.display = 'block';
+        box.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:16px;">Галерея пуста. Нажмите «+ Внести NFT» или «Из кошелька».</div>';
         return;
       }
+      box.style.display = 'grid';
+      box.style.gridTemplateColumns = 'repeat(2, 1fr)';
+      box.style.gap = '10px';
       box.innerHTML = list.map(function(item, idx) {
-        return '<div class="wl-item" style="flex-direction:column;align-items:stretch;gap:8px;">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-            '<div>' +
-              '<div style="font-size:13px;font-weight:700;">💎 ' + escHtml(item.title) + '</div>' +
-              '<div class="mono" style="color:var(--muted);font-size:11px;">' + escHtml(item.ref) + '</div>' +
-            '</div>' +
-            '<span class="badge" style="color:' + (item.mode === 'vault' ? 'var(--cyan)' : 'var(--green)') + ';">' +
-              (item.mode === 'vault' ? '🔒 Сейф W5' : '👁️ В профиле') +
+        var isVault = item.mode === 'vault';
+        return '<div style="background:rgba(15,23,42,0.85);border:1px solid ' + (isVault ? 'rgba(34,211,238,0.35)' : 'rgba(16,185,129,0.35)') + ';border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:8px;min-width:0;">' +
+          '<div style="position:relative;width:100%;height:132px;border-radius:12px;overflow:hidden;">' +
+            getNftVisual(item) +
+            '<span style="position:absolute;top:6px;right:6px;background:rgba(11,17,32,0.82);padding:3px 7px;border-radius:999px;font-size:10px;font-weight:700;color:' + (isVault ? 'var(--cyan)' : 'var(--green)') + ';">' +
+              (isVault ? '🔒 Сейф' : '👁️ Профиль') +
             '</span>' +
           '</div>' +
-          '<div style="display:flex;gap:6px;">' +
-            '<button class="btn-sec" style="flex:1;padding:6px;font-size:11px;" onclick="toggleNftMode(' + idx + ')">' +
-              (item.mode === 'vault' ? '👁️ Надеть в профиль' : '🔒 Убрать в сейф') +
+          '<div style="min-width:0;">' +
+            '<div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escHtml(item.title) + '</div>' +
+            '<div class="mono" style="color:var(--muted);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escHtml(item.ref) + '</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:5px;">' +
+            '<button class="btn-sec" style="flex:1;padding:6px 4px;font-size:10px;" onclick="toggleNftMode(' + idx + ')">' +
+              (isVault ? '👁️ Надеть' : '🔒 В сейф') +
             '</button>' +
-            '<button class="btn-sec" style="padding:6px 10px;font-size:11px;color:var(--amber);" onclick="requestNftWithdraw(' + idx + ')">' +
-              'Вывести (24ч)' +
+            '<button class="btn-sec" style="padding:6px 7px;font-size:10px;color:var(--amber);" onclick="requestNftWithdraw(' + idx + ')">' +
+              'Вывод' +
             '</button>' +
           '</div>' +
         '</div>';
       }).join('');
     }
+
 
     function toggleNftArmor() {
       if (st.nftArmor) {
@@ -1135,19 +1157,22 @@ async function refreshTestnetBalance() {
           const metaName = (n.metadata && n.metadata.name) ? n.metadata.name : '';
           const name = metaName || (colName ? colName + ' #' + (n.index || '') : 'TON NFT');
           const shortAddr = n.address ? n.address.slice(0, 6) + '...' + n.address.slice(-4) : 'TON';
+          const prevImg = (Array.isArray(n.previews) && n.previews.length) ? (n.previews[1] ? n.previews[1].url : n.previews[0].url) : '';
+          const imgUrl = prevImg || (n.metadata && n.metadata.image) || '';
           if (!list.some(function(x) { return x.id === n.address || x.ref === shortAddr; })) {
-            list.unshift({ id: n.address || String(Date.now() + added), title: name, ref: shortAddr, mode: 'vault', status: 'locked' });
+            list.unshift({ id: n.address || String(Date.now() + added), title: name, ref: shortAddr, img: imgUrl, mode: 'vault', status: 'locked' });
             added++;
           }
         });
         save();
         renderNfts();
-        toast('✅ Найдено NFT: ' + items.length + '. Добавлено под защиту: ' + added);
+        toast('✅ Найдено NFT: ' + items.length + '. Добавлено в галерею: ' + added);
         haptic('ok');
       } catch (e) {
         toast('⚠️ Не удалось загрузить список NFT из сети');
       }
     }
+
     renderNfts();
 
 refreshTestnetBalance();
