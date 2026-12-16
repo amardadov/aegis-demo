@@ -708,16 +708,24 @@ function addAppToHome() {
   }
 }
     async function doWithdraw() {
+  const isFrozen = document.getElementById('statusDot')?.classList.contains('frozen');
+  if (isFrozen) return toast('🛑 Сейф ЗАМОРОЖЕН! Вывод заблокирован до разморозки.');
   const to = document.getElementById('wAddr').value.trim();
   const rawAmt = document.getElementById('wAmt').value.trim().replace(',', '.');
   const a = parseFloat(rawAmt);
-  if (!to || !a || a <= 0) return toast('Укажите адрес и сумму перевода');
+  if (!to || isNaN(a) || a <= 0) return toast('Укажите адрес и сумму перевода');
   const txBoc = buildTransferRequestBoc(to, rawAmt);
   if (!txBoc) return toast('⚠️ Неверный TON-адрес получателя');
   closeModal('mWithdraw');
-  try { await sendVaultTx(0.05, txBoc); } catch (e) {}
-  toast(a > st.lim ? '⏳ Сумма выше лимита: перевод отправлен на 24ч карантин' : '✅ Перевод отправлен в контракт W5');
-}
+  const ok = await sendVaultTx(0.05, txBoc);
+  if (!ok) return toast('⚠️ Подключите кошелёк TON Connect для подписи');
+  if (a > st.lim) {
+    toast('⏳ Сумма выше лимита: перевод отправлен на 24ч карантин');
+    sendBackend('/api/alert', { reason: 'Попытка вывода ' + rawAmt + ' ' + (st.cur || 'TON') + ' сверх лимита ' + st.lim });
+  } else {
+    toast('✅ Перевод отправлен в контракт W5');
+  }
+    }
 
     function addWl() {
       const n = document.getElementById('wlName').value.trim();
