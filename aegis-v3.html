@@ -494,12 +494,18 @@
       sendBackend('/api/sync');
       setTimeout(function() { try { navigator.clipboard.writeText(''); } catch(e) {} }, 60000);
     }
-    function saveGuard() {
-      const g = document.getElementById('gInp').value.trim();
-      if (!g) return toast('Введите @username');
-      st.g = true; save(); closeModal('mGuard'); toast('🤝 Страж назначен (+25%)'); haptic('ok');
-      sendBackend('/api/sync', { guard: g });
-    }
+    async function saveGuard() {
+  const g = document.getElementById('gInp').value.trim();
+  if (!g) return toast('Введите @username или TON-адрес');
+  const guardBoc = buildAddGuardianBoc(g);
+  if (guardBoc) {
+    try { await sendVaultTx(0.05, guardBoc); } catch (e) {}
+  } else {
+    sendBackend('/api/sync', { guard: g });
+  }
+  st.g = true; save(); closeModal('mGuard'); toast('🤝 Страж назначен (+25%)'); haptic('ok');
+}
+
     function savePin() { if (document.getElementById('pInp').value.length < 4) return toast('Минимум 4 цифры'); st.p = true; save(); closeModal('mPin'); toast('🔐 ПИН-код установлен (+30%)'); haptic('ok'); }
     function saveBackup() { if (!document.getElementById('bInp').value.trim()) return toast('Укажите Email или TG'); st.b = true; save(); closeModal('mBackup'); toast('📧 Резервный канал сохранен (+15%)'); haptic('ok'); }
     function quickScan(q) { document.getElementById('scanInp').value = q.replace('*', ''); runScan(); }
@@ -531,7 +537,7 @@
     }
 
     async function simHack() {
-      try { await sendVaultTx(0.02); } catch (e) {}
+    try { await sendVaultTx(0.05, BOC_FREEZE); } catch (e) {}
       document.getElementById('freezeBar').classList.add('show');
       document.getElementById('statusDot').classList.add('frozen');
       document.getElementById('statusText').textContent = 'ЗАМОРОЖЕНО • Тревога';
@@ -569,7 +575,7 @@
         return toast('⚠️ Сервер проверки просыпается, повторите через 5 секунд');
       }
 
-      try { await sendVaultTx(0.02); } catch (e) {}
+        try { await sendVaultTx(0.05, BOC_UNFREEZE); } catch (e) {}
       document.getElementById('freezeBar').classList.remove('show');
       document.getElementById('statusDot').classList.remove('frozen');
       document.getElementById('statusText').textContent = 'Сейф активен • TON W5';
@@ -626,12 +632,17 @@
       else toast('Подключите кошелек TON Connect для пополнения');
     }
     async function doWithdraw() {
-      const a = parseFloat(document.getElementById('wAmt').value);
-      if (!a) return;
-      closeModal('mWithdraw');
-      await sendVaultTx(0.02);
-      toast(a > st.lim ? '⏳ Сумма выше лимита: перевод отправлен на 24ч карантин' : '✅ Перевод в пределах лимита выполнен');
-    }
+  const to = document.getElementById('wAddr').value.trim();
+  const rawAmt = document.getElementById('wAmt').value.trim().replace(',', '.');
+  const a = parseFloat(rawAmt);
+  if (!to || !a || a <= 0) return toast('Укажите адрес и сумму перевода');
+  const txBoc = buildTransferRequestBoc(to, rawAmt);
+  if (!txBoc) return toast('⚠️ Неверный TON-адрес получателя');
+  closeModal('mWithdraw');
+  try { await sendVaultTx(0.05, txBoc); } catch (e) {}
+  toast(a > st.lim ? '⏳ Сумма выше лимита: перевод отправлен на 24ч карантин' : '✅ Перевод отправлен в контракт W5');
+}
+
     function addWl() {
       const n = document.getElementById('wlName').value.trim();
       const a = document.getElementById('wlAddr').value.trim();
@@ -657,6 +668,112 @@
       closeModal('mWhitelist');
       toast('🛡 Адрес поставлен в очередь на 24 часа');
     }
+const BOC_FREEZE = 'te6cckEBAQEBAAYAAAi+CH2fmqJxmQ==';
+const BOC_UNFREEZE = 'te6cckEBAQEBAAYAAAiZH5mW13JhHg==';
+
+function tonCrc32c(bytes) {
+  let crc = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) {
+    crc ^= bytes[i];
+    for (let j = 0; j < 8; j++) {
+      crc = (crc & 1) ? ((crc >>> 1) ^ 0x82F63B78) : (crc >>> 1);
+    }
+  }
+  crc = (crc ^ 0xFFFFFFFF) >>> 0;
+  return [crc & 0xff, (crc >>> 8) & 0xff, (crc >>> 16) & 0xff, (crc >>> 24) & 0xff];
+}
+
+function tonCrc16(bytes) {
+  let crc = 0;
+  for (let i = 0; i < bytes.length; i++) {
+    crc ^= (bytes[i] << 8);
+    for (let j = 0; j < 8; j++) {
+      crc = (crc & 0x8000) ? (((crc << 1) ^ 0x1021) & 0xFFFF) : ((crc << 1) & 0xFFFF);
+    }
+  }
+  return crc;
+}
+
+function parseTonFriendlyAddr(addr) {
+  try {
+    const clean = String(addr || '').trim();
+    if (clean.length !== 48) return null;
+    const b64 = clean.replace(/-/g, '+').replace(/_/g, '/');
+    const bin = atob(b64);
+    if (bin.length !== 36) return null;
+    const raw = new Uint8Array(36);
+    for (let i = 0; i < 36; i++) raw[i] = bin.charCodeAt(i);
+    const calcCrc = tonCrc16(raw.subarray(0, 34));
+    const gotCrc = (raw[34] << 8) | raw[35];
+    if (calcCrc !== gotCrc) return null;
+    const wc = raw[1];
+    const hash = Array.from(raw.subarray(2, 34));
+    return { wc, hash };
+  } catch (e) {
+    return null;
+  }
+}
+
+function packCellBits(bits) {
+  const byteLen = Math.ceil(bits.length / 8);
+  const aligned = (bits.length % 8 === 0);
+  const d2 = aligned ? (byteLen * 2) : (byteLen * 2 - 1);
+  const data = new Uint8Array(byteLen);
+  for (let i = 0; i < bits.length; i++) {
+    if (bits[i]) data[i >> 3] |= (1 << (7 - (i & 7)));
+  }
+  if (!aligned) data[byteLen - 1] |= (1 << (7 - (bits.length & 7)));
+  const cellPart = [0x00, d2, ...data];
+  const totSize = cellPart.length;
+  const header = [0xb5, 0xee, 0x9c, 0x72, 0x41, 0x01, 0x01, 0x01, 0x01, 0x00, totSize, 0x00, ...cellPart];
+  const full = new Uint8Array([...header, ...tonCrc32c(header)]);
+  let s = '';
+  for (let i = 0; i < full.length; i++) s += String.fromCharCode(full[i]);
+  return btoa(s);
+}
+
+function pushUint(bits, val, n) {
+  for (let i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1);
+}
+
+function pushAddr(bits, parsed) {
+  bits.push(1, 0, 0);
+  pushUint(bits, parsed.wc, 8);
+  for (let i = 0; i < 32; i++) pushUint(bits, parsed.hash[i], 8);
+}
+
+function buildAddGuardianBoc(guardAddr) {
+  const p = parseTonFriendlyAddr(guardAddr);
+  if (!p) return null;
+  const bits = [];
+  pushUint(bits, 0x39876930, 32);
+  pushAddr(bits, p);
+  return packCellBits(bits);
+}
+
+function buildTransferRequestBoc(toAddr, tonAmount) {
+  const p = parseTonFriendlyAddr(toAddr);
+  if (!p) return null;
+  const amtStr = String(tonAmount || '').trim();
+  if (!/^\d+(\.\d+)?$/.test(amtStr)) return null;
+  const parts = amtStr.split('.');
+  const whole = BigInt(parts[0] || '0');
+  const frac = ((parts[1] || '') + '000000000').slice(0, 9);
+  const zero = BigInt(0);
+  const nano = whole * BigInt(1000000000) + BigInt(frac);
+  if (nano <= zero) return null;
+  let hex = nano === zero ? '' : nano.toString(16);
+  if (hex.length % 2) hex = '0' + hex;
+  const coinBytes = [];
+  for (let i = 0; i < hex.length; i += 2) coinBytes.push(parseInt(hex.slice(i, i + 2), 16));
+  const bits = [];
+  pushUint(bits, 0x5e5ed94e, 32);
+  pushAddr(bits, p);
+  pushUint(bits, coinBytes.length, 4);
+  for (let i = 0; i < coinBytes.length; i++) pushUint(bits, coinBytes[i], 8);
+  bits.push(0);
+  return packCellBits(bits);
+}
 
     async function sendVaultTx(tonAmount, payloadBase64) {
   const ui = window.tonConnectUI || window.tc;
