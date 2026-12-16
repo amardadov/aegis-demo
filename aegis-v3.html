@@ -577,26 +577,39 @@ function addAppToHome() {
     function saveBackup() { if (!document.getElementById('bInp').value.trim()) return toast('Укажите Email или TG'); st.b = true; save(); closeModal('mBackup'); toast('📧 Резервный канал сохранен (+15%)'); haptic('ok'); }
     function quickScan(q) { document.getElementById('scanInp').value = q.replace('*', ''); runScan(); }
 
-    let currentUnfreezeWords = 'ЯБЛОКО • КОСМОС • ЯКОРЬ';
-    const WORD_SETS = Array.of('ЯБЛОКО • КОСМОС • ЯКОРЬ', 'ОКЕАН • РАКЕТА • КЛЮЧ', 'СЕВЕР • АЛМАЗ • ВЕТЕР');
+    let currentUnfreezeWords = 'Загрузка слов...';
 
-    function openUnfreezeModal() {
-      currentUnfreezeWords = WORD_SETS.at(Math.floor(Math.random() * WORD_SETS.length));
+async function openUnfreezeModal() {
+  currentUnfreezeWords = 'Загрузка слов...';
+  document.getElementById('unfreezeWords').textContent = '⏳ Получаем слова с сервера...';
+  document.getElementById('unfreezeCodeInp').value = '';
+  document.getElementById('btnDoUnfreeze').disabled = true;
+  openModal('mUnfreeze');
+  try {
+    const uid = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : null;
+    const res = await fetch(BACKEND + '/api/request-unfreeze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user_id: uid })
+    });
+    const data = await res.json();
+    if (data && data.words) {
+      currentUnfreezeWords = data.words;
       document.getElementById('unfreezeWords').textContent = '«' + currentUnfreezeWords + '»';
-      document.getElementById('unfreezeCodeInp').value = '';
-      document.getElementById('btnDoUnfreeze').disabled = true;
-      openModal('mUnfreeze');
     }
+  } catch (e) {
+    document.getElementById('unfreezeWords').textContent = '«Нажмите кнопку ниже для получения слов»';
+  }
+}
 
-    function openBotForCircle() {
-      sendBackend('/api/request-unfreeze', { words: currentUnfreezeWords });
-      const botUrl = atob('aHR0cHM6Ly90Lm1lL2FlZ2lzX3Rvbl83Nzg4X2JvdD9zdGFydD11bmZyZWV6ZQ==');
-      if (tg && tg.openTelegramLink) {
-        tg.openTelegramLink(botUrl);
-      } else {
-        window.open(botUrl, '_blank');
-      }
-    }
+function openBotForCircle() {
+  const botUrl = atob('aHR0cHM6Ly90Lm1lL0FlZ2lzX1NlY3VyaXR5X2JvdD9zdGFydD11bmZyZWV6ZQ==');
+  if (tg && tg.openTelegramLink) {
+    tg.openTelegramLink(botUrl);
+  } else {
+    window.open(botUrl, '_blank');
+  }
+}
 
     function checkUnfreezeCode() {
       const val = document.getElementById('unfreezeCodeInp').value.trim();
