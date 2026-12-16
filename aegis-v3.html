@@ -658,30 +658,34 @@
       toast('🛡 Адрес поставлен в очередь на 24 часа');
     }
 
-    async function sendVaultTx(tonAmount) {
-      const ui = window.tonConnectUI || window.tc;
-      if (!ui || !ui.connected) return false;
-      const msg = {
-        address: AEGIS_CONTRACT,
-        amount: Math.round(parseFloat(tonAmount) * 1e9).toString()
-      };
-      await ui.sendTransaction({
-        validUntil: Math.floor(Date.now() / 1000) + 300,
-        messages: Array.of(msg)
-      });
-      return true;
-    }
+    async function sendVaultTx(tonAmount, payloadBase64) {
+  const ui = window.tonConnectUI || window.tc;
+  if (!ui || !ui.connected) return false;
+  const msg = {
+    address: AEGIS_CONTRACT,
+    amount: Math.round(parseFloat(tonAmount) * 1e9).toString()
+  };
+  if (payloadBase64) {
+    msg.payload = payloadBase64;
+  }
+  await ui.sendTransaction({
+    validUntil: Math.floor(Date.now() / 1000) + 300,
+    messages: Array.of(msg)
+  });
+  setTimeout(function() { refreshTestnetBalance(); }, 4500);
+  return true;
+}
 
-    async function refreshTestnetBalance(addr) {
-      try {
-        const res = await fetch(A_URL + encodeURIComponent(addr));
-        const d = await res.json();
-        if (d && d.ok && d.result && d.result.balance !== undefined) {
-          st.bal = +(Number(d.result.balance) / 1e9).toFixed(2);
-          save();
-        }
-      } catch (e) {}
+async function refreshTestnetBalance() {
+  try {
+    const res = await fetch(A_URL + encodeURIComponent(AEGIS_CONTRACT));
+    const d = await res.json();
+    if (d && d.ok && d.result && d.result.balance !== undefined) {
+      st.bal = +(Number(d.result.balance) / 1e9).toFixed(2);
+      save();
     }
+  } catch (e) {}
+}
 
     async function runScan() {
       const v = document.getElementById('scanInp').value.trim();
@@ -778,7 +782,7 @@
         });
       } catch (e) {}
     });
-
+refreshTestnetBalance();
     render();
   </script>
 </body>
