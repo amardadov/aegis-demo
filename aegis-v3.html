@@ -548,12 +548,14 @@
       btn.textContent = '⏳ Проверка видеокружка на сервере...';
 
       try {
-        const uid = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : null;
-        const res = await fetch(BACKEND + '/api/verify-unfreeze', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ user_id: uid, code: code })
-        });
+    const uid = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : null;
+    const initData = tg && tg.initData ? tg.initData : '';
+    const res = await fetch(BACKEND + '/api/verify-unfreeze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ initData: initData, user_id: uid, code: code })
+    });
+
         const data = await res.json();
         if (!data.ok) {
           btn.disabled = false;
