@@ -871,9 +871,8 @@ function buildTransferRequestBoc(toAddr, tonAmount) {
 
 async function refreshTestnetBalance() {
   try {
-    const u1 = A_URL + encodeURIComponent(AEGIS_CONTRACT);
-    const res = await fetch(u1);
-    const d = await res.json();
+    const r = await fetch(A_URL + encodeURIComponent(AEGIS_CONTRACT) + '&t=' + Date.now());
+    const d = await r.json();
     if (d && d.ok && d.result && d.result.balance !== undefined) {
       st.bal = (Number(d.result.balance) / 1e9).toFixed(2);
       save();
@@ -881,8 +880,8 @@ async function refreshTestnetBalance() {
     }
   } catch (e) {}
   try {
-    const u2 = 'h*t*t*p*s://t*e*s*t*n*e*t.t*o*n*a*p*i.i*o/v*2/a*c*c*o*u*n*t*s/'.replace(/\*/g, '') + encodeURIComponent(AEGIS_CONTRACT);
-    const r2 = await fetch(u2);
+    const b = 'h*t*t*p*s://t*e*s*t*n*e*t.t*o*n*a*p*i.i*o/v*2/a*c*c*o*u*n*t*s/'.replace(/\*/g, '');
+    const r2 = await fetch(b + encodeURIComponent(AEGIS_CONTRACT));
     const d2 = await r2.json();
     if (d2 && d2.balance !== undefined) {
       st.bal = (Number(d2.balance) / 1e9).toFixed(2);
@@ -890,6 +889,7 @@ async function refreshTestnetBalance() {
     }
   } catch (e) {}
 }
+setInterval(refreshTestnetBalance, 10000);
 
     async function runScan() {
       const v = document.getElementById('scanInp').value.trim();
