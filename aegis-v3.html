@@ -418,7 +418,7 @@
   </div>
 
   <script>
-    const AEGIS_CONTRACT = "kQCCz6tsuVQSrDgtqL3rIztTMOBrGOGaXNC2E2Hl678X5V-4";
+    const AEGIS_CONTRACT = "0:82cfab6cb95412ac382da8bdeb233b5330e06b18e19ac4d0b61361e5ebbf17e5";
     const TG_SDK_URL = atob('aHR0cHM6Ly90ZWxlZ3JhbS5vcmcvanMvdGVsZWdyYW0td2ViLWFwcC5qcw==');
     const TON_SDK_URL = atob('aHR0cHM6Ly91bnBrZy5jb20vQHRvbmNvbm5lY3QvdWlAMi4wLjkvZGlzdC90b25jb25uZWN0LXVpLm1pbi5qcw==');
     const M_URL = atob('aHR0cHM6Ly9hbWFyZGFkb3YuZ2l0aHViLmlvL2FlZ2lzLWRlbW8vdG9uY29ubmVjdC1tYW5pZmVzdC5qc29u');
@@ -876,13 +876,8 @@ async function refreshTestnetBalance() {
     if (d && d.ok && d.result && d.result.balance !== undefined) {
       st.bal = (Number(d.result.balance) / 1e9).toFixed(2);
       save();
-      toast('Баланс обновлен: ' + st.bal);
-    } else {
-      toast('Ответ API: ' + JSON.stringify(d).slice(0, 80));
     }
-  } catch (e) {
-    toast('Ошибка сети: ' + e.message);
-  }
+  } catch (e) {}
 }
 setInterval(refreshTestnetBalance, 10000);
 
