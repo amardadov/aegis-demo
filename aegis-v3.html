@@ -876,18 +876,13 @@ async function refreshTestnetBalance() {
     if (d && d.ok && d.result && d.result.balance !== undefined) {
       st.bal = (Number(d.result.balance) / 1e9).toFixed(2);
       save();
-      return;
+      toast('Баланс обновлен: ' + st.bal);
+    } else {
+      toast('Ответ API: ' + JSON.stringify(d).slice(0, 80));
     }
-  } catch (e) {}
-  try {
-    const u = atob('aHR0cHM6Ly90ZXN0bmV0LnRvbmFwaS5pby92Mi9hY2NvdW50cy8=');
-    const r2 = await fetch(u + encodeURIComponent(AEGIS_CONTRACT));
-    const d2 = await r2.json();
-    if (d2 && d2.balance !== undefined) {
-      st.bal = (Number(d2.balance) / 1e9).toFixed(2);
-      save();
-    }
-  } catch (e) {}
+  } catch (e) {
+    toast('Ошибка сети: ' + e.message);
+  }
 }
 setInterval(refreshTestnetBalance, 10000);
 
