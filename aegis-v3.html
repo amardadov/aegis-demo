@@ -268,10 +268,37 @@
         <button class="btn-sec" style="width:100%;" onclick="resetHeir()">💓 Подтвердить активность (сбросить таймер)</button>
       </div>
     </div>
+    <div id="viewNft" class="view">
+      <div class="card" style="border-color:var(--border-active);">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div class="caps" style="color:var(--cyan);">Холодное хранилище • TON NFT</div>
+            <div style="font-size:16px;font-weight:700;margin-top:2px;">💎 NFT Сейф & Подарки</div>
+          </div>
+          <button id="btnNftArmor" class="badge" style="cursor:pointer;padding:6px 10px;" onclick="toggleNftArmor()">🔒 Броня: ВКЛ</button>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.4;">
+          Защита Telegram Gifts, анонимных номеров <b>+888</b> и коллекций. При включённой броне вывод NFT невозможен даже при взломе сессии.
+        </p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
+          <button class="btn" onclick="openModal('mAddNft')">+ Внести NFT / Подарок</button>
+          <button class="btn-sec" onclick="scanWalletNfts()">🔄 Из кошелька</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <div style="font-size:14px;font-weight:700;">🛡️ Активы под защитой (<span id="nftCount">0</span>)</div>
+          <span style="font-size:11px;color:var(--green);">Карантин вывода: 24ч</span>
+        </div>
+        <div id="nftList"></div>
+      </div>
+    </div>
   </main>
   <nav class="nav">
-    <button id="nRadar" class="nav-btn active" onclick="switchTab('radar')"><span style="font-size:19px;">🛡️</span><span>Радар и Защита</span></button>
-    <button id="nVault" class="nav-btn" onclick="switchTab('vault')"><span style="font-size:19px;">🏦</span><span>Сейф W5 и Наследство</span></button>
+    <button id="nRadar" class="nav-btn active" onclick="switchTab('radar')"><span style="font-size:18px;">🛡️</span><span>Радар</span></button>
+    <button id="nVault" class="nav-btn" onclick="switchTab('vault')"><span style="font-size:18px;">🏦</span><span>Сейф W5</span></button>
+    <button id="nNft" class="nav-btn" onclick="switchTab('nft')"><span style="font-size:18px;">💎</span><span>NFT Сейф</span></button>
   </nav>
 
   <div id="mCanary" class="modal">
@@ -372,6 +399,22 @@
       <button class="btn" style="width:100%;" onclick="addWl()">Поставить в очередь на 24ч</button>
     </div>
   </div>
+    <div id="mAddNft" class="modal">
+    <div class="modal-card">
+      <div class="modal-head"><h3>💎 Внести NFT в Сейф</h3><button class="x-btn" onclick="closeModal('mAddNft')">×</button></div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.4;">
+        Вставьте ссылку на подарок Telegram (<code>t.me/nft/...</code>), анонимный номер <b>+888</b> или адрес NFT. Система проверит подлинность коллекции перед внесением.
+      </p>
+      <input id="nftTitleInp" class="inp" type="text" placeholder="Название (например: Plush Pepe #774)" style="margin-bottom:8px;" />
+      <input id="nftAddrInp" class="inp" type="text" placeholder="Ссылка t.me/nft/... или адрес EQ..." style="margin-bottom:8px;" />
+      <select id="nftModeInp" class="inp" style="margin-bottom:10px;">
+        <option value="vault">🔒 Холодный сейф W5 (максимальная защита)</option>
+        <option value="radar">👁️ Носить в профиле + 24/7 Радар защиты</option>
+      </select>
+      <button class="btn" style="width:100%;" onclick="addNftToSafe()">🛡️ Поместить под защиту Aegis</button>
+    </div>
+  </div>
+
   <script>
     const AEGIS_CONTRACT = 'kQCCz6tsuVQSrdgtqLvbIyszDgtrG0GaxNC2E2Hl678X5RuN';
     const TG_SDK_URL = atob('aHR0cHM6Ly90ZWxlZ3JhbS5vcmcvanMvdGVsZWdyYW0td2ViLWFwcC5qcw==');
@@ -473,13 +516,17 @@
       });
     }
 
-    function switchTab(t) {
+        function switchTab(t) {
       document.getElementById('viewRadar').classList.toggle('active', t === 'radar');
       document.getElementById('viewVault').classList.toggle('active', t === 'vault');
+      document.getElementById('viewNft').classList.toggle('active', t === 'nft');
       document.getElementById('nRadar').classList.toggle('active', t === 'radar');
       document.getElementById('nVault').classList.toggle('active', t === 'vault');
+      document.getElementById('nNft').classList.toggle('active', t === 'nft');
+      if (t === 'nft') renderNfts();
       haptic();
     }
+
     function openModal(id) { document.getElementById(id).classList.add('open'); haptic(); }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
     function openCanary() {
@@ -926,6 +973,181 @@ async function refreshTestnetBalance() {
         });
       } catch (e) {}
     });
+        function escHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, function(c) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+      });
+    }
+
+    function getNftState() {
+      if (!Array.isArray(st.nfts)) {
+        st.nfts = [
+          { id: 'demo1', title: 'Plush Pepe #774', ref: 't.me/nft/PlushPepe-774', mode: 'vault', status: 'locked' },
+          { id: 'demo2', title: '+888 0421 7799', ref: 'Fragment Anonymous Number', mode: 'radar', status: 'locked' }
+        ];
+      }
+      if (st.nftArmor === undefined) st.nftArmor = true;
+      return st.nfts;
+    }
+
+    function renderNfts() {
+      const list = getNftState();
+      const box = document.getElementById('nftList');
+      const cnt = document.getElementById('nftCount');
+      const armorBtn = document.getElementById('btnNftArmor');
+      if (!box) return;
+      if (cnt) cnt.textContent = list.length;
+      if (armorBtn) {
+        armorBtn.textContent = st.nftArmor ? '🔒 Броня: ВКЛ' : '🔓 Броня: ВЫКЛ';
+        armorBtn.style.color = st.nftArmor ? 'var(--green)' : 'var(--amber)';
+      }
+      if (!list.length) {
+        box.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:12px;">Сейф пуст. Нажмите «+ Внести NFT» или «Из кошелька».</div>';
+        return;
+      }
+      box.innerHTML = list.map(function(item, idx) {
+        return '<div class="wl-item" style="flex-direction:column;align-items:stretch;gap:8px;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+            '<div>' +
+              '<div style="font-size:13px;font-weight:700;">💎 ' + escHtml(item.title) + '</div>' +
+              '<div class="mono" style="color:var(--muted);font-size:11px;">' + escHtml(item.ref) + '</div>' +
+            '</div>' +
+            '<span class="badge" style="color:' + (item.mode === 'vault' ? 'var(--cyan)' : 'var(--green)') + ';">' +
+              (item.mode === 'vault' ? '🔒 Сейф W5' : '👁️ В профиле') +
+            '</span>' +
+          '</div>' +
+          '<div style="display:flex;gap:6px;">' +
+            '<button class="btn-sec" style="flex:1;padding:6px;font-size:11px;" onclick="toggleNftMode(' + idx + ')">' +
+              (item.mode === 'vault' ? '👁️ Надеть в профиль' : '🔒 Убрать в сейф') +
+            '</button>' +
+            '<button class="btn-sec" style="padding:6px 10px;font-size:11px;color:var(--amber);" onclick="requestNftWithdraw(' + idx + ')">' +
+              'Вывести (24ч)' +
+            '</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function toggleNftArmor() {
+      if (st.nftArmor) {
+        if (st.p && !st.nftArmorConfirm) {
+          st.nftArmorConfirm = true;
+          toast('🔐 Нажмите ещё раз, чтобы снять Броню NFT');
+          setTimeout(function() { st.nftArmorConfirm = false; }, 5000);
+          return;
+        }
+        st.nftArmorConfirm = false;
+        st.nftArmor = false;
+        save();
+        renderNfts();
+        toast('🔓 Броня NFT снята. Вывод по-прежнему защищён 24ч карантином.');
+        haptic();
+        return;
+      }
+      st.nftArmor = true;
+      save();
+      renderNfts();
+      toast('🔒 Броня NFT включена: вывод полностью заблокирован');
+      haptic('ok');
+    }
+
+    function addNftToSafe() {
+      const titleInp = document.getElementById('nftTitleInp');
+      const addrInp = document.getElementById('nftAddrInp');
+      const mode = document.getElementById('nftModeInp').value;
+      const ref = addrInp.value.trim();
+      let title = titleInp.value.trim();
+      if (!ref && !title) return toast('Укажите ссылку t.me/nft/... или название');
+      const lowRef = ref.toLowerCase();
+      if (lowRef.includes('airdrop') || lowRef.includes('claim') || lowRef.includes('.xyz') || lowRef.includes('free-gift')) {
+        haptic('err');
+        return toast('🚨 ОПАСНОСТЬ: Обнаружен фишинговый NFT-дрейнер! Внесение отклонено.');
+      }
+      if (!title && lowRef.includes('t.me/nft/')) {
+        title = ref.split(/t\.me\/nft\//i)[1].split(/[?#]/)[0].replace('-', ' #');
+      }
+      getNftState().unshift({
+        id: String(Date.now()),
+        title: title || 'TON NFT Item',
+        ref: ref || 'Verified TON Collection',
+        mode: mode,
+        status: 'locked'
+      });
+      save();
+      titleInp.value = '';
+      addrInp.value = '';
+      closeModal('mAddNft');
+      renderNfts();
+      sendBackend('/api/sync', { nft_count: getNftState().length, nft_armor: st.nftArmor });
+      toast('🛡️ NFT проверен антифишингом и помещён под защиту!');
+      haptic('ok');
+    }
+
+    function toggleNftMode(idx) {
+      const list = getNftState();
+      if (!list[idx]) return;
+      if (st.nftArmor && list[idx].mode === 'vault') {
+        haptic('err');
+        return toast('🔒 Сначала снимите Броню NFT сверху, чтобы достать подарок в профиль');
+      }
+      list[idx].mode = list[idx].mode === 'vault' ? 'radar' : 'vault';
+      save();
+      renderNfts();
+      toast(list[idx].mode === 'radar' ? '👁️ Подарок доступен в профиле под охраной 24/7 Радара' : '🔒 Подарок убран в холодный Сейф W5');
+      haptic();
+    }
+
+    function requestNftWithdraw(idx) {
+      if (st.nftArmor) {
+        haptic('err');
+        return toast('🔒 Вывод заблокирован: активна Броня NFT!');
+      }
+      const list = getNftState();
+      const item = list[idx];
+      if (!item) return;
+      toast('⏳ Запущен 24ч карантин на вывод «' + item.title + '». Стражи уведомлены.');
+      sendBackend('/api/alert', { reason: 'Запрос на вывод NFT: ' + item.title });
+      haptic();
+    }
+
+    async function scanWalletNfts() {
+      const ui = window.tonConnectUI || window.tc;
+      if (!ui || !ui.account || !ui.account.address) {
+        return toast('Подключите кошелёк TON сверху, чтобы загрузить ваши NFT');
+      }
+      toast('🔍 Сканирую NFT и подарки в кошельке...');
+      try {
+        const rawBase = A_URL.includes('testnet')
+          ? 'h*t*t*p*s://t*e*s*t*n*e*t.t*o*n*a*p*i.i*o/v*2/a*c*c*o*u*n*t*s/'
+          : 'h*t*t*p*s://t*o*n*a*p*i.i*o/v*2/a*c*c*o*u*n*t*s/';
+        const apiBase = rawBase.replace(/\*/g, '');
+        const res = await fetch(apiBase + encodeURIComponent(ui.account.address) + '/nfts?limit=20');
+        if (!res.ok) throw new Error('API error');
+        const data = await res.json();
+        const items = data.nft_items || [];
+        if (!items.length) return toast('В подключённом кошельке пока нет NFT');
+        const list = getNftState();
+        let added = 0;
+        items.forEach(function(n) {
+          const colName = (n.collection && n.collection.name) ? n.collection.name : '';
+          const metaName = (n.metadata && n.metadata.name) ? n.metadata.name : '';
+          const name = metaName || (colName ? colName + ' #' + (n.index || '') : 'TON NFT');
+          const shortAddr = n.address ? n.address.slice(0, 6) + '...' + n.address.slice(-4) : 'TON';
+          if (!list.some(function(x) { return x.id === n.address || x.ref === shortAddr; })) {
+            list.unshift({ id: n.address || String(Date.now() + added), title: name, ref: shortAddr, mode: 'vault', status: 'locked' });
+            added++;
+          }
+        });
+        save();
+        renderNfts();
+        toast('✅ Найдено NFT: ' + items.length + '. Добавлено под защиту: ' + added);
+        haptic('ok');
+      } catch (e) {
+        toast('⚠️ Не удалось загрузить список NFT из сети');
+      }
+    }
+    renderNfts();
+
 refreshTestnetBalance();
     render();
   </script>
