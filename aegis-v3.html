@@ -736,6 +736,11 @@ function openBotForCircle() {
     toast('⏳ Сумма выше лимита: перевод отправлен на 24ч карантин');
     sendBackend('/api/alert', { reason: 'Попытка вывода ' + rawAmt + ' ' + (st.cur || 'TON') + ' сверх лимита ' + st.lim });
   } else {
+    const curBal = Number(st.bal) || 0;
+    if (curBal >= a) {
+      st.bal = Math.max(0, curBal - a).toFixed(2);
+      save();
+    }
     toast('✅ Перевод отправлен в контракт W5');
   }
     }
