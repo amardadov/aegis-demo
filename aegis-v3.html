@@ -197,12 +197,22 @@
           </div>
           <span class="badge" style="font-size:10px;">is_signature_allowed = false</span>
           </div>
-                <div id="vBalance" style="font-size:30px;font-weight:800;margin:8px 0 2px;">0.00 GRAM</div>
-        <div id="vUsd" style="font-size:12px;color:var(--muted);margin-bottom:14px;">≈ $0.00 • Прямая подпись сид-фразой бессильна</div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:8px 0 2px;">
+          <div>
+            <div style="font-size:10.5px;color:var(--cyan);font-weight:700;">🛡️ В УМНОМ СЕЙФЕ</div>
+            <div id="vBalance" style="font-size:28px;font-weight:800;">0.00 GRAM</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:10.5px;color:var(--muted);">👛 В кошельке</div>
+            <div id="wBalance" style="font-size:16px;font-weight:700;color:#e2e8f0;">0.00 GRAM</div>
+          </div>
+        </div>
+        <div id="vUsd" style="font-size:12px;color:var(--muted);margin-bottom:14px;">≈ $0.00 • Прямая подпись сид-фразой отключена</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-          <button id="btnDeposit" class="btn" onclick="depositDemo()">+ Пополнить Сейф</button>
+          <button id="btnDeposit" class="btn" onclick="openModal('mDeposit')">+ Пополнить Сейф</button>
           <button class="btn-sec" onclick="openModal('mWithdraw')">↗ Вывести (24ч)</button>
         </div>
+
         <button id="btnHomeScreen" class="btn-sec" style="width:100%;margin-top:8px;padding:8px;font-size:12px;" onclick="addAppToHome()">📲 Добавить ярлык Aegis Security на экран</button>
       </div>
 
@@ -383,6 +393,18 @@
     </div>
   </div>
 
+  <div id="mDeposit" class="modal">
+    <div class="modal-card">
+      <div class="modal-head"><h3>🛡️ Пополнить Умный Сейф</h3><button class="x-btn" onclick="closeModal('mDeposit')">×</button></div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.4;">
+        Средства переводятся с привязанного кошелька на смарт-контракт <strong>Aegis W5</strong> под защиту суточных лимитов:
+      </p>
+      <div class="mono" style="background:rgba(14,165,233,0.1);border:1px dashed var(--cyan);border-radius:10px;padding:8px;margin-bottom:10px;font-size:11px;">0QCCz6tsuVQSrDgtqL3rIztTMOBrGOGaxNC2E2Hl678X5QJ9</div>
+      <input id="depAmt" class="inp" type="number" step="0.01" placeholder="Сумма пополнения в GRAM (например: 0.5)" style="margin-bottom:10px;" />
+      <button id="btnConfirmDeposit" class="btn" style="width:100%;" onclick="doDeposit()">Перевести в Умный Сейф</button>
+    </div>
+  </div>
+
   <div id="mWithdraw" class="modal">
     <div class="modal-card">
       <div class="modal-head"><h3>↗ Перевод из Умного Сейфа</h3><button class="x-btn" onclick="closeModal('mWithdraw')">×</button></div>
@@ -516,11 +538,14 @@
       document.getElementById('limBadge').textContent = st.lim + ' ' + cur;
       document.getElementById('limDesc').textContent = 'Всё, что выше ' + st.lim + ' ' + cur + ', уходит на 24ч карантин';
       
-            const balNum = Number(st.bal) || 0;
+      const vaultNum = Number(st.vaultBal) || 0;
+      const walletNum = Number(st.bal) || 0;
       const tonPrice = LIVE_RATES.GRAM || 0.76;
-      document.getElementById('vBalance').textContent = balNum.toFixed(2) + ' GRAM';
-      const usdVal = (balNum * tonPrice).toFixed(2);
-      document.getElementById('vUsd').textContent = '≈ $' + usdVal + ' ($' + tonPrice.toFixed(2) + '/GRAM) • Прямая подпись сид-фразой отключена';
+      document.getElementById('vBalance').textContent = vaultNum.toFixed(2) + ' GRAM';
+      const wBalEl = document.getElementById('wBalance');
+      if (wBalEl) wBalEl.textContent = walletNum.toFixed(2) + ' GRAM';
+      const usdVal = (vaultNum * tonPrice).toFixed(2);
+      document.getElementById('vUsd').textContent = 'В Сейфе: ≈ $' + usdVal + ' ($' + tonPrice.toFixed(2) + '/GRAM) • Подпись сид-фразой отключена';
 
       document.getElementById('heirNameLbl').textContent = st.heir ? st.heir : 'Не назначен';
       document.getElementById('heirTimerLbl').textContent = "Dead Man's Switch • Таймер " + st.heirDays + " дней";
@@ -726,23 +751,33 @@ function openBotForCircle() {
       toast('⏱ Лимит: ' + v + ' ' + (st.cur || 'USDT') + '/сутки');
       haptic();
     }
-async function depositDemo() {
+async function doDeposit() {
   const ui = window.tonConnectUI || window.tc;
   if (!ui || !ui.connected) return toast('Подключите кошелёк TON Connect для пополнения');
-  const btn = document.getElementById('btnDeposit');
+  const inp = document.getElementById('depAmt');
+  const rawAmt = inp ? inp.value.trim().replace(',', '.') : '';
+  const a = parseFloat(rawAmt);
+  if (isNaN(a) || a <= 0) return toast('Укажите сумму пополнения в GRAM');
+  const walletBal = Number(st.bal) || 0;
+  if (walletBal > 0 && a > walletBal) return toast('⚠️ Недостаточно средств в кошельке');
+  const btn = document.getElementById('btnConfirmDeposit');
   if (btn && btn.disabled) return;
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ Отправка...'; }
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Отправка в Сейф...'; }
   try {
-    const ok = await sendVaultTx(0.1, null, ui.account.address);
+    const ok = await sendVaultTx(a, null, AEGIS_CONTRACT);
     if (ok) {
-      st.bal = (Number(st.bal || 0) + 0.1).toFixed(2);
+      if (inp) inp.value = '';
+      closeModal('mDeposit');
+      st.vaultBal = (Number(st.vaultBal || 0) + a).toFixed(2);
+      st.bal = Math.max(0, walletBal - a).toFixed(2);
       save();
-      toast('✅ Пополнение на 0.1 Testnet GRAM отправлено!');
+      toast('✅ В Сейф переведено ' + a + ' GRAM!');
+      try { haptic('ok'); } catch (e) {}
     }
   } catch (e) {
     toast('⚠️ Транзакция отменена');
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '+ Пополнить Сейф'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Перевести в Умный Сейф'; }
   }
 }
     function isSameTonAddr(friendlyAddr, rawAddr) {
@@ -963,22 +998,13 @@ async function sendVaultTx(tonAmount, payloadBase64, recipientAddr) {
   }
 }
 
-async function refreshTestnetBalance(overrideAddr) {
+async function fetchAddrGram(rawOrFriendly) {
   try {
-    const ui = window.tonConnectUI || window.tc;
-    let raw = '';
-    if (typeof overrideAddr === 'string' && overrideAddr) {
-      raw = overrideAddr;
-    } else if (ui && ui.account && ui.account.address) {
-      raw = ui.account.address;
-    }
-    if (!raw) {
-      if (st.bal !== '0.00') { st.bal = '0.00'; save(); }
-      return;
-    }
-    let addr = raw;
-    if (raw.includes(':')) {
-      const parts = raw.split(':');
+    let addr = rawOrFriendly || '';
+    if (!addr) return null;
+    if (addr.includes(':')) {
+      const parts = addr.split(':');
+      if (parts.length !== 2 || parts[1].length !== 64) return null;
       const body = new Uint8Array(34);
       body[0] = 0x91;
       body[1] = parseInt(parts[0], 10) & 0xff;
@@ -997,9 +1023,31 @@ async function refreshTestnetBalance(overrideAddr) {
     const r = await fetch(A_URL + encodeURIComponent(addr));
     const d = await r.json();
     if (d && d.ok && d.result && d.result.balance !== undefined) {
-      st.bal = (Number(d.result.balance) / 1e9).toFixed(2);
-      save();
+      return (Number(d.result.balance) / 1e9).toFixed(2);
     }
+  } catch (e) {}
+  return null;
+}
+
+async function refreshTestnetBalance(overrideAddr) {
+  try {
+    const ui = window.tonConnectUI || window.tc;
+    let raw = '';
+    if (typeof overrideAddr === 'string' && overrideAddr) {
+      raw = overrideAddr;
+    } else if (ui && ui.account && ui.account.address) {
+      raw = ui.account.address;
+    }
+    if (!raw) {
+      if (st.bal !== '0.00') st.bal = '0.00';
+    } else {
+      const wBal = await fetchAddrGram(raw);
+      if (wBal !== null) st.bal = wBal;
+      await new Promise(function(r) { setTimeout(r, 650); });
+    }
+    const vBal = await fetchAddrGram(AEGIS_CONTRACT);
+    if (vBal !== null) st.vaultBal = vBal;
+    save();
   } catch (e) {}
 }
     async function runScan() {
