@@ -982,7 +982,7 @@ async function sendVaultTx(tonAmount, payloadBase64, recipientAddr) {
     address: targetAddr,
     amount: Math.round(parseFloat(tonAmount) * 1e9).toString()
   };
-    if (payloadBase64) {
+    if (payloadBase64 === BOC_FREEZE || payloadBase64 === BOC_UNFREEZE) {
     msg.payload = payloadBase64;
     }
   
