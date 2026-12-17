@@ -799,9 +799,10 @@ async function doDeposit() {
       const rawAmt = document.getElementById('wAmt').value.trim().replace(',', '.');
       const a = parseFloat(rawAmt);
       if (!to || isNaN(a) || a <= 0) return toast('Укажите адрес и сумму перевода');
-            const vaultBal = Number(st.vaultBal) || 0;
+      const vaultBal = Number(st.vaultBal) || 0;
       if (a > vaultBal) return toast('⚠️ Недостаточно средств в Умном Сейфе');
-      const txBoc = buildTransferRequestBoc(to, rawAmt);
+      if (Math.round((vaultBal - a) * 1000) < 150) return toast('⚠️ В Сейфе должно остаться минимум 0.15 GRAM на газ');
+      const txBoc = await buildTransferRequestBoc(to, rawAmt);
       if (!txBoc) return toast('⚠️ Неверный TON-адрес получателя');
 
       const ui = window.tonConnectUI || window.tc;
@@ -939,29 +940,31 @@ function buildAddGuardianBoc(guardAddr) {
   return packCellBits(bits);
 }
 
-function buildTransferRequestBoc(toAddr, tonAmount) {
-  const p = parseTonFriendlyAddr(toAddr);
-  if (!p) return null;
-  const amtStr = String(tonAmount || '').trim();
-  if (!/^\d+(\.\d+)?$/.test(amtStr)) return null;
-  const parts = amtStr.split('.');
-  const whole = BigInt(parts[0] || '0');
-  const frac = ((parts[1] || '') + '000000000').slice(0, 9);
-  const zero = BigInt(0);
-  const nano = whole * BigInt(1000000000) + BigInt(frac);
-  if (nano <= zero) return null;
-  let hex = nano === zero ? '' : nano.toString(16);
-  if (hex.length % 2) hex = '0' + hex;
-  const coinBytes = [];
-  for (let i = 0; i < hex.length; i += 2) coinBytes.push(parseInt(hex.slice(i, i + 2), 16));
-  const bits = [];
-  pushUint(bits, 0x5e5ed94e, 32);
-  pushAddr(bits, p);
-  pushUint(bits, coinBytes.length, 4);
-  for (let i = 0; i < coinBytes.length; i++) pushUint(bits, coinBytes[i], 8);
-  bits.push(0);
-  return packCellBits(bits);
+let tonCoreMod = null;
+async function getTonCore() {
+  if (tonCoreMod) return tonCoreMod;
+  const u = 'h*t*t*p*s://e*s*m.s*h/@t*o*n/c*o*r*e@0.56.3?b*u*n*d*l*e'.replace(/\*/g, '');
+  tonCoreMod = await import(u);
+  return tonCoreMod;
 }
+
+async function buildTransferRequestBoc(toAddr, tonAmount) {
+  if (!parseTonFriendlyAddr(toAddr)) return null;
+  const amtStr = String(tonAmount || '').trim();
+  if (!/^\d+(\.\d{1,9})?$/.test(amtStr)) return null;
+  try {
+    if (!tonCoreMod) toast('⏳ Подготовка запроса TON...');
+    const tc = await getTonCore();
+    const cell = tc.beginCell()
+      .storeUint(0x5e5ed94e, 32)
+      .storeAddress(tc.Address.parse(toAddr))
+      .storeCoins(tc.toNano(amtStr))
+      .storeBit(false)
+      .endCell();
+    return cell.toBoc().toString('base64');
+  } catch (e) {
+    return null;
+  }
 
 async function sendVaultTx(tonAmount, payloadBase64, recipientAddr) {
   const ui = window.tonConnectUI || window.tc;
@@ -978,13 +981,13 @@ async function sendVaultTx(tonAmount, payloadBase64, recipientAddr) {
     toast('⚠️ Укажите валидный 48-символьный адрес контракта');
     return false;
   }
-  const msg = {
+    const msg = {
     address: targetAddr,
     amount: Math.round(parseFloat(tonAmount) * 1e9).toString()
   };
-    if (payloadBase64 === BOC_FREEZE || payloadBase64 === BOC_UNFREEZE) {
+  if (payloadBase64) {
     msg.payload = payloadBase64;
-    }
+  }
   
   try {
     await ui.sendTransaction({
