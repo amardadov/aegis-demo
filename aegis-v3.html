@@ -447,7 +447,7 @@
     const A_URL = atob('aHR0cHM6Ly90ZXN0bmV0LnRvbmNlbnRlci5jb20vYXBpL3YyL2dldEFkZHJlc3NJbmZvcm1hdGlvbj9hZGRyZXNzPQ==');
     const BACKEND = atob('aHR0cHM6Ly9hZWdpcy1iYWNrZW5kLTV3OXMub25yZW5kZXIuY29t');
     const TME_NFT_PREFIX = atob('dC5tZS9uZnQv');
-        let LIVE_RATES = { GRAM: 0.76, TON: 0.76, USDT: 1.0, BTC: 95000, ETH: 3400, SOL: 190, XRP: 2.3, TRX: 0.25 };
+    let LIVE_RATES = { GRAM: 0.76, TON: 0.76, USDT: 1.0, BTC: 95000, ETH: 3400, SOL: 190, XRP: 2.3, TRX: 0.25 };
     async function fetchLiveRates() {
       try {
         const host = 'h*t*t*p*s://a*p*i.c*o*i*n*g*e*c*k*o.c*o*m/a*p*i/v*3/s*i*m*p*l*e/p*r*i*c*e?ids=gram,the-open-network,tether,bitcoin,ethereum,solana,ripple,tron&vs_currencies=usd'.replace(/\*/g, '');
@@ -493,7 +493,7 @@
       SOL: Array.of(0.1, 0.5, 2, 10),
       XRP: Array.of(10, 50, 250, 1000),
       TRX: Array.of(50, 250, 1000, 5000)
-    };
+    }
 
     let st = JSON.parse(localStorage.getItem('aegis_st_v2') || '{"c":false,"g":false,"p":false,"b":false,"cur":"USDT","lim":50,"bal":0,"seed":"","addr":"","heir":"","heirDays":180}');
     if (!st.cur) { st.cur = 'USDT'; st.lim = 50; }
@@ -526,7 +526,6 @@
           box.appendChild(d);
         });
       }
-    }
 
     function render() {
       let s = 10 + (st.c?20:0) + (st.g?25:0) + (st.p?30:0) + (st.b?15:0);
@@ -606,7 +605,7 @@ function addAppToHome() {
       sendBackend('/api/sync');
       setTimeout(function() { try { navigator.clipboard.writeText(''); } catch(e) {} }, 60000);
     }
-    async function saveGuard() {
+  async function saveGuard() {
   const g = document.getElementById('gInp').value.trim();
   if (!g) return toast('Введите @username или TON-адрес');
   const guardBoc = buildAddGuardianBoc(g);
@@ -624,7 +623,7 @@ function addAppToHome() {
 
     let currentUnfreezeWords = 'Загрузка слов...';
 
-async function openUnfreezeModal() {
+  async function openUnfreezeModal() {
   currentUnfreezeWords = 'Загрузка слов...';
   document.getElementById('unfreezeWords').textContent = '⏳ Получаем слова с сервера...';
   document.getElementById('unfreezeCodeInp').value = '';
@@ -1226,7 +1225,6 @@ async function refreshTestnetBalance(overrideAddr) {
         '</div>';
       }).join('');
     }
-
 
     function toggleNftArmor() {
       if (st.nftArmor) {
