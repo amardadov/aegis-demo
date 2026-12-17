@@ -745,30 +745,55 @@ async function depositDemo() {
     if (btn) { btn.disabled = false; btn.textContent = '+ Пополнить Сейф'; }
   }
 }
+    function isSameTonAddr(friendlyAddr, rawAddr) {
+      if (!friendlyAddr || !rawAddr || !rawAddr.includes(':')) return false;
+      const parsed = parseTonFriendlyAddr(friendlyAddr);
+      if (!parsed) return false;
+      const parts = rawAddr.split(':');
+      if (parts.length !== 2 || parts[1].length !== 64) return false;
+      const rawWc = parseInt(parts[0], 10) & 0xff;
+      if (parsed.wc !== rawWc) return false;
+      const hex = parsed.hash.map(function(b) { return b.toString(16).padStart(2, '0'); }).join('');
+      return hex === parts[1].toLowerCase();
+    }
+
     async function doWithdraw() {
-  const isFrozen = document.getElementById('statusDot')?.classList.contains('frozen');
-  if (isFrozen) return toast('🛑 Сейф ЗАМОРОЖЕН! Вывод заблокирован до разморозки.');
-  const to = document.getElementById('wAddr').value.trim();
-  const rawAmt = document.getElementById('wAmt').value.trim().replace(',', '.');
-  const a = parseFloat(rawAmt);
-  if (!to || isNaN(a) || a <= 0) return toast('Укажите адрес и сумму перевода');
-  const txBoc = buildTransferRequestBoc(to, rawAmt);
-  if (!txBoc) return toast('⚠️ Неверный TON-адрес получателя');
-  closeModal('mWithdraw');
-  const ok = await sendVaultTx(a, txBoc, to);
-  if (!ok) return;
-  if (a > st.lim) {
-    toast('⏳ Сумма выше лимита: перевод отправлен на 24ч карантин');
-    sendBackend('/api/alert', { reason: 'Попытка вывода ' + rawAmt + ' ' + (st.cur || 'TON') + ' сверх лимита ' + st.lim });
-  } else {
-    const curBal = Number(st.bal) || 0;
-    if (curBal >= a) {
-      st.bal = Math.max(0, curBal - a).toFixed(2);
-      save();
+      const isFrozen = document.getElementById('statusDot')?.classList.contains('frozen');
+      if (isFrozen) return toast('🛑 Сейф ЗАМОРОЖЕН! Вывод заблокирован до разморозки.');
+      const to = document.getElementById('wAddr').value.trim();
+      const rawAmt = document.getElementById('wAmt').value.trim().replace(',', '.');
+      const a = parseFloat(rawAmt);
+      if (!to || isNaN(a) || a <= 0) return toast('Укажите адрес и сумму перевода');
+      const txBoc = buildTransferRequestBoc(to, rawAmt);
+      if (!txBoc) return toast('⚠️ Неверный TON-адрес получателя');
+
+      const ui = window.tonConnectUI || window.tc;
+      const myRaw = ui && ui.account && ui.account.address ? ui.account.address : '';
+      const isSelf = isSameTonAddr(to, myRaw);
+      const maxLim = (st.lim !== undefined && st.lim !== null) ? Number(st.lim) : 5;
+
+      if (!isSelf && a > maxLim) {
+        document.getElementById('wAmt').value = '';
+        closeModal('mWithdraw');
+        toast('⏳ Лимит ' + maxLim + ' ' + (st.cur || 'GRAM') + ': перевод ушёл на 24ч карантин');
+        sendBackend('/api/alert', { reason: 'Попытка вывода ' + rawAmt + ' ' + (st.cur || 'GRAM') + ' сверх лимита ' + maxLim });
+        try { haptic('err'); } catch (e) {}
+        return;
+      }
+
+      document.getElementById('wAmt').value = '';
+      closeModal('mWithdraw');
+      const ok = await sendVaultTx(a, txBoc, to);
+      if (!ok) return;
+      const curBal = Number(st.bal) || 0;
+      if (curBal >= a) {
+        st.bal = Math.max(0, curBal - a).toFixed(2);
+        save();
+      }
+      toast('✅ Перевод отправлен в контракт W5');
+      try { haptic('ok'); } catch (e) {}
     }
-    toast('✅ Перевод отправлен в контракт W5');
-  }
-    }
+
 
     function addWl() {
       const n = document.getElementById('wlName').value.trim();
