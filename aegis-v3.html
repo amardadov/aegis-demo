@@ -433,8 +433,7 @@
         const d = await r.json();
         if (d) {
           if (d['the-open-network'] && d['the-open-network'].usd) LIVE_RATES.TON = d['the-open-network'].usd;
-          if (d.gram && d.gram.usd) LIVE_RATES.GRAM = d.gram.usd;
-          else if (LIVE_RATES.TON) LIVE_RATES.GRAM = LIVE_RATES.TON;
+          if (LIVE_RATES.TON) LIVE_RATES.GRAM = LIVE_RATES.TON;
           if (d.tether && d.tether.usd) LIVE_RATES.USDT = d.tether.usd;
           if (d.bitcoin && d.bitcoin.usd) LIVE_RATES.BTC = d.bitcoin.usd;
           if (d.ethereum && d.ethereum.usd) LIVE_RATES.ETH = d.ethereum.usd;
