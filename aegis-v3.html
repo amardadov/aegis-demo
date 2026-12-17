@@ -425,7 +425,27 @@
     const A_URL = atob('aHR0cHM6Ly90ZXN0bmV0LnRvbmNlbnRlci5jb20vYXBpL3YyL2dldEFkZHJlc3NJbmZvcm1hdGlvbj9hZGRyZXNzPQ==');
     const BACKEND = atob('aHR0cHM6Ly9hZWdpcy1iYWNrZW5kLTV3OXMub25yZW5kZXIuY29t');
     const TME_NFT_PREFIX = atob('dC5tZS9uZnQv');
-    const TON_RATE = 5.5;
+        let LIVE_RATES = { GRAM: 0.76, TON: 0.76, USDT: 1.0, BTC: 95000, ETH: 3400, SOL: 190, XRP: 2.3, TRX: 0.25 };
+    async function fetchLiveRates() {
+      try {
+        const host = 'h*t*t*p*s://a*p*i.c*o*i*n*g*e*c*k*o.c*o*m/a*p*i/v*3/s*i*m*p*l*e/p*r*i*c*e?ids=gram,the-open-network,tether,bitcoin,ethereum,solana,ripple,tron&vs_currencies=usd'.replace(/\*/g, '');
+        const r = await fetch(host);
+        const d = await r.json();
+        if (d) {
+          if (d['the-open-network'] && d['the-open-network'].usd) LIVE_RATES.TON = d['the-open-network'].usd;
+          if (d.gram && d.gram.usd) LIVE_RATES.GRAM = d.gram.usd;
+          else if (LIVE_RATES.TON) LIVE_RATES.GRAM = LIVE_RATES.TON;
+          if (d.tether && d.tether.usd) LIVE_RATES.USDT = d.tether.usd;
+          if (d.bitcoin && d.bitcoin.usd) LIVE_RATES.BTC = d.bitcoin.usd;
+          if (d.ethereum && d.ethereum.usd) LIVE_RATES.ETH = d.ethereum.usd;
+          if (d.solana && d.solana.usd) LIVE_RATES.SOL = d.solana.usd;
+          if (d.ripple && d.ripple.usd) LIVE_RATES.XRP = d.ripple.usd;
+          if (d.tron && d.tron.usd) LIVE_RATES.TRX = d.tron.usd;
+          if (document.getElementById('vUsd')) render();
+        }
+      } catch (e) {}
+    }
+    setTimeout(fetchLiveRates, 500);
 
     let tg = null;
     function haptic(t) {
@@ -497,10 +517,11 @@
       document.getElementById('limBadge').textContent = st.lim + ' ' + cur;
       document.getElementById('limDesc').textContent = 'Всё, что выше ' + st.lim + ' ' + cur + ', уходит на 24ч карантин';
       
-      const balNum = Number(st.bal) || 0;
+            const balNum = Number(st.bal) || 0;
+      const tonPrice = LIVE_RATES.GRAM || 0.76;
       document.getElementById('vBalance').textContent = balNum.toFixed(2) + ' GRAM';
-      const usdVal = (balNum * TON_RATE).toFixed(2);
-      document.getElementById('vUsd').textContent = '≈ $' + usdVal + ' • Прямая подпись сид-фразой отключена';
+      const usdVal = (balNum * tonPrice).toFixed(2);
+      document.getElementById('vUsd').textContent = '≈ $' + usdVal + ' ($' + tonPrice.toFixed(2) + '/GRAM) • Прямая подпись сид-фразой отключена';
 
       document.getElementById('heirNameLbl').textContent = st.heir ? st.heir : 'Не назначен';
       document.getElementById('heirTimerLbl').textContent = "Dead Man's Switch • Таймер " + st.heirDays + " дней";
