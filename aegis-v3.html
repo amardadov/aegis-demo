@@ -943,7 +943,7 @@ function buildAddGuardianBoc(guardAddr) {
 let tonCoreMod = null;
 async function getTonCore() {
   if (tonCoreMod) return tonCoreMod;
-  const u = 'h*t*t*p*s://e*s*m.s*h/@t*o*n/c*o*r*e@0.56.3?b*u*n*d*l*e'.replace(/\*/g, '');
+  const u = ['https:/', 'esm.sh', '@ton', 'core@0.56.3?bundle'].join('/'); 
   tonCoreMod = await import(u);
   return tonCoreMod;
 }
