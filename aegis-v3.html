@@ -919,10 +919,11 @@ async function sendVaultTx(tonAmount, payloadBase64, recipientAddr) {
   }
 }
 
-async function refreshTestnetBalance() {
+async function refreshTestnetBalance(overrideAddr) {
   try {
     const ui = window.tonConnectUI || window.tc;
-    if (!ui || !ui.connected || !ui.account || !ui.account.address) {
+    const raw = (typeof overrideAddr === 'string' && overrideAddr) ? overrideAddr : (ui && ui.account && ui.account.address ? ui.account.address : '');
+    if (!raw) {
       if (st.bal !== '0.00') {
         st.bal = '0.00';
         save();
@@ -930,7 +931,6 @@ async function refreshTestnetBalance() {
       return;
     }
     let addr = '';
-    const raw = ui.account.address;
     if (raw.includes(':')) {
       const parts = raw.split(':');
       const wc = parseInt(parts[0], 10) & 0xff;
@@ -1038,20 +1038,22 @@ setInterval(refreshTestnetBalance, 5000);
     loadScript(TON_SDK_URL, function() {
       try {
         window.tc = new TON_CONNECT_UI.TonConnectUI({ manifestUrl: M_URL, buttonRootId: 'ton-connect' });
-        window.tc.onStatusChange(async function(w) {
-          if (w && w.account) {
-            const a = w.account.address;
-            const shortA = a.slice(0, 6) + '...' + a.slice(-4);
-            document.getElementById('statusText').textContent = 'Подключен: ' + shortA;
-            document.getElementById('wlMainAddr').textContent = shortA;
-            toast('💎 Кошелек TON подключен!');
-            await refreshTestnetBalance(a);
-          } else {
-            document.getElementById('statusText').textContent = 'Сейф активен • TON W5';
-            document.getElementById('wlMainAddr').textContent = 'Не подключен';
-            save();
-          }
-        });
+    window.tc.onStatusChange(async function(w) {
+      if (w && w.account && w.account.address) {
+        const a = w.account.address;
+        const shortA = a.slice(0, 6) + '...' + a.slice(-4);
+        document.getElementById('statusText').textContent = 'Подключен: ' + shortA;
+        document.getElementById('wlMainAddr').textContent = shortA;
+        toast('💎 Кошелек TON подключен!');
+        await refreshTestnetBalance(a);
+      } else {
+        document.getElementById('statusText').textContent = 'Сейф активен • TON W5';
+        document.getElementById('wlMainAddr').textContent = 'Не подключен';
+        st.bal = '0.00';
+        save();
+      }
+    });
+
       } catch (e) {}
     });
         function escHtml(s) {
