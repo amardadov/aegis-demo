@@ -922,23 +922,25 @@ async function sendVaultTx(tonAmount, payloadBase64, recipientAddr) {
 async function refreshTestnetBalance(overrideAddr) {
   try {
     const ui = window.tonConnectUI || window.tc;
-    const raw = (typeof overrideAddr === 'string' && overrideAddr) ? overrideAddr : (ui && ui.account && ui.account.address ? ui.account.address : '');
+    let raw = '';
+    if (typeof overrideAddr === 'string' && overrideAddr) {
+      raw = overrideAddr;
+    } else if (ui && ui.account && ui.account.address) {
+      raw = ui.account.address;
+    }
     if (!raw) {
-      if (st.bal !== '0.00') {
-        st.bal = '0.00';
-        save();
-      }
+      if (st.bal !== '0.00') { st.bal = '0.00'; save(); }
       return;
     }
-    let addr = '';
+    let addr = raw;
     if (raw.includes(':')) {
       const parts = raw.split(':');
-      const wc = parseInt(parts[0], 10) & 0xff;
-      const hex = parts[1];
       const body = new Uint8Array(34);
       body[0] = 0x91;
-      body[1] = wc;
-      for (let i = 0; i < 32; i++) body[i + 2] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+      body[1] = parseInt(parts[0], 10) & 0xff;
+      for (let i = 0; i < 32; i++) {
+        body[i + 2] = parseInt(parts[1].slice(i * 2, i * 2 + 2), 16);
+      }
       const crc = tonCrc16(body);
       const full = new Uint8Array(36);
       full.set(body);
@@ -947,8 +949,6 @@ async function refreshTestnetBalance(overrideAddr) {
       let bin = '';
       for (let i = 0; i < 36; i++) bin += String.fromCharCode(full[i]);
       addr = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_');
-    } else {
-      addr = raw;
     }
     const r = await fetch(A_URL + encodeURIComponent(addr));
     const d = await r.json();
@@ -958,8 +958,6 @@ async function refreshTestnetBalance(overrideAddr) {
     }
   } catch (e) {}
 }
-setInterval(refreshTestnetBalance, 5000);
-
     async function runScan() {
       const v = document.getElementById('scanInp').value.trim();
       const r = document.getElementById('scanRes');
