@@ -706,19 +706,25 @@ function openBotForCircle() {
       toast('⏱ Лимит: ' + v + ' ' + (st.cur || 'USDT') + '/сутки');
       haptic();
     }
-    async function depositDemo() {
+async function depositDemo() {
+  const ui = window.tonConnectUI || window.tc;
+  if (!ui || !ui.connected) return toast('Подключите кошелёк TON Connect для пополнения');
   const btn = document.getElementById('btnDeposit');
   if (btn && btn.disabled) return;
   if (btn) { btn.disabled = true; btn.textContent = '⏳ Отправка...'; }
   try {
-    const ok = await sendVaultTx(0.1);
-    if (ok) toast('➕ Транзакция пополнения (0.1 Testnet GRAM) отправлена!');
-    else toast('Подключите кошелек TON Connect для пополнения');
+    const ok = await sendVaultTx(0.1, null, ui.account.address);
+    if (ok) {
+      st.bal = (Number(st.bal || 0) + 0.1).toFixed(2);
+      save();
+      toast('✅ Пополнение на 0.1 Testnet GRAM отправлено!');
+    }
   } catch (e) {
     toast('⚠️ Транзакция отменена');
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = '+ Пополнить Сейф'; }
   }
+}
 }
     async function doWithdraw() {
   const isFrozen = document.getElementById('statusDot')?.classList.contains('frozen');
@@ -916,28 +922,33 @@ async function sendVaultTx(tonAmount, payloadBase64, recipientAddr) {
 async function refreshTestnetBalance() {
   try {
     const ui = window.tonConnectUI || window.tc;
-    let addr = AEGIS_CONTRACT;
-    if (ui && ui.account && ui.account.address) {
-      const raw = ui.account.address;
-      if (raw.includes(':')) {
-        const parts = raw.split(':');
-        const wc = parseInt(parts[0], 10) & 0xff;
-        const hex = parts[1];
-        const body = new Uint8Array(34);
-        body[0] = 0x91;
-        body[1] = wc;
-        for (let i = 0; i < 32; i++) body[i + 2] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-        const crc = tonCrc16(body);
-        const full = new Uint8Array(36);
-        full.set(body);
-        full[34] = (crc >> 8) & 0xff;
-        full[35] = crc & 0xff;
-        let bin = '';
-        for (let i = 0; i < 36; i++) bin += String.fromCharCode(full[i]);
-        addr = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_');
-      } else {
-        addr = raw;
+    if (!ui || !ui.connected || !ui.account || !ui.account.address) {
+      if (st.bal !== '0.00') {
+        st.bal = '0.00';
+        save();
       }
+      return;
+    }
+    let addr = '';
+    const raw = ui.account.address;
+    if (raw.includes(':')) {
+      const parts = raw.split(':');
+      const wc = parseInt(parts[0], 10) & 0xff;
+      const hex = parts[1];
+      const body = new Uint8Array(34);
+      body[0] = 0x91;
+      body[1] = wc;
+      for (let i = 0; i < 32; i++) body[i + 2] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+      const crc = tonCrc16(body);
+      const full = new Uint8Array(36);
+      full.set(body);
+      full[34] = (crc >> 8) & 0xff;
+      full[35] = crc & 0xff;
+      let bin = '';
+      for (let i = 0; i < 36; i++) bin += String.fromCharCode(full[i]);
+      addr = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_');
+    } else {
+      addr = raw;
     }
     const r = await fetch(A_URL + encodeURIComponent(addr));
     const d = await r.json();
@@ -947,7 +958,7 @@ async function refreshTestnetBalance() {
     }
   } catch (e) {}
 }
-setInterval(refreshTestnetBalance, 10000);
+setInterval(refreshTestnetBalance, 5000);
 
     async function runScan() {
       const v = document.getElementById('scanInp').value.trim();
