@@ -730,8 +730,8 @@ function openBotForCircle() {
   const txBoc = buildTransferRequestBoc(to, rawAmt);
   if (!txBoc) return toast('⚠️ Неверный TON-адрес получателя');
   closeModal('mWithdraw');
-  const ok = await sendVaultTx(0.05, txBoc);
-  if (!ok) return toast('⚠️ Подключите кошелёк TON Connect для подписи');
+  const ok = await sendVaultTx(a, txBoc, to);
+  if (!ok) return;
   if (a > st.lim) {
     toast('⏳ Сумма выше лимита: перевод отправлен на 24ч карантин');
     sendBackend('/api/alert', { reason: 'Попытка вывода ' + rawAmt + ' ' + (st.cur || 'TON') + ' сверх лимита ' + st.lim });
@@ -872,22 +872,40 @@ function buildTransferRequestBoc(toAddr, tonAmount) {
   return packCellBits(bits);
 }
 
-    async function sendVaultTx(tonAmount, payloadBase64) {
+async function sendVaultTx(tonAmount, payloadBase64, recipientAddr) {
   const ui = window.tonConnectUI || window.tc;
   if (!ui || !ui.connected) return false;
+  let targetAddr = '';
+  if (recipientAddr && parseTonFriendlyAddr(recipientAddr)) {
+    targetAddr = recipientAddr;
+  } else if (parseTonFriendlyAddr(AEGIS_CONTRACT)) {
+    targetAddr = AEGIS_CONTRACT;
+  } else if (ui.account && ui.account.address) {
+    targetAddr = ui.account.address;
+  }
+  if (!targetAddr) {
+    toast('⚠️ Укажите валидный 48-символьный адрес контракта');
+    return false;
+  }
   const msg = {
-    address: AEGIS_CONTRACT,
+    address: targetAddr,
     amount: Math.round(parseFloat(tonAmount) * 1e9).toString()
   };
-  if (payloadBase64) {
+  if (payloadBase64 === BOC_FREEZE || payloadBase64 === BOC_UNFREEZE) {
     msg.payload = payloadBase64;
   }
-  await ui.sendTransaction({
-    validUntil: Math.floor(Date.now() / 1000) + 300,
-    messages: Array.of(msg)
-  });
-  setTimeout(function() { refreshTestnetBalance(); }, 4500);
-  return true;
+  try {
+    await ui.sendTransaction({
+      validUntil: Math.floor(Date.now() / 1000) + 300,
+      network: (ui.account && ui.account.chain) ? ui.account.chain : '-3',
+      messages: [msg]
+    });
+    setTimeout(function() { refreshTestnetBalance(); }, 4500);
+    return true;
+  } catch (e) {
+    toast('⚠️ Кошелёк отклонил запрос: ' + (e && e.message ? e.message : 'отмена'));
+    return false;
+  }
 }
 
 async function refreshTestnetBalance() {
