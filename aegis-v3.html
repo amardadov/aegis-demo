@@ -915,7 +915,31 @@ async function sendVaultTx(tonAmount, payloadBase64, recipientAddr) {
 
 async function refreshTestnetBalance() {
   try {
-    const r = await fetch(A_URL + encodeURIComponent(AEGIS_CONTRACT));
+    const ui = window.tonConnectUI || window.tc;
+    let addr = AEGIS_CONTRACT;
+    if (ui && ui.account && ui.account.address) {
+      const raw = ui.account.address;
+      if (raw.includes(':')) {
+        const parts = raw.split(':');
+        const wc = parseInt(parts[0], 10) & 0xff;
+        const hex = parts[1];
+        const body = new Uint8Array(34);
+        body[0] = 0x91;
+        body[1] = wc;
+        for (let i = 0; i < 32; i++) body[i + 2] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+        const crc = tonCrc16(body);
+        const full = new Uint8Array(36);
+        full.set(body);
+        full[34] = (crc >> 8) & 0xff;
+        full[35] = crc & 0xff;
+        let bin = '';
+        for (let i = 0; i < 36; i++) bin += String.fromCharCode(full[i]);
+        addr = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_');
+      } else {
+        addr = raw;
+      }
+    }
+    const r = await fetch(A_URL + encodeURIComponent(addr));
     const d = await r.json();
     if (d && d.ok && d.result && d.result.balance !== undefined) {
       st.bal = (Number(d.result.balance) / 1e9).toFixed(2);
