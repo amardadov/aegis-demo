@@ -799,6 +799,8 @@ async function doDeposit() {
       const rawAmt = document.getElementById('wAmt').value.trim().replace(',', '.');
       const a = parseFloat(rawAmt);
       if (!to || isNaN(a) || a <= 0) return toast('Укажите адрес и сумму перевода');
+            const vaultBal = Number(st.vaultBal) || 0;
+      if (a > vaultBal) return toast('⚠️ Недостаточно средств в Умном Сейфе');
       const txBoc = buildTransferRequestBoc(to, rawAmt);
       if (!txBoc) return toast('⚠️ Неверный TON-адрес получателя');
 
@@ -818,17 +820,16 @@ async function doDeposit() {
 
       document.getElementById('wAmt').value = '';
       closeModal('mWithdraw');
-      const ok = await sendVaultTx(a, txBoc, to);
+      const ok = await sendVaultTx(0.05, txBoc, AEGIS_CONTRACT);
       if (!ok) return;
-      const curBal = Number(st.bal) || 0;
-      if (curBal >= a) {
-        st.bal = Math.max(0, curBal - a).toFixed(2);
-        save();
+      st.vaultBal = Math.max(0, vaultBal - a).toFixed(2);
+      if (isSelf) {
+        st.bal = Math.max(0, Number(st.bal || 0) + a - 0.05).toFixed(2);
       }
-      toast('✅ Перевод отправлен в контракт W5');
+      save();
+      toast('✅ Запрос на вывод ' + a + ' GRAM отправлен в Сейф W5');
       try { haptic('ok'); } catch (e) {}
     }
-
 
     function addWl() {
       const n = document.getElementById('wlName').value.trim();
@@ -981,9 +982,10 @@ async function sendVaultTx(tonAmount, payloadBase64, recipientAddr) {
     address: targetAddr,
     amount: Math.round(parseFloat(tonAmount) * 1e9).toString()
   };
-  if (payloadBase64 === BOC_FREEZE || payloadBase64 === BOC_UNFREEZE) {
+    if (payloadBase64) {
     msg.payload = payloadBase64;
-  }
+    }
+  
   try {
     await ui.sendTransaction({
       validUntil: Math.floor(Date.now() / 1000) + 300,
