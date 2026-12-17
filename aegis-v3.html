@@ -725,7 +725,6 @@ async function depositDemo() {
     if (btn) { btn.disabled = false; btn.textContent = '+ Пополнить Сейф'; }
   }
 }
-}
     async function doWithdraw() {
   const isFrozen = document.getElementById('statusDot')?.classList.contains('frozen');
   if (isFrozen) return toast('🛑 Сейф ЗАМОРОЖЕН! Вывод заблокирован до разморозки.');
