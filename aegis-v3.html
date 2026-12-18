@@ -1150,7 +1150,7 @@ async function refreshTestnetBalance(overrideAddr) {
           if (!acc.ok) throw new Error();
           const bal = (Number(acc.result.balance) / 1e9).toFixed(2);
           r.className = 'res ok';
-          r.textContent = '✅ Кошелек проверен в TON Testnet • Баланс: ' + bal + ' TON • Статус: ' + acc.result.state;
+          r.textContent = '✅ Кошелек проверен в TON Testnet • Баланс: ' + bal + ' GRAM • Статус: ' + acc.result.state;
           haptic('ok');
         } catch (err) {
           r.className = 'res bad';
