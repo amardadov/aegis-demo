@@ -440,7 +440,11 @@
   </div>
 
   <script>
-    const AEGIS_CONTRACT = "kQBmrCFCb8uHHQXBfjyAKOOMg07kZFUO_wZAqTkbeV-jqHcM";
+    const AEGIS_CONTRACT = "0:66ac21426fcb871d05c17e3c8090e38c834ee465f50eff0d80a9391b795fa3a8";
+    try {
+      if (localStorage.getItem('aegis_v4_reset') !== '1') { localStorage.clear(); localStorage.setItem('aegis_v4_reset', '1'); }
+    } catch (e) {}
+    
     const TG_SDK_URL = atob('aHR0cHM6Ly90ZWxlZ3JhbS5vcmcvanMvdGVsZWdyYW0td2ViLWFwcC5qcw==');
     const TON_SDK_URL = atob('aHR0cHM6Ly91bnBrZy5jb20vQHRvbmNvbm5lY3QvdWlAMi4wLjkvZGlzdC90b25jb25uZWN0LXVpLm1pbi5qcw==');
     const M_URL = atob('aHR0cHM6Ly9hbWFyZGFkb3YuZ2l0aHViLmlvL2FlZ2lzLWRlbW8vdG9uY29ubmVjdC1tYW5pZmVzdC5qc29u');
@@ -1040,9 +1044,9 @@ async function sendVaultTx(tonAmount, payloadBase64, recipientAddr) {
   const ui = window.tonConnectUI || window.tc;
   if (!ui || !ui.connected) return false;
   let targetAddr = '';
-        if (recipientAddr && recipientAddr.trim().length === 48) {
+        if (recipientAddr && recipientAddr.trim().length > 20) {
         targetAddr = recipientAddr.trim();
-      } else if (AEGIS_CONTRACT && AEGIS_CONTRACT.trim().length === 48) {
+      } else if (AEGIS_CONTRACT && AEGIS_CONTRACT.trim().length > 20) {
         targetAddr = AEGIS_CONTRACT.trim();
       } else if (ui.account && ui.account.address) {
         targetAddr = ui.account.address;
