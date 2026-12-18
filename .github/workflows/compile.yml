@@ -56,7 +56,7 @@ jobs:
               walletId: { networkGlobalId: -3 }
             });
             const walletContract = client.open(wallet);
-            const owner = wallet.address;
+            const owner = Address.parse('0QBtkjKq_FXNGkC7ylhvr8gTje_BwqTS9JGvY4uS7REmALNT');
             const heir = new Address(0, Buffer.alloc(32, 1));
             const guardian = new Address(0, Buffer.alloc(32, 2));
 
