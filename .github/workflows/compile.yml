@@ -29,8 +29,10 @@ jobs:
             ]
           }
           EOF
-      - name: Compile Contract
-        run: npx tact --config tact.config.json
+          - name: Compile Contract
+      run: |
+        npx tact --config tact.config.json
+        grep -A 6 "storeTransferRequest" build/*_AegisPolicyExtension.ts
       - name: Create Deploy Script
         run: |
           cat << 'EOF' > deploy.ts
