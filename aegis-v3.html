@@ -998,7 +998,7 @@ async function buildTransferRequestBoc(toAddr, tonAmount) {
     if (!tonCoreMod) toast('⏳ Подготовка запроса TON...');
     const tc = await getTonCore();
     const cell = tc.beginCell()
-      .storeUint(0x9a88bc5d, 32)
+      .storeUint(228069995, 32)
       .storeAddress(tc.Address.parse(toAddr))
       .storeCoins(tc.toNano(amtStr))
       .storeBit(false)
