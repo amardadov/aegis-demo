@@ -1040,13 +1040,14 @@ async function sendVaultTx(tonAmount, payloadBase64, recipientAddr) {
   const ui = window.tonConnectUI || window.tc;
   if (!ui || !ui.connected) return false;
   let targetAddr = '';
-  if (recipientAddr && parseTonFriendlyAddr(recipientAddr)) {
-    targetAddr = recipientAddr;
-  } else if (parseTonFriendlyAddr(AEGIS_CONTRACT)) {
-    targetAddr = AEGIS_CONTRACT;
-  } else if (ui.account && ui.account.address) {
-    targetAddr = ui.account.address;
-  }
+        if (recipientAddr && recipientAddr.trim().length === 48) {
+        targetAddr = recipientAddr.trim();
+      } else if (AEGIS_CONTRACT && AEGIS_CONTRACT.trim().length === 48) {
+        targetAddr = AEGIS_CONTRACT.trim();
+      } else if (ui.account && ui.account.address) {
+        targetAddr = ui.account.address;
+        }
+  
   if (!targetAddr) {
     toast('⚠️ Укажите валидный 48-символьный адрес контракта');
     return false;
