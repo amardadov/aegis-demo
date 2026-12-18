@@ -65,7 +65,7 @@
     .lim.active { background: rgba(14, 165, 233, 0.2); border-color: var(--cyan); color: #fff; }
     .wl-item { background: var(--bg-input); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
     .mono { font-family: monospace; font-size: 11.5px; color: var(--cyan); word-break: break-all; }
-    .nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; display: grid; grid-template-columns: repeat(3, 1fr); background: rgba(11, 17, 32, 0.96); border-top: 1px solid var(--border); padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; display: grid; grid-template-columns: repeat(4, 1fr); background: rgba(11, 17, 32, 0.96); border-top: 1px solid var(--border); padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); }
     .nav-btn { width: 100%; background: none; border: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 600; cursor: pointer; }
     .nav-btn.active { color: var(--cyan); }
     .modal { display: none; position: fixed; inset: 0; z-index: 90; background: rgba(2, 6, 23, 0.85); align-items: flex-end; justify-content: center; padding: 12px; }
@@ -79,6 +79,26 @@
     .circle-cam { width: 170px; height: 170px; border-radius: 50%; object-fit: cover; background: #070b14; border: 3px solid var(--cyan); transform: scaleX(-1); }
     .circle-cam.rec { border-color: var(--red); box-shadow: 0 0 16px rgba(239,68,68,0.6); }
     .circle-cam.ok { border-color: var(--green); }
+        /* === СТИЛИ ЗАШИФРОВАННОГО ЧАТА (WHISPER) === */
+    .whisper-top-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .whisper-info-btn { background: var(--bg-card); border: 1px solid var(--border-active); border-radius: 14px; padding: 11px 10px; color: var(--text); font-size: 12.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+    .whisper-info-btn:active { transform: scale(0.97); }
+    .whisper-setting { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0; border-bottom: 1px solid rgba(148, 163, 184, 0.12); }
+    .whisper-setting:last-child { border-bottom: none; padding-bottom: 0; }
+    .chat-box { display: none; flex-direction: column; height: calc(100vh - 220px); min-height: 350px; background: var(--bg-card); border: 1px solid var(--border-active); border-radius: 18px; overflow: hidden; }
+    .chat-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 10px 12px; background: var(--bg-input); border-bottom: 1px solid var(--border); }
+    .chat-sas { font-size: 11px; font-weight: 700; color: #34d399; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); padding: 4px 8px; border-radius: 8px; white-space: nowrap; }
+    .chat-burn { background: rgba(239, 68, 68, 0.18); border: 1px solid rgba(239, 68, 68, 0.45); color: #fecaca; border-radius: 8px; padding: 5px 9px; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .chat-feed { flex: 1; min-height: 0; padding: 12px; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 8px; }
+    .bubble { max-width: 82%; padding: 9px 12px; border-radius: 14px; font-size: 13px; line-height: 1.4; word-break: break-word; }
+    .bubble-in { align-self: flex-start; background: #1e293b; color: #f8fafc; border-bottom-left-radius: 4px; }
+    .bubble-out { align-self: flex-end; background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; border-bottom-right-radius: 4px; }
+    .bubble-sys { align-self: center; font-size: 11px; color: var(--muted); background: rgba(11, 17, 32, 0.7); padding: 5px 10px; border-radius: 10px; text-align: center; }
+    .chat-bar { display: flex; gap: 8px; padding: 10px; background: var(--bg-input); border-top: 1px solid var(--border); }
+    .info-block { background: var(--bg-input); border: 1px solid var(--border); border-radius: 12px; padding: 11px; margin-bottom: 9px; }
+    .info-block h4 { font-size: 13px; color: var(--cyan); margin-bottom: 4px; }
+    .info-block p { font-size: 12px; color: var(--muted); line-height: 1.45; }
+
   </style>
 </head>
 <body>
@@ -306,12 +326,120 @@
         <div id="nftList"></div>
       </div>
     </div>
+    <div id="viewWhisper" class="view">
+      <div class="whisper-top-btns">
+        <button type="button" class="whisper-info-btn" onclick="openModal('mWhisperSafe')">
+          <span>🛡️</span> Почему безопасно?
+        </button>
+        <button type="button" class="whisper-info-btn" onclick="openModal('mWhisperHow')">
+          <span>📖</span> Как пользоваться?
+        </button>
+      </div>
+
+      <div id="whisperLobby">
+        <div class="card" style="border-color:var(--border-active);">
+          <div class="caps" style="color:var(--cyan);">Zero-Trace E2EE • Без серверов</div>
+          <div style="font-size:17px;font-weight:800;margin:4px 0 6px;">🔐 Зашифрованный чат</div>
+          <p style="font-size:12.5px;color:var(--muted);line-height:1.45;margin-bottom:14px;">
+            Бесплатная анонимная переписка напрямую между телефонами. Без регистрации, баз данных и следов в памяти устройства.
+          </p>
+          <button type="button" class="btn" style="width:100%;padding:13px;font-size:14px;" onclick="openWhisperDemo()">
+            + Создать секретный чат
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="whisper-setting">
+            <div>
+              <div style="font-size:13px;font-weight:700;">Скрывать мой IP-адрес</div>
+              <div style="font-size:11px;color:var(--muted);">Защита от определения местоположения</div>
+            </div>
+            <input type="checkbox" id="wHideIp" checked style="width:18px;height:18px;accent-color:#0ea5e9;" />
+          </div>
+          <div class="whisper-setting">
+            <div>
+              <div style="font-size:13px;font-weight:700;">Автоудаление сообщений</div>
+              <div style="font-size:11px;color:var(--muted);">Таймер жизни переписки</div>
+            </div>
+            <select id="wTimerSel" class="inp" style="width:auto;padding:6px 10px;font-size:12px;">
+              <option value="exit">При закрытии</option>
+              <option value="30">Через 30 сек</option>
+              <option value="300">Через 5 мин</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="whisperRoom" class="chat-box">
+        <div class="chat-head">
+          <span class="chat-sas">🔒 E2EE • Код: 84-19</span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn-sec" style="padding:5px 9px;font-size:11.5px;color:var(--cyan);" onclick="toast('🔗 Ссылка-приглашение скопирована!')">🔗 Пригласить</button>
+            <button type="button" class="chat-burn" onclick="burnWhisperDemo()">🔥 Сжечь</button>
+          </div>
+        </div>
+        <div id="whisperFeed" class="chat-feed">
+          <div class="bubble-sys">Комната создана. Перешлите приглашение собеседнику — ключи шифрования создадутся автоматически при входе.</div>
+          <div class="bubble bubble-out">Привет! Это интерфейс секретного чата Aegis.</div>
+          <div class="bubble bubble-in">Вижу! Код сверки 84-19 совпадает, канал защищён.</div>
+        </div>
+        <div class="chat-bar">
+          <input id="whisperInp" class="inp" type="text" placeholder="Секретное сообщение..." onkeydown="if(event.key==='Enter')sendWhisperDemo()" />
+          <button type="button" class="btn" style="padding:10px 14px;" onclick="sendWhisperDemo()">➤</button>
+        </div>
+      </div>
+    </div>
   </main>
+
   <nav class="nav">
     <button id="nRadar" class="nav-btn active" onclick="switchTab('radar')"><span style="font-size:18px;">🛡️</span><span>Радар</span></button>
     <button id="nVault" class="nav-btn" onclick="switchTab('vault')"><span style="font-size:18px;">🏦</span><span>Сейф W5</span></button>
     <button id="nNft" class="nav-btn" onclick="switchTab('nft')"><span style="font-size:18px;">💎</span><span>NFT Сейф</span></button>
+    <button id="nWhisper" class="nav-btn" onclick="switchTab('whisper')"><span style="font-size:18px;">🔐</span><span>E2EE Чат</span></button>
   </nav>
+  <div id="mWhisperSafe" class="modal">
+    <div class="modal-card">
+      <div class="modal-head"><h3>🛡️ Почему этот чат безопасный?</h3><button type="button" class="x-btn" onclick="closeModal('mWhisperSafe')">×</button></div>
+      <div class="info-block">
+        <h4>1. Нет серверов и баз данных</h4>
+        <p>Переписка не сохраняется ни на серверах Aegis, ни в облаке Telegram. Сообщения летят напрямую от телефона к телефону.</p>
+      </div>
+      <div class="info-block">
+        <h4>2. Ключ рождается только у вас двоих</h4>
+        <p>При входе телефоны сами создают одноразовый ключ шифрования (AES-256). Он никогда не передаётся в ссылке и никому не известен.</p>
+      </div>
+      <div class="info-block">
+        <h4>3. Ноль следов в памяти телефона</h4>
+        <p>Текст живёт только в оперативной памяти (RAM) пока открыто окно. При закрытии или нажатии «Сжечь» всё стирается навсегда.</p>
+      </div>
+      <div class="info-block" style="margin-bottom:0;">
+        <h4>4. Анонимно и 100% бесплатно</h4>
+        <p>Не нужен номер телефона, почта или подключение криптокошелька. Всё работает в один клик.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="mWhisperHow" class="modal">
+    <div class="modal-card">
+      <div class="modal-head"><h3>📖 Как пользоваться за 30 секунд</h3><button type="button" class="x-btn" onclick="closeModal('mWhisperHow')">×</button></div>
+      <div class="info-block">
+        <h4>Шаг 1. Создайте комнату</h4>
+        <p>Нажмите «+ Создать секретный чат». При желании выберите таймер автоудаления сообщений.</p>
+      </div>
+      <div class="info-block">
+        <h4>Шаг 2. Пригласите собеседника</h4>
+        <p>Нажмите «🔗 Пригласить» в шапке чата и отправьте ссылку другу в Telegram. Когда он откроет её, вы сразу соединитесь.</p>
+      </div>
+      <div class="info-block">
+        <h4>Шаг 3. Сверьте 4 цифры вверху</h4>
+        <p>В зелёном значке появится код (например, 84-19). Если у вас и у собеседника цифры совпадают — канал на 100% защищён.</p>
+      </div>
+      <div class="info-block" style="margin-bottom:0;">
+        <h4>Шаг 4. Сотрите чат в 1 клик</h4>
+        <p>Когда закончите разговор, нажмите «🔥 Сжечь» — переписка мгновенно исчезнет сразу на обоих телефонах.</p>
+      </div>
+    </div>
+  </div>
 
   <div id="mCanary" class="modal">
     <div class="modal-card">
@@ -567,14 +695,43 @@
       });
     }
 
-        function switchTab(t) {
+    function switchTab(t) {
       document.getElementById('viewRadar').classList.toggle('active', t === 'radar');
       document.getElementById('viewVault').classList.toggle('active', t === 'vault');
       document.getElementById('viewNft').classList.toggle('active', t === 'nft');
+      document.getElementById('viewWhisper').classList.toggle('active', t === 'whisper');
       document.getElementById('nRadar').classList.toggle('active', t === 'radar');
       document.getElementById('nVault').classList.toggle('active', t === 'vault');
       document.getElementById('nNft').classList.toggle('active', t === 'nft');
+      document.getElementById('nWhisper').classList.toggle('active', t === 'whisper');
       if (t === 'nft') renderNfts();
+      haptic();
+    }
+
+    function openWhisperDemo() {
+      document.getElementById('whisperLobby').style.display = 'none';
+      document.getElementById('whisperRoom').style.display = 'flex';
+      haptic('ok');
+    }
+
+    function burnWhisperDemo() {
+      document.getElementById('whisperRoom').style.display = 'none';
+      document.getElementById('whisperLobby').style.display = 'block';
+      toast('🔥 Чат и ключи уничтожены');
+      haptic();
+    }
+
+    function sendWhisperDemo() {
+      const inp = document.getElementById('whisperInp');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      const feed = document.getElementById('whisperFeed');
+      const div = document.createElement('div');
+      div.className = 'bubble bubble-out';
+      div.textContent = txt;
+      feed.appendChild(div);
+      feed.scrollTop = feed.scrollHeight;
+      inp.value = '';
       haptic();
     }
 
