@@ -526,6 +526,7 @@
           box.appendChild(d);
         });
       }
+    } 
 
     function render() {
       let s = 10 + (st.c?20:0) + (st.g?25:0) + (st.p?30:0) + (st.b?15:0);
@@ -964,6 +965,7 @@ async function buildTransferRequestBoc(toAddr, tonAmount) {
   } catch (e) {
     return null;
   }
+} 
 
 async function sendVaultTx(tonAmount, payloadBase64, recipientAddr) {
   const ui = window.tonConnectUI || window.tc;
