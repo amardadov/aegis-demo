@@ -716,24 +716,38 @@ function openBotForCircle() {
       openModal('mHeir');
     }
 
-    async function saveHeir() {
+        async function saveHeir() {
       const h = document.getElementById('heirInp').value.trim();
       const d = parseInt(document.getElementById('heirDaysInp').value, 10) || 180;
       if (!h) return toast('Введите @username или TON-адрес наследника');
+      const heirBoc = await buildAddrCmdBoc(0x45b3cab7, h);
+      if (heirBoc) {
+        const ui = window.tonConnectUI || window.tc;
+        if (!ui || !ui.connected) return toast('Подключите кошелёк TON для записи адреса в контракт');
+        const ok = await sendVaultTx(0.05, heirBoc, AEGIS_CONTRACT);
+        if (!ok) return;
+      }
       st.heir = h;
       st.heirDays = d;
       save();
       closeModal('mHeir');
-      try { await sendVaultTx(0.02); } catch (e) {}
       sendBackend('/api/sync', { heir: h, heir_days: d });
-      toast('⏳ Наследник сохранён: ' + h);
+      toast(heirBoc ? '✅ Наследник записан в контракт W5!' : '⏳ Наследник сохранён: ' + h);
       haptic('ok');
     }
 
-    function resetHeir() {
+    async function resetHeir() {
+      const ui = window.tonConnectUI || window.tc;
+      if (ui && ui.connected) {
+        const boc = await buildEmptyCmdBoc(0x24da5ab4);
+        if (boc) {
+          const ok = await sendVaultTx(0.05, boc, AEGIS_CONTRACT);
+          if (!ok) return;
+        }
+      }
       const d = st.heirDays || 180;
       document.getElementById('heirDays').textContent = d + ' дней';
-      toast('💓 Таймер наследства сброшен на ' + d + ' дней');
+      toast('💓 Таймер наследства сброшен в контракте на ' + d + ' дней');
       haptic('ok');
     }
 
@@ -745,12 +759,26 @@ function openBotForCircle() {
       toast('💱 Валюта лимита: ' + cur);
       haptic();
     }
-    function setLimit(v) {
+    
+        async function setLimit(v) {
+      const ui = window.tonConnectUI || window.tc;
+      if (ui && ui.connected) {
+        const cur = st.cur || 'USDT';
+        const rate = Number(LIVE_RATES.GRAM) || 0.76;
+        const rawTon = (cur === 'GRAM' || cur === 'TON') ? Number(v) : (Number(v) / rate);
+        const tonVal = rawTon.toFixed(6).replace(/\.?0+$/, '') || '0.01';
+        const boc = await buildSetDailyLimitsBoc(tonVal);
+        if (boc) {
+          const ok = await sendVaultTx(0.05, boc, AEGIS_CONTRACT);
+          if (!ok) return;
+        }
+      }
       st.lim = v;
       save();
-      toast('⏱ Лимит: ' + v + ' ' + (st.cur || 'USDT') + '/сутки');
-      haptic();
+      toast('✅ Лимит в контракте W5: ' + v + ' ' + (st.cur || 'USDT') + '/сутки');
+      haptic('ok');
     }
+
 async function doDeposit() {
   const ui = window.tonConnectUI || window.tc;
   if (!ui || !ui.connected) return toast('Подключите кошелёк TON Connect для пополнения');
@@ -832,10 +860,16 @@ async function doDeposit() {
       try { haptic('ok'); } catch (e) {}
     }
 
-    function addWl() {
+        async function addWl() {
       const n = document.getElementById('wlName').value.trim();
       const a = document.getElementById('wlAddr').value.trim();
-      if (!n || !a) return;
+      if (!n || !a) return toast('Укажите название и TON-адрес');
+      const wlBoc = await buildAddrCmdBoc(0xb5d349ca, a);
+      if (!wlBoc) return toast('⚠️ Укажите валидный 48-символьный адрес TON (UQ.../EQ...)');
+      const ui = window.tonConnectUI || window.tc;
+      if (!ui || !ui.connected) return toast('Подключите кошелёк TON для добавления в Whitelist');
+      const ok = await sendVaultTx(0.05, wlBoc, AEGIS_CONTRACT);
+      if (!ok) return;
       const item = document.createElement('div');
       item.className = 'wl-item';
       const left = document.createElement('div');
@@ -854,9 +888,13 @@ async function doDeposit() {
       item.appendChild(left);
       item.appendChild(clock);
       document.getElementById('wlList').appendChild(item);
+      document.getElementById('wlName').value = '';
+      document.getElementById('wlAddr').value = '';
       closeModal('mWhitelist');
-      toast('🛡 Адрес поставлен в очередь на 24 часа');
+      toast('🛡 Адрес отправлен в Whitelist контракта W5 (карантин 24ч)');
+      haptic('ok');
     }
+
 const BOC_FREEZE = 'te6cckEBAQEBAAYAAAi+CH2fmqJxmQ==';
 const BOC_UNFREEZE = 'te6cckEBAQEBAAYAAAiZH5mW13JhHg==';
 
@@ -966,6 +1004,37 @@ async function buildTransferRequestBoc(toAddr, tonAmount) {
     return null;
   }
 } 
+    
+async function buildSetDailyLimitsBoc(tonLimit) {
+  try {
+    const tc = await getTonCore();
+    const cell = tc.beginCell()
+      .storeUint(0x8331d783, 32)
+      .storeCoins(tc.toNano(String(tonLimit)))
+      .storeUint(50000000n, 64)
+      .endCell();
+    return cell.toBoc().toString('base64');
+  } catch (e) { return null; }
+}
+
+async function buildAddrCmdBoc(opcode, addr) {
+  if (!parseTonFriendlyAddr(addr)) return null;
+  try {
+    const tc = await getTonCore();
+    const cell = tc.beginCell()
+      .storeUint(opcode, 32)
+      .storeAddress(tc.Address.parse(addr))
+      .endCell();
+    return cell.toBoc().toString('base64');
+  } catch (e) { return null; }
+}
+
+async function buildEmptyCmdBoc(opcode) {
+  try {
+    const tc = await getTonCore();
+    return tc.beginCell().storeUint(opcode, 32).endCell().toBoc().toString('base64');
+  } catch (e) { return null; }
+}
 
 async function sendVaultTx(tonAmount, payloadBase64, recipientAddr) {
   const ui = window.tonConnectUI || window.tc;
