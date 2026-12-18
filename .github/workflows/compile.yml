@@ -66,9 +66,9 @@ jobs:
             console.log('AEGIS VAULT RAW:', vault.address.toRawString());
             console.log('====================================');
 
-            await sleep(2000);
+            await sleep(6000);
             const seqno = await walletContract.getSeqno();
-            await sleep(2000);
+            await sleep(6000);
             const deployBody = beginCell().store(storeDeploy({ $$type: 'Deploy', queryId: 0n })).endCell();
 
             await walletContract.sendTransfer({
