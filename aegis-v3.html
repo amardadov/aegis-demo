@@ -1668,11 +1668,11 @@ const rtcState = {
 };
 
 function getRtcMediaOpts(withVideo, facing) {
-  const audioCfg = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+  const audioCfg = { echoCancellation: true, noiseSuppression: true };
   if (!withVideo) return { audio: audioCfg, video: false };
   return {
     audio: audioCfg,
-    video: { facingMode: facing || 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } }
+    video: { facingMode: facing || 'user', width: { ideal: 960 }, height: { ideal: 540 } }
   };
 }
 
