@@ -402,15 +402,16 @@
 
     <div id="rtcCallBox" style="display:none;background:rgba(10,14,23,0.96);border-bottom:1px solid rgba(56,189,248,0.28);padding:10px;text-align:center;">
       <div id="rtcStatus" style="font-size:12px;color:var(--cyan);font-weight:700;margin-bottom:8px;">📡 E2EE Звонок...</div>
-      <div id="rtcVidWrap" style="display:none;position:relative;width:100%;max-height:240px;background:#000;border-radius:10px;overflow:hidden;margin-bottom:8px;">
-        <video id="rtcRemoteVid" autoplay playsinline style="width:100%;max-height:240px;object-fit:cover;display:block;"></video>
-        <video id="rtcLocalVid" autoplay playsinline muted style="position:absolute;bottom:8px;right:8px;width:74px;height:100px;object-fit:cover;border-radius:8px;border:1px solid var(--cyan);background:#111;"></video>
+            <div id="rtcVidWrap" style="display:none;position:relative;width:100%;max-height:52vh;background:#000;border-radius:12px;overflow:hidden;margin-bottom:8px;">
+        <video id="rtcRemoteVid" autoplay playsinline style="width:100%;height:52vh;max-height:420px;object-fit:cover;display:block;"></video>
+        <video id="rtcLocalVid" autoplay playsinline muted style="position:absolute;top:8px;right:8px;width:72px;height:98px;object-fit:cover;border-radius:8px;border:1px solid var(--cyan);background:#111;transform:scaleX(-1);"></video>
       </div>
       <audio id="rtcRemoteAudio" autoplay playsinline style="display:none;"></audio>
-      <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+      <div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;">
         <button type="button" id="btnRtcAccept" class="btn" style="display:none;padding:7px 14px;font-size:12px;background:var(--green);color:#000;" onclick="acceptWhisperCall()">📞 Принять</button>
-        <button type="button" id="btnRtcMute" class="btn-sec" style="padding:7px 12px;font-size:12px;" onclick="toggleRtcMute()">🎙️ Микр</button>
-        <button type="button" id="btnRtcCam" class="btn-sec" style="display:none;padding:7px 12px;font-size:12px;" onclick="toggleRtcCam()">📷 Камера</button>
+        <button type="button" id="btnRtcMute" class="btn-sec" style="padding:7px 11px;font-size:12px;" onclick="toggleRtcMute()">🎙️ Микр</button>
+        <button type="button" id="btnRtcCam" class="btn-sec" style="display:none;padding:7px 11px;font-size:12px;" onclick="toggleRtcCam()">📷 Камера</button>
+        <button type="button" id="btnRtcFlip" class="btn-sec" style="display:none;padding:7px 10px;font-size:12px;" title="Сменить камеру" onclick="flipRtcCam()">🔄</button>
         <button type="button" class="btn-sec chat-burn" style="padding:7px 14px;font-size:12px;" onclick="endWhisperCall(true)">📵 Сбросить</button>
       </div>
     </div>
@@ -1662,8 +1663,36 @@ const rtcState = {
   pendingIce: Array.of(),
   isVideo: false,
   micMuted: false,
-  camOff: false
+  camOff: false,
+  facing: 'user'
 };
+
+function getRtcMediaOpts(withVideo, facing) {
+  const audioCfg = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+  if (!withVideo) return { audio: audioCfg, video: false };
+  return {
+    audio: audioCfg,
+    video: { facingMode: facing || 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } }
+  };
+}
+
+async function boostVideoQuality(pc) {
+  if (!pc || typeof pc.getSenders !== 'function') return;
+  const senders = pc.getSenders();
+  for (let i = 0; i < senders.length; i++) {
+    const s = senders.at(i);
+    if (s && s.track && s.track.kind === 'video' && typeof s.getParameters === 'function') {
+      try {
+        const p = s.getParameters();
+        if (!Array.isArray(p.encodings)) p.encodings = Array.of({});
+        if (!p.encodings.at(0)) p.encodings.push({});
+        p.encodings.at(0).maxBitrate = 1500000;
+        p.degradationPreference = 'maintain-framerate';
+        await s.setParameters(p);
+      } catch (e) {}
+    }
+  }
+}
 
 function hardenSdp(sdp) {
   if (!sdp) return '';
@@ -1684,6 +1713,7 @@ function resetRtcUI() {
   const vw = document.getElementById('rtcVidWrap');
   const acc = document.getElementById('btnRtcAccept');
   const camBtn = document.getElementById('btnRtcCam');
+  const flipBtn = document.getElementById('btnRtcFlip');
   const muteBtn = document.getElementById('btnRtcMute');
   const rv = document.getElementById('rtcRemoteVid');
   const lv = document.getElementById('rtcLocalVid');
@@ -1692,9 +1722,10 @@ function resetRtcUI() {
   if (vw) vw.style.display = 'none';
   if (acc) acc.style.display = 'none';
   if (camBtn) { camBtn.style.display = 'none'; camBtn.textContent = '📷 Камера'; }
+  if (flipBtn) flipBtn.style.display = 'none';
   if (muteBtn) muteBtn.textContent = '🎙️ Микрофон';
   if (rv) rv.srcObject = null;
-  if (lv) lv.srcObject = null;
+  if (lv) { lv.srcObject = null; lv.style.transform = 'scaleX(-1)'; }
   if (ra) ra.srcObject = null;
 }
 
@@ -1751,18 +1782,21 @@ async function startWhisperCall(withVideo) {
   rtcState.isVideo = !!withVideo;
   rtcState.micMuted = false;
   rtcState.camOff = false;
+  rtcState.facing = 'user';
   rtcState.pendingIce = Array.of();
   const box = document.getElementById('rtcCallBox');
   const vw = document.getElementById('rtcVidWrap');
   const camBtn = document.getElementById('btnRtcCam');
+  const flipBtn = document.getElementById('btnRtcFlip');
   const stEl = document.getElementById('rtcStatus');
   if (box) box.style.display = 'block';
   if (vw) vw.style.display = withVideo ? 'block' : 'none';
   if (camBtn) camBtn.style.display = withVideo ? 'inline-block' : 'none';
-  if (stEl) stEl.textContent = withVideo ? '📹 Вызов (видео E2EE)...' : '📞 Вызов (аудио E2EE)...';
-    try {
-  if (typeof window.killWhisperMic === 'function') window.killWhisperMic(); 
-    const mediaOpts = withVideo ? { audio: { echoCancellation: true, noiseSuppression: true }, video: { facingMode: 'user' } } : { audio: { echoCancellation: true, noiseSuppression: true }, video: false };
+  if (flipBtn) flipBtn.style.display = withVideo ? 'inline-block' : 'none';
+  if (stEl) stEl.textContent = withVideo ? '📹 Вызов (HD видео E2EE)...' : '📞 Вызов (аудио E2EE)...';
+  try {
+    if (typeof window.killWhisperMic === 'function') window.killWhisperMic();
+    const mediaOpts = getRtcMediaOpts(withVideo, rtcState.facing);
     wState.mediaPrompt = true;
     clearTimeout(wState.mediaPromptTimer);
     wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 10000);
@@ -1774,14 +1808,14 @@ async function startWhisperCall(withVideo) {
     }
     if (withVideo) {
       const lv = document.getElementById('rtcLocalVid');
-      if (lv) { lv.srcObject = rtcState.localStream; lv.play().catch(function() {}); }
-
+      if (lv) { lv.srcObject = rtcState.localStream; lv.style.transform = 'scaleX(-1)'; lv.play().catch(function() {}); }
     }
     rtcState.pc = createRtcPeer(withVideo);
     rtcState.localStream.getTracks().forEach(function(tr) {
       rtcState.pc.addTrack(tr, rtcState.localStream);
     });
-        const offer = await rtcState.pc.createOffer();
+    if (withVideo) await boostVideoQuality(rtcState.pc);
+    const offer = await rtcState.pc.createOffer();
     await rtcState.pc.setLocalDescription(offer);
     const safeOffer = { type: offer.type, sdp: hardenSdp(offer.sdp) };
     await sendRtcSignal({ kind: 'offer', sdp: safeOffer, video: !!withVideo });
@@ -1798,17 +1832,20 @@ async function acceptWhisperCall() {
   rtcState.pendingOffer = null;
   const withVideo = !!offerData.video;
   rtcState.isVideo = withVideo;
+  rtcState.facing = 'user';
   const acc = document.getElementById('btnRtcAccept');
   const vw = document.getElementById('rtcVidWrap');
   const camBtn = document.getElementById('btnRtcCam');
+  const flipBtn = document.getElementById('btnRtcFlip');
   const stEl = document.getElementById('rtcStatus');
   if (acc) acc.style.display = 'none';
   if (vw) vw.style.display = withVideo ? 'block' : 'none';
   if (camBtn) camBtn.style.display = withVideo ? 'inline-block' : 'none';
+  if (flipBtn) flipBtn.style.display = withVideo ? 'inline-block' : 'none';
   if (stEl) stEl.textContent = '🔒 Соединение...';
-    try {
+  try {
     if (typeof window.killWhisperMic === 'function') window.killWhisperMic();
-    const mediaOpts = withVideo ? { audio: { echoCancellation: true, noiseSuppression: true }, video: { facingMode: 'user' } } : { audio: { echoCancellation: true, noiseSuppression: true }, video: false };
+    const mediaOpts = getRtcMediaOpts(withVideo, rtcState.facing);
     wState.mediaPrompt = true;
     clearTimeout(wState.mediaPromptTimer);
     wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 10000);
@@ -1820,19 +1857,19 @@ async function acceptWhisperCall() {
     }
     if (withVideo) {
       const lv = document.getElementById('rtcLocalVid');
-      if (lv) { lv.srcObject = rtcState.localStream; lv.play().catch(function() {}); }
+      if (lv) { lv.srcObject = rtcState.localStream; lv.style.transform = 'scaleX(-1)'; lv.play().catch(function() {}); }
     }
-
     rtcState.pc = createRtcPeer(withVideo);
     rtcState.localStream.getTracks().forEach(function(tr) {
       rtcState.pc.addTrack(tr, rtcState.localStream);
     });
+    if (withVideo) await boostVideoQuality(rtcState.pc);
     await rtcState.pc.setRemoteDescription(new RTCSessionDescription(offerData.sdp));
     while (rtcState.pendingIce.length > 0) {
       const c = rtcState.pendingIce.shift();
       try { await rtcState.pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {}
     }
-        const ans = await rtcState.pc.createAnswer();
+    const ans = await rtcState.pc.createAnswer();
     await rtcState.pc.setLocalDescription(ans);
     const safeAns = { type: ans.type, sdp: hardenSdp(ans.sdp) };
     await sendRtcSignal({ kind: 'answer', sdp: safeAns });
@@ -1859,6 +1896,7 @@ function endWhisperCall(notifyPeer) {
   rtcState.pendingIce = Array.of();
   rtcState.micMuted = false;
   rtcState.camOff = false;
+  rtcState.facing = 'user';
   resetRtcUI();
 }
 
@@ -1876,6 +1914,50 @@ function toggleRtcCam() {
   rtcState.localStream.getVideoTracks().forEach(function(tr) { tr.enabled = !rtcState.camOff; });
   const btn = document.getElementById('btnRtcCam');
   if (btn) btn.textContent = rtcState.camOff ? '🚫 Вкл. кам.' : '📷 Камера';
+}
+
+async function flipRtcCam() {
+  if (!rtcState.localStream || !rtcState.pc || !rtcState.isVideo) return;
+  const nextFacing = rtcState.facing === 'user' ? 'environment' : 'user';
+  try {
+    wState.mediaPrompt = true;
+    clearTimeout(wState.mediaPromptTimer);
+    wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 6000);
+    const tmpStream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { exact: nextFacing }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } }
+    });
+    const newTrack = tmpStream.getVideoTracks().at(0);
+    if (!newTrack) return;
+    newTrack.enabled = !rtcState.camOff;
+    const oldTracks = rtcState.localStream.getVideoTracks();
+    oldTracks.forEach(function(tr) {
+      rtcState.localStream.removeTrack(tr);
+      try { tr.stop(); } catch (e) {}
+    });
+    rtcState.localStream.addTrack(newTrack);
+    const senders = rtcState.pc.getSenders();
+    for (let i = 0; i < senders.length; i++) {
+      const s = senders.at(i);
+      if (s && s.track && s.track.kind === 'video' && typeof s.replaceTrack === 'function') {
+        await s.replaceTrack(newTrack);
+      }
+    }
+    rtcState.facing = nextFacing;
+    const lv = document.getElementById('rtcLocalVid');
+    if (lv) {
+      lv.srcObject = rtcState.localStream;
+      lv.style.transform = nextFacing === 'user' ? 'scaleX(-1)' : 'scaleX(1)';
+      lv.play().catch(function() {});
+    }
+    await boostVideoQuality(rtcState.pc);
+    haptic();
+  } catch (e) {
+    toast('⚠️ Вторая камера недоступна на этом устройстве');
+  } finally {
+    clearTimeout(wState.mediaPromptTimer);
+    wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 800);
+  }
 }
 
 async function handleWhisperRtcSignal(ivB64, ctB64) {
