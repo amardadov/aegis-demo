@@ -1375,49 +1375,86 @@ function connectWhisperNet(brokerIdx) {
   let maxTimer = null;
   let active = false;
 
-  function stopTracks() {
+    let isHolding = false;
+  let requesting = false;
+
+  function muteTracks() {
     clearTimeout(maxTimer);
+    if (stream) {
+      try { stream.getAudioTracks().forEach(function(tr) { tr.enabled = false; }); } catch (e) {}
+    }
+  }
+
+  window.killWhisperMic = function() {
+    clearTimeout(maxTimer);
+    isHolding = false;
+    requesting = false;
     if (stream) {
       try { stream.getTracks().forEach(function(tr) { tr.stop(); }); } catch (e) {}
       stream = null;
     }
-  }
+  };
 
   async function startRec(e) {
     if (e && e.cancelable) e.preventDefault();
-    if (active) return;
+    if (active || requesting) return;
     if (!wState.aesKey || wState.burned) return toast('⏳ Дождитесь подключения собеседника');
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
       return toast('⚠️ Запись голоса не поддерживается в этом браузере');
     }
-    active = true;
-    chunks = Array.of();
-    btn.style.background = 'rgba(239,68,68,0.25)';
-    btn.style.borderColor = '#ef4444';
-    btn.textContent = '🔴';
+    try { if (e && e.pointerId != null) btn.setPointerCapture(e.pointerId); } catch (err) {}
+    isHolding = true;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
-      if (!active || wState.burned) { stopTracks(); return; }
+      const hasLive = stream && stream.active && stream.getAudioTracks().some(function(t) { return t.readyState === 'live'; });
+      if (!hasLive) {
+        requesting = true;
+        const newStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+        requesting = false;
+        if (wState.burned) {
+          try { newStream.getTracks().forEach(function(tr) { tr.stop(); }); } catch (err) {}
+          return;
+        }
+        if (stream) {
+          try { stream.getTracks().forEach(function(tr) { tr.stop(); }); } catch (err) {}
+        }
+        stream = newStream;
+        if (!isHolding) {
+          muteTracks();
+          toast('🎤 Микрофон разрешён! Удерживайте кнопку для записи');
+          return;
+        }
+      }
+      active = true;
+      chunks = Array.of();
+      btn.style.background = 'rgba(239,68,68,0.25)';
+      btn.style.borderColor = '#ef4444';
+      btn.textContent = '🔴';
+      stream.getAudioTracks().forEach(function(tr) { tr.enabled = true; });
       const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
       const opts = mime ? { mimeType: mime, audioBitsPerSecond: 16000 } : { audioBitsPerSecond: 16000 };
       rec = new MediaRecorder(stream, opts);
       rec.ondataavailable = function(ev) { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
       rec.onstop = async function() {
-        stopTracks();
-        const durSec = Math.round((Date.now() - startMs) / 1000);
+        muteTracks();
+        const elapsedMs = Date.now() - startMs;
+        const durSec = Math.max(1, Math.round(elapsedMs / 1000));
         const blob = new Blob(chunks, { type: mime || 'audio/webm' });
         chunks = Array.of();
         if (wState.burned || !wState.aesKey) return;
-        if (durSec < 1 || blob.size < 400) return toast('⚠️ Удерживайте кнопку 🎤 дольше 1 сек');
-        if (blob.size > 130000) return toast('⚠️ Голосовое слишком длинное (макс. 18 сек)');
+        if (elapsedMs >= 1200 && blob.size < 400) { window.killWhisperMic(); return toast('⚠️ Сбой аудиопотока, нажмите 🎤 ещё раз'); }
+        if (elapsedMs < 1000 || blob.size < 400) return toast('⚠️ Удерживайте кнопку 🎤 дольше 1 сек');
+        if (blob.size > 180000) return toast('⚠️ Голосовое слишком длинное (макс. 18 сек)');
+        let rawBuf = null;
         try {
-          const rawBuf = await blob.arrayBuffer();
+          rawBuf = await blob.arrayBuffer();
           const enc = await encryptWhisperVoice(rawBuf);
           sendWhisperPacket({ t: 'voice', iv: enc.iv, ct: enc.ct, dur: durSec });
           addWhisperBubble('out', '🎤 Голосовое (' + durSec + 'с) отправлено', wState.ttlSec);
           haptic('ok');
         } catch (err) {
           toast('⚠️ Ошибка шифрования голосового');
+        } finally {
+          if (rawBuf) { try { new Uint8Array(rawBuf).fill(0); } catch (e) {} rawBuf = null; }
         }
       };
       startMs = Date.now();
@@ -1426,7 +1463,9 @@ function connectWhisperNet(brokerIdx) {
       maxTimer = setTimeout(function() { finishRec(); }, 18000);
     } catch (err) {
       active = false;
-      stopTracks();
+      isHolding = false;
+      requesting = false;
+      muteTracks();
       btn.style.background = '';
       btn.style.borderColor = '';
       btn.textContent = '🎤';
@@ -1435,6 +1474,7 @@ function connectWhisperNet(brokerIdx) {
   }
 
   function finishRec() {
+    isHolding = false;
     if (!active) return;
     active = false;
     btn.style.background = '';
@@ -1442,8 +1482,8 @@ function connectWhisperNet(brokerIdx) {
     btn.textContent = '🎤';
     try {
       if (rec && rec.state !== 'inactive') rec.stop();
-      else stopTracks();
-    } catch (e) { stopTracks(); }
+      else muteTracks();
+    } catch (e) { muteTracks(); }
   }
 
   btn.addEventListener('pointerdown', startRec);
@@ -1451,6 +1491,7 @@ function connectWhisperNet(brokerIdx) {
   btn.addEventListener('pointercancel', finishRec);
   btn.addEventListener('contextmenu', function(e) { e.preventDefault(); });
   window.addEventListener('blur', finishRec);
+  window.addEventListener('pagehide', window.killWhisperMic);
 })();
 
        async function hashDeadCode(code) {
@@ -1490,7 +1531,8 @@ async function isRoomDead(code) {
 }
 
 function burnWhisper(fromRemote) {
-  if (typeof endWhisperCall === 'function') endWhisperCall(false);
+    if (typeof endWhisperCall === 'function') endWhisperCall(false);
+  if (typeof window.killWhisperMic === 'function') window.killWhisperMic();
   const deadCode = wState.room;
   if (deadCode) markRoomDead(deadCode);
   if (!fromRemote && wState.ws && wState.ws.readyState === 1) {
@@ -1586,28 +1628,38 @@ function resetRtcUI() {
 }
 
 function createRtcPeer(withVideo) {
-  const stunUrl = atob('c3R1bjpzdHVuLmwuaW9ndWFyZC5uZXQ6MzQ3OA==');
-  const pc = new RTCPeerConnection({ iceServers: Array.of({ urls: stunUrl }) });
+  const iceList = Array.of(
+    { urls: atob('c3R1bjpzdHVuMS5sLmdvb2dsZS5jb206MTkzMDI=') },
+    { urls: atob('c3R1bjpzdHVuMi5sLmdvb2dsZS5jb206MTkzMDI=') },
+    { urls: atob('c3R1bjpzdHVuLmNsb3VkZmxhcmUuY29tOjM0Nzg=') }
+  );
+  const pc = new RTCPeerConnection({ iceServers: iceList, iceCandidatePoolSize: 4 });
   pc.onicecandidate = function(ev) {
     if (ev.candidate) {
       sendRtcSignal({ kind: 'ice', cand: ev.candidate });
     }
   };
   pc.ontrack = function(ev) {
-    const st = ev.streams && ev.streams.at(0);
-    if (!st) return;
-    if (withVideo) {
-      const rv = document.getElementById('rtcRemoteVid');
-      if (rv) rv.srcObject = st;
-    } else {
-      const ra = document.getElementById('rtcRemoteAudio');
-      if (ra) ra.srcObject = st;
+    const targetEl = document.getElementById(withVideo ? 'rtcRemoteVid' : 'rtcRemoteAudio');
+    if (!targetEl) return;
+    let st = ev.streams && ev.streams.at(0);
+    if (!st && ev.track) {
+      st = targetEl.srcObject instanceof MediaStream ? targetEl.srcObject : new MediaStream();
+      if (!st.getTracks().includes(ev.track)) st.addTrack(ev.track);
     }
+    if (!st) return;
+    if (targetEl.srcObject !== st) targetEl.srcObject = st;
+    targetEl.play().catch(function() {});
     const stEl = document.getElementById('rtcStatus');
-    if (stEl) stEl.textContent = withVideo ? '🔒 E2EE Видеосвязь активна' : '🔒 E2EE Аудиосвязь активна';
+    if (stEl) stEl.textContent = withVideo ? '🎥 E2EE Видеосвязь активна' : '🔊 E2EE Аудиосвязь активна';
   };
   pc.onconnectionstatechange = function() {
-    if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected' || pc.connectionState === 'closed') {
+    const stEl = document.getElementById('rtcStatus');
+    if (pc.connectionState === 'disconnected') {
+      if (stEl) stEl.textContent = '🔄 Восстановление связи...';
+    } else if (pc.connectionState === 'connected') {
+      if (stEl) stEl.textContent = withVideo ? '🎥 E2EE Видеосвязь активна' : '🔊 E2EE Аудиосвязь активна';
+    } else if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
       endWhisperCall(false);
     }
   };
