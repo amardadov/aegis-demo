@@ -1057,7 +1057,12 @@ async function decryptWhisperVoice(ivB64, ctB64) {
 }
 
     function sendWhisperPacket(obj) {
-  if (!wState.ws || wState.ws.readyState !== 1 || !wState.topic) return;
+    if (!wState.topic || wState.burned) return;
+  if (!wState.ws || wState.ws.readyState !== 1) {
+    if (!obj || obj.t !== 'typing') toast('⚠️ Переподключение к ретранслятору...');
+    return;
+  }
+
   const startTopic = wState.topic;
   wState.txSeq = (wState.txSeq || 0) + 1;
   const seq = wState.txSeq;
@@ -1157,53 +1162,60 @@ function connectWhisperNet(brokerIdx) {
             if (wState.partialBlur) {
               wState.partialBlurOwner = wState.myId;
               sendWhisperPacket({ t: 'partial_blur', on: true, owner: wState.myId });
-            }
+              
+  }
+
             addWhisperBubble('sys', '🔒 Собеседник подключился (HMAC-ключ подтверждён). Комната закрыта.');
             haptic('ok');
           } else if (m.t === 'locked' && m.target === wState.myId) {
             burnWhisper(false);
             toast('🚫 Ссылка уже использована! Доступ закрыт.');
             return;
-          } else {
-            if (!wState.peerId || m.sid !== wState.peerId) return;
-            if (pktSeq <= 0 || pktSeq <= (wState.rxSeq || 0)) return;
-            wState.rxSeq = pktSeq;
-                        if (m.t === 'msg' && m.iv && m.ct && wState.aesKey) {
-              const txt = await decryptWhisperText(m.iv, m.ct);
-              const typ = document.getElementById('whisperTyping');
-              if (typ) typ.style.display = 'none';
-              addWhisperBubble('in', txt, m.ttl || 0);
-              haptic();
-            } else if (m.t === 'voice' && m.iv && m.ct && wState.aesKey) {
-              const cleanBuf = await decryptWhisperVoice(m.iv, m.ct);
-              addWhisperVoiceBubble('in', cleanBuf, m.dur || 1);
-              haptic();
-            } else if (m.t === 'typing') {
-
-              const typ = document.getElementById('whisperTyping');
-              if (typ) {
-                typ.style.display = 'block';
-                clearTimeout(wState.typingTimer);
-                wState.typingTimer = setTimeout(function() { typ.style.display = 'none'; }, 2500);
-              }
-            } else if (m.t === 'partial_blur') {
-              if (m.on) {
-                wState.partialBlurOwner = m.owner || m.sid;
-                applyPartialBlurUI(true, true);
-              } else if (!wState.partialBlurOwner || wState.partialBlurOwner === m.sid) {
-                wState.partialBlurOwner = '';
-                applyPartialBlurUI(false, true);
-              }
-                        } else if (m.t === 'burn') {
-              burnWhisper(true);
-            } else if (m.t === 'rtc_sig' && m.iv && m.ct && wState.aesKey) {
-              if (typeof handleWhisperRtcSignal === 'function') {
-                await handleWhisperRtcSignal(m.iv, m.ct);
-              }
-            }
-
+       
+                    } else {
+          if (!wState.peerId || m.sid !== wState.peerId) return;
+          if (!(wState.seenSeqs instanceof Map)) wState.seenSeqs = new Map();
+          if (pktSeq > 0) {
+            if (wState.seenSeqs.has(pktSeq)) return;
+            if (wState.seenSeqs.size > 64) wState.seenSeqs.clear();
+            wState.seenSeqs.set(pktSeq, 1);
           }
-        } catch (e) {}
+          if (m.t === 'msg' && m.iv && m.ct && wState.aesKey) {
+            const txt = await decryptWhisperText(m.iv, m.ct);
+            const typ = document.getElementById('whisperTyping');
+            if (typ) typ.style.display = 'none';
+            addWhisperBubble('in', txt, m.ttl || 0);
+            haptic();
+          } else if (m.t === 'voice' && m.iv && m.ct && wState.aesKey) {
+            const cleanBuf = await decryptWhisperVoice(m.iv, m.ct);
+            addWhisperVoiceBubble('in', cleanBuf, m.dur || 1);
+            haptic();
+          } else if (m.t === 'typing') {
+            const typ = document.getElementById('whisperTyping');
+            if (typ) {
+              typ.style.display = 'block';
+              clearTimeout(wState.typingTimer);
+              wState.typingTimer = setTimeout(function() { typ.style.display = 'none'; }, 2500);
+            }
+          } else if (m.t === 'partial_blur') {
+            if (m.on) {
+              wState.partialBlurOwner = m.owner || m.sid;
+              applyPartialBlurUI(true, true);
+            } else if (!wState.partialBlurOwner || wState.partialBlurOwner === m.sid) {
+              wState.partialBlurOwner = '';
+              applyPartialBlurUI(false, true);
+            }
+          } else if (m.t === 'burn') {
+            burnWhisper(true);
+          } else if (m.t === 'rtc_sig' && m.iv && m.ct && wState.aesKey) {
+            if (typeof handleWhisperRtcSignal === 'function') {
+              await handleWhisperRtcSignal(m.iv, m.ct);
+            }
+          }
+        }
+      } catch (e) {
+        if (wState.peerId && !wState.burned) toast('⚠️ Ошибка приёма пакета: ' + (e && e.name ? e.name : 'net'));
+              }
       });
     };
     ws.onclose = function() {
