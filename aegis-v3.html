@@ -364,8 +364,9 @@
             <div>
               <div style="font-size:13px;font-weight:700;">Размывать текст в чате</div>
               <div style="font-size:11px;color:var(--muted);">Видно только при удержании пальцем</div>
-            </div>
-                    </div>
+               </div>
+          <input type="checkbox" id="wBlurMode" onchange="applyWhisperBlurUI(this.checked); if(this.checked && wState.partialBlur) togglePartialBlurSync(false);" style="width:18px;height:18px;accent-color:#0ea5e9;" />
+        </div>
 
         <div class="whisper-setting">
           <div>
