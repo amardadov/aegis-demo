@@ -953,8 +953,11 @@
                 wState.peerId = m.sid;
                 await deriveWhisperShared(m.pub);
                           if (isNew) {
-            sendWhisperPacket({ t: 'hello', pub: wState.myPubB64 });
-            if (wState.partialBlur) sendWhisperPacket({ t: 'partial_blur', on: true });
+                        sendWhisperPacket({ t: 'hello', pub: wState.myPubB64 });
+            if (wState.partialBlur) {
+              wState.partialBlurOwner = wState.myId;
+              sendWhisperPacket({ t: 'partial_blur', on: true, owner: wState.myId });
+            }
             addWhisperBubble('sys', '🔐 Собеседник подключился. Комната закрыта для третьих лиц!');
             haptic('ok');
           }
@@ -977,10 +980,17 @@
             wState.typingTimer = setTimeout(function() { typ.style.display = 'none'; }, 2500);
           }
         } else if (m.t === 'partial_blur') {
-          applyPartialBlurUI(!!m.on, true);
+          if (m.on) {
+            wState.partialBlurOwner = m.owner || m.sid;
+            applyPartialBlurUI(true, true);
+          } else if (!wState.partialBlurOwner || wState.partialBlurOwner === m.sid) {
+            wState.partialBlurOwner = '';
+            applyPartialBlurUI(false, true);
+          }
         } else if (m.t === 'burn') {
           burnWhisper(true);
         }
+
       } catch (e) {}
 
           });
@@ -1003,15 +1013,21 @@
       });
     }
 
-    function applyPartialBlurUI(isOn, fromRemote) {
+        function applyPartialBlurUI(isOn, fromRemote) {
       wState.partialBlur = !!isOn;
+      if (!wState.partialBlur) wState.partialBlurOwner = '';
+      const lockedByPeer = !!(wState.partialBlur && wState.partialBlurOwner && wState.partialBlurOwner !== wState.myId);
       const feed = document.getElementById('whisperFeed');
       const chk = document.getElementById('wPartialBlurMode');
       const btn = document.getElementById('btnPartialToggle');
-      if (chk) chk.checked = wState.partialBlur;
+      if (chk) {
+        chk.checked = wState.partialBlur;
+        chk.disabled = lockedByPeer;
+      }
       if (btn) {
         btn.style.borderColor = wState.partialBlur ? 'var(--cyan)' : '';
         btn.style.color = wState.partialBlur ? 'var(--cyan)' : '';
+        btn.style.opacity = lockedByPeer ? '0.45' : '1';
       }
       if (feed) {
         feed.classList.toggle('partial-blur', wState.partialBlur);
@@ -1019,16 +1035,22 @@
         updateWhisperLastBubble();
       }
       if (fromRemote && wState.room) {
-        addWhisperBubble('sys', wState.partialBlur ? '🌓 Собеседник включил частичное размытие (открыто только последнее сообщение)' : '☀️ Собеседник отключил частичное размытие');
+        addWhisperBubble('sys', wState.partialBlur ? '🌓 Собеседник включил частичное размытие (отключить может только он)' : '☀️ Собеседник отключил частичное размытие');
         haptic();
       }
     }
 
     function togglePartialBlurSync(forcedState) {
+      if (wState.partialBlur && wState.partialBlurOwner && wState.partialBlurOwner !== wState.myId) {
+        toast('🔒 Отключить частичное размытие может только тот, кто его включил');
+        haptic('err');
+        return;
+      }
       const next = (typeof forcedState === 'boolean') ? forcedState : !wState.partialBlur;
+      wState.partialBlurOwner = next ? wState.myId : '';
       applyPartialBlurUI(next, false);
       if (wState.ws && wState.ws.readyState === 1) {
-        sendWhisperPacket({ t: 'partial_blur', on: next });
+        sendWhisperPacket({ t: 'partial_blur', on: next, owner: wState.partialBlurOwner });
         addWhisperBubble('sys', next ? '🌓 Вы включили частичное размытие у обоих' : '☀️ Вы отключили частичное размытие у обоих');
       } else {
         toast(next ? '🌓 Частичное размытие включится для обоих при входе' : '☀️ Частичное размытие выключено');
@@ -1077,7 +1099,13 @@
       startWhisperSession(raw, false);
     }
 
-    async function startWhisperSession(roomCode, isCreator) {
+        async function startWhisperSession(roomCode, isCreator) {
+      if (isRoomDead(roomCode)) {
+        try { history.replaceState(null, '', location.pathname); } catch (e) {}
+        toast('🚫 Эта ссылка была уничтожена и больше недействительна');
+        haptic('err');
+        return;
+      }
       wState.burned = false;
       wState.room = roomCode;
       wState.myId = wGenId(10);
@@ -1098,11 +1126,19 @@
       await initWhisperCrypto();
       addWhisperBubble('sys', isCreator
         ? 'Комната создана. Нажмите «🔗» для отправки ссылки или передайте код #' + roomCode.slice(0, 6) + '…'
-        : 'Вы вошли в комнату. Установка защищённого E2EE-канала...'
+        : 'Вы вошли в комнату. Установка защищённого E2EE-канала…'
       );
       connectWhisperNet(0);
+      if (!isCreator) {
+        setTimeout(function() {
+          if (wState.room === roomCode && !wState.peerId && !wState.burned) {
+            burnWhisper(false);
+            toast('🚫 Комната уже закрыта или ссылка устарела');
+          }
+        }, 3000);
+      }
       haptic('ok');
-    }
+        }
 
     function createWhisperRoom() {
       const code = wGenId(16);
@@ -1112,7 +1148,7 @@
     (function bindWhisperPeek() {
       const feed = document.getElementById('whisperFeed');
       if (!feed) return;
-      const show = function() { if (feed.classList.contains('blur-mode')) feed.classList.add('peek'); };
+            const show = function() { if (feed.classList.contains('blur-mode') || feed.classList.contains('partial-blur')) feed.classList.add('peek'); };
       const hide = function() { feed.classList.remove('peek'); };
       feed.addEventListener('touchstart', show, { passive: true });
       feed.addEventListener('touchend', hide);
@@ -1159,11 +1195,36 @@
       haptic();
     }
 
+        function markRoomDead(code) {
+      if (!code) return;
+      try {
+        const raw = localStorage.getItem('aegis_dead_rooms');
+        const list = raw ? JSON.parse(raw) : Array.of();
+        if (!list.includes(code)) {
+          list.push(code);
+          if (list.length > 50) list.shift();
+          localStorage.setItem('aegis_dead_rooms', JSON.stringify(list));
+        }
+      } catch (e) {}
+    }
+
+    function isRoomDead(code) {
+      if (!code) return false;
+      try {
+        const raw = localStorage.getItem('aegis_dead_rooms');
+        const list = raw ? JSON.parse(raw) : Array.of();
+        return list.includes(code);
+      } catch (e) { return false; }
+    }
+
     function burnWhisper(fromRemote) {
+      const deadCode = wState.room;
+      if (deadCode) markRoomDead(deadCode);
       if (!fromRemote && wState.ws && wState.ws.readyState === 1) {
         sendWhisperPacket({ t: 'burn' });
       }
       wState.burned = true;
+      wState.partialBlurOwner = '';
       clearInterval(wState.pingTimer);
       try { if (wState.ws) wState.ws.close(); } catch (e) {}
       wState.ws = null;
@@ -1171,13 +1232,15 @@
       wState.kp = null;
       wState.room = '';
       wState.peerId = '';
+      applyPartialBlurUI(false, false);
+      try { history.replaceState(null, '', location.pathname); } catch (e) {}
       const feed = document.getElementById('whisperFeed');
       if (feed) feed.innerHTML = '';
       const inp = document.getElementById('whisperInp');
       if (inp) inp.value = '';
       document.getElementById('whisperRoom').style.display = 'none';
       document.getElementById('whisperLobby').style.display = 'block';
-      toast(fromRemote ? '🔥 Собеседник сжёг чат!' : '🔥 Чат и ключи уничтожены навсегда');
+      toast(fromRemote ? '🔥 Собеседник сжёг чат!' : '🔥 Чат и ссылка уничтожены навсегда');
       haptic('err');
     }
 
