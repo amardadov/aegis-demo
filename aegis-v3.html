@@ -910,15 +910,26 @@
             try {
               const m = JSON.parse(raw);
               if (!m || m.sid === wState.myId) return;
-              if (m.t === 'hello' && m.pub) {
-                const isNew = (wState.peerId !== m.sid);
+                            if (m.t === 'hello' && m.pub) {
+                if (wState.peerId && wState.peerId !== m.sid) {
+                  sendWhisperPacket({ t: 'locked', target: m.sid });
+                  burnWhisper(false);
+                  toast('🚨 Попытка входа третьего лица! Чат немедленно сожжён.');
+                  return;
+                }
+                const isNew = !wState.peerId;
                 wState.peerId = m.sid;
                 await deriveWhisperShared(m.pub);
                 if (isNew) {
                   sendWhisperPacket({ t: 'hello', pub: wState.myPubB64 });
-                  addWhisperBubble('sys', '🔐 Собеседник подключился. Сверьте 4 цифры вверху!');
+                  addWhisperBubble('sys', '🔐 Собеседник подключился. Комната закрыта для третьих лиц!');
                   haptic('ok');
                 }
+              } else if (m.t === 'locked' && m.target === wState.myId) {
+                burnWhisper(false);
+                toast('🚫 Ссылка уже использована! Доступ закрыт.');
+                return;
+
               } else if (m.t === 'msg' && m.iv && m.ct && wState.aesKey) {
                 const txt = await decryptWhisperText(m.iv, m.ct);
                 const typ = document.getElementById('whisperTyping');
@@ -975,21 +986,19 @@
       startWhisperSession(code, true);
     }
 
-    function inviteWhisper() {
+        function inviteWhisper() {
       if (!wState.room) return;
-      const tmeBase = atob('aHR0cHM6Ly90Lm1lLw==');
-      const botUser = atob('YWVnaXNfdG9uXzc3ODhfYm90');
-      const shareBase = atob('aHR0cHM6Ly90Lm1lL3NoYXJlL3VybD91cmw9');
-      const link = tmeBase + botUser + '/app?startapp=w_' + wState.room;
-      const shareText = '🔐 Приглашаю в секретный чат Aegis (E2EE без серверов). Нажми на ссылку:';
-      const shareUrl = shareBase + encodeURIComponent(link) + '&text=' + encodeURIComponent(shareText);
+      const baseUrl = location.origin + location.pathname;
+      const link = baseUrl + '?w=' + wState.room;
+      const shareText = '🔐 Приглашаю в секретный чат Aegis (E2EE без серверов): ' + link;
       try { navigator.clipboard.writeText(link); } catch (e) {}
-      if (tg && typeof tg.openTelegramLink === 'function') {
-        tg.openTelegramLink(shareUrl);
-      } else {
-        window.open(shareUrl, '_blank');
+      if (navigator.share) {
+        navigator.share({ title: 'Aegis E2EE Чат', text: shareText, url: link }).catch(function() {});
+      } else if (tg && typeof tg.openTelegramLink === 'function') {
+        const shareBase = atob('aHR0cHM6Ly90Lm1lL3NoYXJlL3VybD91cmw9');
+        tg.openTelegramLink(shareBase + encodeURIComponent(link) + '&text=' + encodeURIComponent('🔐 Секретный чат Aegis (E2EE):'));
       }
-      toast('🔗 Ссылка-приглашение скопирована!');
+      toast('🔗 Универсальная ссылка скопирована! Откройте в любом мессенджере.');
       haptic();
     }
 
@@ -1036,17 +1045,28 @@
       haptic('err');
     }
 
+        function handleWhisperHide() {
+      document.body.classList.add('privacy-blur');
+      if (wState.room && wState.peerId) {
+        burnWhisper(false);
+      }
+    }
     document.addEventListener('visibilitychange', function() {
-      document.body.classList.toggle('privacy-blur', document.hidden);
+      if (document.hidden) handleWhisperHide();
+      else document.body.classList.remove('privacy-blur');
     });
+    window.addEventListener('pagehide', handleWhisperHide);
     window.addEventListener('beforeunload', function() {
       if (wState.room) burnWhisper(false);
     });
     setTimeout(function() {
-      const sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || new URLSearchParams(location.search).get('tgWebAppStartParam') || '';
-      if (sp && sp.indexOf('w_') === 0 && sp.length > 6) {
+      const qs = new URLSearchParams(location.search);
+      const directW = qs.get('w') || '';
+      const sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || qs.get('tgWebAppStartParam') || '';
+      const roomCode = directW || (sp.indexOf('w_') === 0 ? sp.slice(2) : '');
+      if (roomCode && roomCode.length > 4) {
         switchTab('whisper');
-        startWhisperSession(sp.slice(2), false);
+        startWhisperSession(roomCode, false);
       }
     }, 350);
 
