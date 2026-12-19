@@ -1014,9 +1014,9 @@ async function initWhisperCrypto() {
 
 async function decryptWhisperText(ivB64, ctB64) {
   const pt = await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: new Uint8Array(wBufToB64(ivB64)) },
+    { name: 'AES-GCM', iv: new Uint8Array(wB64ToBuf(ivB64)) },
     wState.aesKey,
-    wBufToB64(ctB64)
+    wB64ToBuf(ctB64)
   );
   const u8 = new Uint8Array(pt);
   const msgLen = new DataView(pt).getUint16(0, false);
@@ -1044,9 +1044,9 @@ async function encryptWhisperVoice(rawBuf) {
 
 async function decryptWhisperVoice(ivB64, ctB64) {
   const pt = await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: new Uint8Array(wBufToB64(ivB64)) },
+    { name: 'AES-GCM', iv: new Uint8Array(wB64ToBuf(ivB64)) },
     wState.aesKey,
-    wBufToB64(ctB64)
+    wB64ToBuf(ctB64)
   );
   const u8 = new Uint8Array(pt);
   const audioLen = new DataView(pt).getUint32(0, false);
@@ -1118,7 +1118,7 @@ function connectWhisperNet(brokerIdx) {
               try {
         let m = JSON.parse(raw);
         if (!m || !m.sid || m.sid === wState.myId) return;
-        if (m.t === 'chunk' && Number.isInteger(m.tot) && Number.isInteger(m.idx) && m.cid && typeof m.data === 'string' && m.tot > 1 && m.tot <= 32 && m.idx >= 0 && m.idx < m.tot) {
+          if (m.t === 'chunk' && Number.isInteger(m.tot) && Number.isInteger(m.idx) && m.cid && typeof m.data === 'string' && m.tot > 1 && m.tot <= 260 && m.idx >= 0 && m.idx < m.tot) {
           if (wState.peerId && m.sid !== wState.peerId) return;
           if (!(wState.rxChunks instanceof Map)) wState.rxChunks = new Map();
           const key = m.sid + ':' + m.cid;
@@ -1333,11 +1333,15 @@ function connectWhisperNet(brokerIdx) {
       return;
     }
             
-      wState.burned = false;
+            wState.burned = false;
       wState.room = roomCode;
       wState.myId = wGenId(10);
       wState.peerId = '';
       wState.aesKey = null;
+      wState.seenSeqs = new Map();
+      wState.rxChunks = new Map();
+      wState.txTailMs = 0;
+      wState.partialBlurOwner = '';
       const sel = document.getElementById('wTimerSel');
       wState.ttlSec = (sel && sel.value !== 'exit') ? (parseInt(sel.value, 10) || 0) : 0;
       const blurChk = document.getElementById('wBlurMode');
@@ -1362,10 +1366,10 @@ function connectWhisperNet(brokerIdx) {
             burnWhisper(false);
             toast('🚫 Комната уже закрыта или ссылка устарела');
           }
-        }, 3000);
+        }, 10000);
       }
       haptic('ok');
-        }
+    }
 
     function createWhisperRoom() {
       const code = wGenId(16);
@@ -1634,6 +1638,7 @@ function burnWhisper(fromRemote) {
 }
 
 function triggerAntiScreenshot() {
+  if (wState.mediaPrompt) return;
   if (!wState.room || !wState.peerId || wState.burned) return;
   const shield = document.getElementById('antiScreenShield');
   if (shield) {
@@ -1662,9 +1667,7 @@ const rtcState = {
 
 function hardenSdp(sdp) {
   if (!sdp) return '';
-  return sdp.split('\r\n').filter(function(line) {
-    return line.indexOf('a=msid:') !== 0 && line.indexOf('a=ssrc:') !== 0;
-  }).map(function(line) {
+  return sdp.split('\r\n').map(function(line) {
     if (line.indexOf('a=fmtp:111 ') === 0) return line + ';usedtx=0;cbr=1';
     return line;
   }).join('\r\n');
@@ -1772,9 +1775,9 @@ async function startWhisperCall(withVideo) {
     rtcState.localStream.getTracks().forEach(function(tr) {
       rtcState.pc.addTrack(tr, rtcState.localStream);
     });
-    const offer = await rtcState.pc.createOffer();
+        const offer = await rtcState.pc.createOffer();
+    await rtcState.pc.setLocalDescription(offer);
     const safeOffer = { type: offer.type, sdp: hardenSdp(offer.sdp) };
-    await rtcState.pc.setLocalDescription(safeOffer);
     await sendRtcSignal({ kind: 'offer', sdp: safeOffer, video: !!withVideo });
     haptic();
   } catch (err) {
@@ -1823,9 +1826,9 @@ async function acceptWhisperCall() {
       const c = rtcState.pendingIce.shift();
       try { await rtcState.pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {}
     }
-    const ans = await rtcState.pc.createAnswer();
+        const ans = await rtcState.pc.createAnswer();
+    await rtcState.pc.setLocalDescription(ans);
     const safeAns = { type: ans.type, sdp: hardenSdp(ans.sdp) };
-    await rtcState.pc.setLocalDescription(safeAns);
     await sendRtcSignal({ kind: 'answer', sdp: safeAns });
     haptic('ok');
   } catch (err) {
@@ -1853,7 +1856,7 @@ function endWhisperCall(notifyPeer) {
   resetRtcUI();
 }
 
-function toggleRtcMic() {
+function toggleRtcMute() {
   if (!rtcState.localStream) return;
   rtcState.micMuted = !rtcState.micMuted;
   rtcState.localStream.getAudioTracks().forEach(function(tr) { tr.enabled = !rtcState.micMuted; });
@@ -1954,9 +1957,7 @@ async function handleWhisperRtcSignal(ivB64, ctB64) {
         triggerAntiScreenshot();
       }
     });
-    document.addEventListener('touchstart', function(e) {
-      if (e.touches && e.touches.length > 1) triggerAntiScreenshot();
-    }, { passive: true });
+    
     (function bindFeedObserver() {
       const feed = document.getElementById('whisperFeed');
       if (!feed || typeof MutationObserver === 'undefined') return;
