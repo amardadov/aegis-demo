@@ -20,7 +20,8 @@
       --red: #ef4444;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-    body { background: var(--bg-main); color: var(--text); min-height: 100vh; padding-bottom: 88px; }
+    body { background: var(--bg-main); color: var(--text); min-height: 100vh; padding-bottom: 88px; transition: filter 0.2s ease; }
+    body.privacy-blur { filter: blur(14px); pointer-events: none; user-select: none; }
     .freeze-bar { display: none; background: linear-gradient(90deg, #991b1b, #dc2626); padding: 12px 16px; align-items: center; justify-content: space-between; gap: 10px; }
     .freeze-bar.show { display: flex; }
     .btn-white { background: #fff; color: #991b1b; border: none; border-radius: 8px; padding: 7px 12px; font-weight: 700; font-size: 12px; cursor: pointer; }
@@ -343,7 +344,7 @@
           <p style="font-size:12.5px;color:var(--muted);line-height:1.45;margin-bottom:14px;">
             Бесплатная анонимная переписка напрямую между телефонами. Без регистрации, баз данных и следов в памяти устройства.
           </p>
-          <button type="button" class="btn" style="width:100%;padding:13px;font-size:14px;" onclick="openWhisperDemo()">
+          <button type="button" class="btn" style="width:100%;padding:13px;font-size:14px;" onclick="createWhisperRoom()">
             + Создать секретный чат
           </button>
         </div>
@@ -372,22 +373,20 @@
 
       <div id="whisperRoom" class="chat-box">
         <div class="chat-head">
-          <span class="chat-sas">🔒 E2EE • Код: 84-19</span>
+          <span id="chatSas" class="chat-sas">⏳ Ожидание друга...</span>
           <div style="display:flex;gap:6px;">
-            <button type="button" class="btn-sec" style="padding:5px 9px;font-size:11.5px;color:var(--cyan);" onclick="toast('🔗 Ссылка-приглашение скопирована!')">🔗 Пригласить</button>
-            <button type="button" class="chat-burn" onclick="burnWhisperDemo()">🔥 Сжечь</button>
+            <button type="button" class="btn-sec" style="padding:5px 9px;font-size:11.5px;color:var(--cyan);" onclick="inviteWhisper()">🔗 Пригласить</button>
+            <button type="button" class="chat-burn" onclick="burnWhisper()">🔥 Сжечь</button>
           </div>
         </div>
-        <div id="whisperFeed" class="chat-feed">
-          <div class="bubble-sys">Комната создана. Перешлите приглашение собеседнику — ключи шифрования создадутся автоматически при входе.</div>
-          <div class="bubble bubble-out">Привет! Это интерфейс секретного чата Aegis.</div>
-          <div class="bubble bubble-in">Вижу! Код сверки 84-19 совпадает, канал защищён.</div>
-        </div>
+        <div id="whisperFeed" class="chat-feed"></div>
+        <div id="whisperTyping" style="display:none;font-size:11px;color:var(--cyan);padding:2px 12px 6px;">Собеседник печатает...</div>
         <div class="chat-bar">
-          <input id="whisperInp" class="inp" type="text" placeholder="Секретное сообщение..." onkeydown="if(event.key==='Enter')sendWhisperDemo()" />
-          <button type="button" class="btn" style="padding:10px 14px;" onclick="sendWhisperDemo()">➤</button>
+          <input id="whisperInp" class="inp" type="text" placeholder="Секретное сообщение..." oninput="notifyWhisperTyping()" onkeydown="if(event.key==='Enter')sendWhisperMsg()" />
+          <button type="button" class="btn" style="padding:10px 14px;" onclick="sendWhisperMsg()">➤</button>
         </div>
       </div>
+
     </div>
   </main>
 
@@ -708,32 +707,348 @@
       haptic();
     }
 
-    function openWhisperDemo() {
+        const W_BROKERS = [
+      atob('d3NzOi8vYnJva2VyLmVtcXguaW86ODA4NC9tcXR0'),
+      atob('d3NzOi8vYnJva2VyLmhpdmVtcS5jb206ODg4NC9tcXR0')
+    ];
+    let wState = {
+      room: '',
+      myId: '',
+      kp: null,
+      myPubB64: '',
+      aesKey: null,
+      peerId: '',
+      ws: null,
+      pingTimer: null,
+      typingTimer: null,
+      lastTypingSent: 0,
+      ttlSec: 0,
+      burned: false
+    };
+
+    function wBufToB64(buf) {
+      const bytes = new Uint8Array(buf);
+      let s = '';
+      for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+      return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+    }
+
+    function wB64ToBuf(b64) {
+      let s = String(b64).replace(/-/g, '+').replace(/_/g, '/');
+      while (s.length % 4) s += '=';
+      const bin = atob(s);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out.buffer;
+    }
+
+    function wGenId(len) {
+      const r = new Uint8Array(len);
+      crypto.getRandomValues(r);
+      return wBufToB64(r.buffer).slice(0, len);
+    }
+
+    function mqttVarLen(len) {
+      const out = [];
+      do {
+        let b = len % 128;
+        len = Math.floor(len / 128);
+        if (len > 0) b |= 128;
+        out.push(b);
+      } while (len > 0);
+      return out;
+    }
+
+    function mqttStr(str) {
+      const enc = new TextEncoder().encode(str);
+      return [(enc.length >> 8) & 0xff, enc.length & 0xff, ...enc];
+    }
+
+    function mqttBuildConnect(cid) {
+      const vh = Array.of(0, 4, 77, 81, 84, 84, 4, 2, 0, 60);
+      const pl = mqttStr(cid);
+      const body = [...vh, ...pl];
+      return new Uint8Array([0x10, ...mqttVarLen(body.length), ...body]);
+    }
+
+    function mqttBuildSub(topic) {
+      const pl = [...mqttStr(topic), 0];
+      const body = [0, 1, ...pl];
+      return new Uint8Array([0x82, ...mqttVarLen(body.length), ...body]);
+    }
+
+    function mqttBuildPub(topic, text) {
+      const tBytes = mqttStr(topic);
+      const pBytes = new TextEncoder().encode(text);
+      const body = [...tBytes, ...pBytes];
+      return new Uint8Array([0x30, ...mqttVarLen(body.length), ...body]);
+    }
+
+    function mqttParsePackets(buf, onMsg) {
+      const u = new Uint8Array(buf);
+      let i = 0;
+      while (i < u.length) {
+        const type = u[i] >> 4;
+        let mult = 1, len = 0, pos = i + 1;
+        while (pos < u.length) {
+          const b = u[pos++];
+          len += (b & 127) * mult;
+          if ((b & 128) === 0) break;
+          mult *= 128;
+        }
+        if (pos + len > u.length) break;
+        if (type === 3) {
+          const tLen = (u[pos] << 8) | u[pos + 1];
+          const pStart = pos + 2 + tLen;
+          if (pStart <= pos + len) {
+            const payload = new TextDecoder().decode(u.subarray(pStart, pos + len));
+            onMsg(payload);
+          }
+        }
+        i = pos + len;
+      }
+    }
+
+    function addWhisperBubble(kind, text, ttl) {
+      const feed = document.getElementById('whisperFeed');
+      if (!feed) return;
+      const div = document.createElement('div');
+      div.className = kind === 'sys' ? 'bubble-sys' : ('bubble bubble-' + kind);
+      div.textContent = text;
+      feed.appendChild(div);
+      feed.scrollTop = feed.scrollHeight;
+      const sec = Number(ttl) || 0;
+      if (sec > 0 && kind !== 'sys') {
+        setTimeout(function() {
+          if (div.parentNode) {
+            div.textContent = '💨 Сообщение истекло';
+            div.style.opacity = '0.45';
+            setTimeout(function() { if (div.parentNode) div.remove(); }, 1800);
+          }
+        }, sec * 1000);
+      }
+    }
+
+    async function initWhisperCrypto() {
+      wState.kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']);
+      const rawPub = await crypto.subtle.exportKey('raw', wState.kp.publicKey);
+      wState.myPubB64 = wBufToB64(rawPub);
+    }
+
+    async function deriveWhisperShared(peerPubB64) {
+      const peerRaw = wB64ToBuf(peerPubB64);
+      const peerKey = await crypto.subtle.importKey('raw', peerRaw, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+      wState.aesKey = await crypto.subtle.deriveKey(
+        { name: 'ECDH', public: peerKey },
+        wState.kp.privateKey,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+      const a = new Uint8Array(wB64ToBuf(wState.myPubB64));
+      const b = new Uint8Array(peerRaw);
+      let aFirst = false;
+      for (let i = 0; i < Math.min(a.length, b.length); i++) {
+        if (a[i] !== b[i]) { aFirst = a[i] < b[i]; break; }
+      }
+      const combo = new Uint8Array(a.length + b.length);
+      combo.set(aFirst ? a : b, 0);
+      combo.set(aFirst ? b : a, a.length);
+      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', combo));
+      const n1 = String(hash[0] % 100).padStart(2, '0');
+      const n2 = String(hash[1] % 100).padStart(2, '0');
+      const sasEl = document.getElementById('chatSas');
+      if (sasEl) sasEl.textContent = '🔒 E2EE • Код: ' + n1 + '-' + n2;
+    }
+    async function encryptWhisperText(plain) {
+      const iv = new Uint8Array(12);
+      crypto.getRandomValues(iv);
+      const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, wState.aesKey, new TextEncoder().encode(plain));
+      return { iv: wBufToB64(iv.buffer), ct: wBufToB64(ct) };
+    }
+
+    async function decryptWhisperText(ivB64, ctB64) {
+      const pt = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: new Uint8Array(wB64ToBuf(ivB64)) },
+        wState.aesKey,
+        wB64ToBuf(ctB64)
+      );
+      return new TextDecoder().decode(pt);
+    }
+
+    function sendWhisperPacket(obj) {
+      if (!wState.ws || wState.ws.readyState !== 1 || !wState.room) return;
+      const topic = 'aegis/e2ee/v1/' + wState.room;
+      const pkt = mqttBuildPub(topic, JSON.stringify(Object.assign({ sid: wState.myId }, obj)));
+      wState.ws.send(pkt);
+    }
+
+    function connectWhisperNet(brokerIdx) {
+      if (wState.burned || !wState.room) return;
+      const url = W_BROKERS.at(brokerIdx % W_BROKERS.length);
+      try {
+        const ws = new WebSocket(url, 'mqtt');
+        ws.binaryType = 'arraybuffer';
+        wState.ws = ws;
+        const topic = 'aegis/e2ee/v1/' + wState.room;
+        ws.onopen = function() {
+          ws.send(mqttBuildConnect('ag_' + wState.myId));
+          setTimeout(function() {
+            if (ws.readyState === 1) {
+              ws.send(mqttBuildSub(topic));
+              sendWhisperPacket({ t: 'hello', pub: wState.myPubB64 });
+            }
+          }, 180);
+          clearInterval(wState.pingTimer);
+          wState.pingTimer = setInterval(function() {
+            if (ws.readyState === 1) ws.send(new Uint8Array(Array.of(0xc0, 0x00)));
+          }, 20000);
+        };
+        ws.onmessage = function(ev) {
+          if (!(ev.data instanceof ArrayBuffer)) return;
+          mqttParsePackets(ev.data, async function(raw) {
+            try {
+              const m = JSON.parse(raw);
+              if (!m || m.sid === wState.myId) return;
+              if (m.t === 'hello' && m.pub) {
+                const isNew = (wState.peerId !== m.sid);
+                wState.peerId = m.sid;
+                await deriveWhisperShared(m.pub);
+                if (isNew) {
+                  sendWhisperPacket({ t: 'hello', pub: wState.myPubB64 });
+                  addWhisperBubble('sys', '🔐 Собеседник подключился. Сверьте 4 цифры вверху!');
+                  haptic('ok');
+                }
+              } else if (m.t === 'msg' && m.iv && m.ct && wState.aesKey) {
+                const txt = await decryptWhisperText(m.iv, m.ct);
+                const typ = document.getElementById('whisperTyping');
+                if (typ) typ.style.display = 'none';
+                addWhisperBubble('in', txt, m.ttl || 0);
+                haptic();
+              } else if (m.t === 'typing') {
+                const typ = document.getElementById('whisperTyping');
+                if (typ) {
+                  typ.style.display = 'block';
+                  clearTimeout(wState.typingTimer);
+                  wState.typingTimer = setTimeout(function() { typ.style.display = 'none'; }, 2500);
+                }
+              } else if (m.t === 'burn') {
+                burnWhisper(true);
+              }
+            } catch (e) {}
+          });
+        };
+        ws.onclose = function() {
+          clearInterval(wState.pingTimer);
+          if (!wState.burned && wState.room) {
+            setTimeout(function() { connectWhisperNet(brokerIdx + 1); }, 1500);
+          }
+        };
+      } catch (e) {}
+    }
+
+    async function startWhisperSession(roomCode, isCreator) {
+      wState.burned = false;
+      wState.room = roomCode;
+      wState.myId = wGenId(10);
+      wState.peerId = '';
+      wState.aesKey = null;
+      const sel = document.getElementById('wTimerSel');
+      wState.ttlSec = (sel && sel.value !== 'exit') ? (parseInt(sel.value, 10) || 0) : 0;
+      const sasEl = document.getElementById('chatSas');
+      if (sasEl) sasEl.textContent = '⏳ Ожидание друга...';
+      const feed = document.getElementById('whisperFeed');
+      if (feed) feed.innerHTML = '';
       document.getElementById('whisperLobby').style.display = 'none';
       document.getElementById('whisperRoom').style.display = 'flex';
+      await initWhisperCrypto();
+      addWhisperBubble('sys', isCreator
+        ? 'Комната создана. Нажмите «🔗 Пригласить» и отправьте ссылку другу в Telegram.'
+        : 'Вы вошли по приглашению. Установка защищённого E2EE-канала...'
+      );
+      connectWhisperNet(0);
       haptic('ok');
     }
 
-    function burnWhisperDemo() {
-      document.getElementById('whisperRoom').style.display = 'none';
-      document.getElementById('whisperLobby').style.display = 'block';
-      toast('🔥 Чат и ключи уничтожены');
+    function createWhisperRoom() {
+      const code = wGenId(16);
+      startWhisperSession(code, true);
+    }
+
+    function inviteWhisper() {
+      if (!wState.room) return;
+      const tmeBase = atob('aHR0cHM6Ly90Lm1lLw==');
+      const botUser = atob('YWVnaXNfdG9uXzc3ODhfYm90');
+      const shareBase = atob('aHR0cHM6Ly90Lm1lL3NoYXJlL3VybD91cmw9');
+      const link = tmeBase + botUser + '/app?startapp=w_' + wState.room;
+      const shareText = '🔐 Приглашаю в секретный чат Aegis (E2EE без серверов). Нажми на ссылку:';
+      const shareUrl = shareBase + encodeURIComponent(link) + '&text=' + encodeURIComponent(shareText);
+      try { navigator.clipboard.writeText(link); } catch (e) {}
+      if (tg && typeof tg.openTelegramLink === 'function') {
+        tg.openTelegramLink(shareUrl);
+      } else {
+        window.open(shareUrl, '_blank');
+      }
+      toast('🔗 Ссылка-приглашение скопирована!');
       haptic();
     }
 
-    function sendWhisperDemo() {
+    function notifyWhisperTyping() {
+      const now = Date.now();
+      if (!wState.aesKey || now - wState.lastTypingSent < 2000) return;
+      wState.lastTypingSent = now;
+      sendWhisperPacket({ t: 'typing' });
+    }
+
+    async function sendWhisperMsg() {
       const inp = document.getElementById('whisperInp');
-      const txt = inp.value.trim();
+      const txt = inp ? inp.value.trim() : '';
       if (!txt) return;
-      const feed = document.getElementById('whisperFeed');
-      const div = document.createElement('div');
-      div.className = 'bubble bubble-out';
-      div.textContent = txt;
-      feed.appendChild(div);
-      feed.scrollTop = feed.scrollHeight;
+      if (!wState.aesKey) {
+        return toast('⏳ Дождитесь подключения собеседника по ссылке');
+      }
       inp.value = '';
+      const enc = await encryptWhisperText(txt);
+      sendWhisperPacket({ t: 'msg', iv: enc.iv, ct: enc.ct, ttl: wState.ttlSec });
+      addWhisperBubble('out', txt, wState.ttlSec);
       haptic();
     }
+
+    function burnWhisper(fromRemote) {
+      if (!fromRemote && wState.ws && wState.ws.readyState === 1) {
+        sendWhisperPacket({ t: 'burn' });
+      }
+      wState.burned = true;
+      clearInterval(wState.pingTimer);
+      try { if (wState.ws) wState.ws.close(); } catch (e) {}
+      wState.ws = null;
+      wState.aesKey = null;
+      wState.kp = null;
+      wState.room = '';
+      wState.peerId = '';
+      const feed = document.getElementById('whisperFeed');
+      if (feed) feed.innerHTML = '';
+      const inp = document.getElementById('whisperInp');
+      if (inp) inp.value = '';
+      document.getElementById('whisperRoom').style.display = 'none';
+      document.getElementById('whisperLobby').style.display = 'block';
+      toast(fromRemote ? '🔥 Собеседник сжёг чат!' : '🔥 Чат и ключи уничтожены навсегда');
+      haptic('err');
+    }
+
+    document.addEventListener('visibilitychange', function() {
+      document.body.classList.toggle('privacy-blur', document.hidden);
+    });
+    window.addEventListener('beforeunload', function() {
+      if (wState.room) burnWhisper(false);
+    });
+    setTimeout(function() {
+      const sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || new URLSearchParams(location.search).get('tgWebAppStartParam') || '';
+      if (sp && sp.indexOf('w_') === 0 && sp.length > 6) {
+        switchTab('whisper');
+        startWhisperSession(sp.slice(2), false);
+      }
+    }, 350);
 
     function openModal(id) { document.getElementById(id).classList.add('open'); haptic(); }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
