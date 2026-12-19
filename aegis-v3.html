@@ -1214,7 +1214,7 @@ function connectWhisperNet(brokerIdx) {
           }
         }
       } catch (e) {
-        if (wState.peerId && !wState.burned) toast('⚠️ Ошибка приёма пакета: ' + (e && e.name ? e.name : 'net'));
+                if (wState.peerId && !wState.burned) toast('⚠️ ' + (e && e.message ? e.message : String(e)));
               }
       });
     };
