@@ -1406,10 +1406,20 @@ function connectWhisperNet(brokerIdx) {
     isHolding = true;
     try {
       const hasLive = stream && stream.active && stream.getAudioTracks().some(function(t) { return t.readyState === 'live'; });
-      if (!hasLive) {
+            if (!hasLive) {
         requesting = true;
-        const newStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-        requesting = false;
+        wState.mediaPrompt = true;
+        clearTimeout(wState.mediaPromptTimer);
+        wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 10000);
+        let newStream = null;
+        try {
+          newStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+        } finally {
+          requesting = false;
+          clearTimeout(wState.mediaPromptTimer);
+          wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 1000);
+        }
+
         if (wState.burned) {
           try { newStream.getTracks().forEach(function(tr) { tr.stop(); }); } catch (err) {}
           return;
@@ -1577,6 +1587,7 @@ function triggerAntiScreenshot() {
 }
 
 function handleWhisperHide() {
+  if (wState.mediaPrompt) return;
   if (typeof endWhisperCall === 'function') endWhisperCall(false);
   document.body.classList.add('privacy-blur');
   triggerAntiScreenshot();
