@@ -99,6 +99,9 @@
     .info-block { background: var(--bg-input); border: 1px solid var(--border); border-radius: 12px; padding: 11px; margin-bottom: 9px; }
     .info-block h4 { font-size: 13px; color: var(--cyan); margin-bottom: 4px; }
     .info-block p { font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .chat-feed.blur-mode .bubble { filter: blur(6px); transition: filter 0.12s ease; user-select: none; }
+    .chat-feed.blur-mode.peek .bubble { filter: none; }
+    .chat-room-code { font-family: monospace; font-size: 11px; color: var(--cyan); background: rgba(14, 165, 233, 0.12); border: 1px solid rgba(14, 165, 233, 0.35); border-radius: 7px; padding: 3px 7px; cursor: pointer; }
 
   </style>
 </head>
@@ -344,18 +347,22 @@
           <p style="font-size:12.5px;color:var(--muted);line-height:1.45;margin-bottom:14px;">
             Бесплатная анонимная переписка напрямую между телефонами. Без регистрации, баз данных и следов в памяти устройства.
           </p>
-          <button type="button" class="btn" style="width:100%;padding:13px;font-size:14px;" onclick="createWhisperRoom()">
+                    <button type="button" class="btn" style="width:100%;padding:13px;font-size:14px;" onclick="createWhisperRoom()">
             + Создать секретный чат
           </button>
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <input id="wJoinCode" class="inp" type="text" placeholder="Или введите код комнаты..." style="padding:9px 11px;font-size:12.5px;" onkeydown="if(event.key==='Enter')joinWhisperByCode()" />
+            <button type="button" class="btn-sec" style="padding:9px 13px;font-size:12.5px;white-space:nowrap;" onclick="joinWhisperByCode()">Войти</button>
+          </div>
         </div>
 
         <div class="card">
           <div class="whisper-setting">
             <div>
-              <div style="font-size:13px;font-weight:700;">Скрывать мой IP-адрес</div>
-              <div style="font-size:11px;color:var(--muted);">Защита от определения местоположения</div>
+              <div style="font-size:13px;font-weight:700;">Размывать текст в чате</div>
+              <div style="font-size:11px;color:var(--muted);">Видно только при удержании пальцем</div>
             </div>
-            <input type="checkbox" id="wHideIp" checked style="width:18px;height:18px;accent-color:#0ea5e9;" />
+            <input type="checkbox" id="wBlurMode" style="width:18px;height:18px;accent-color:#0ea5e9;" />
           </div>
           <div class="whisper-setting">
             <div>
@@ -373,12 +380,17 @@
 
       <div id="whisperRoom" class="chat-box">
         <div class="chat-head">
-          <span id="chatSas" class="chat-sas">⏳ Ожидание друга...</span>
-          <div style="display:flex;gap:6px;">
-            <button type="button" class="btn-sec" style="padding:5px 9px;font-size:11.5px;color:var(--cyan);" onclick="inviteWhisper()">🔗 Пригласить</button>
+          <div style="display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap;">
+            <span id="chatSas" class="chat-sas">⏳ Ожидание...</span>
+            <span id="chatRoomCode" class="chat-room-code" title="Нажмите, чтобы скопировать код" onclick="copyWhisperCode()"></span>
+          </div>
+          <div style="display:flex;gap:5px;flex-shrink:0;">
+            <button type="button" id="btnPeekToggle" class="btn-sec" style="padding:5px 8px;font-size:12px;" title="Вкл/выкл размытие текста" onclick="toggleWhisperBlur()">👁️</button>
+            <button type="button" class="btn-sec" style="padding:5px 8px;font-size:11.5px;color:var(--cyan);" onclick="inviteWhisper()">🔗</button>
             <button type="button" class="chat-burn" onclick="burnWhisper()">🔥 Сжечь</button>
           </div>
         </div>
+
         <div id="whisperFeed" class="chat-feed"></div>
         <div id="whisperTyping" style="display:none;font-size:11px;color:var(--cyan);padding:2px 12px 6px;">Собеседник печатает...</div>
         <div class="chat-bar">
@@ -958,6 +970,47 @@
       } catch (e) {}
     }
 
+        function applyWhisperBlurUI(isBlur) {
+      const feed = document.getElementById('whisperFeed');
+      const chk = document.getElementById('wBlurMode');
+      const btn = document.getElementById('btnPeekToggle');
+      if (chk) chk.checked = !!isBlur;
+      if (feed) {
+        feed.classList.toggle('blur-mode', !!isBlur);
+        feed.classList.remove('peek');
+      }
+      if (btn) btn.textContent = isBlur ? '🙈' : '👁️';
+    }
+
+    function toggleWhisperBlur() {
+      const feed = document.getElementById('whisperFeed');
+      const next = feed ? !feed.classList.contains('blur-mode') : true;
+      applyWhisperBlurUI(next);
+      toast(next ? '🙈 Размытие включено: удерживайте палец на чате, чтобы читать' : '👁️ Текст в чате открыт');
+      haptic();
+    }
+
+    function copyWhisperCode() {
+      if (!wState.room) return;
+      try { navigator.clipboard.writeText(wState.room); } catch (e) {}
+      toast('📋 Код комнаты скопирован: ' + wState.room);
+      haptic();
+    }
+
+    function joinWhisperByCode() {
+      const inp = document.getElementById('wJoinCode');
+      let raw = inp ? inp.value.trim() : '';
+      if (!raw) return toast('Введите код комнаты или вставьте ссылку');
+      if (raw.indexOf('w=') !== -1) {
+        raw = raw.split('w=')[1].split('&')[0];
+      } else if (raw.indexOf('w_') !== -1) {
+        raw = raw.split('w_')[1].split('&')[0];
+      }
+      if (raw.length < 6) return toast('⚠️ Слишком короткий код комнаты');
+      if (inp) inp.value = '';
+      startWhisperSession(raw, false);
+    }
+
     async function startWhisperSession(roomCode, isCreator) {
       wState.burned = false;
       wState.room = roomCode;
@@ -966,16 +1019,20 @@
       wState.aesKey = null;
       const sel = document.getElementById('wTimerSel');
       wState.ttlSec = (sel && sel.value !== 'exit') ? (parseInt(sel.value, 10) || 0) : 0;
+      const blurChk = document.getElementById('wBlurMode');
+      applyWhisperBlurUI(blurChk && blurChk.checked);
       const sasEl = document.getElementById('chatSas');
-      if (sasEl) sasEl.textContent = '⏳ Ожидание друга...';
+      if (sasEl) sasEl.textContent = '⏳ Ожидание...';
+      const codeEl = document.getElementById('chatRoomCode');
+      if (codeEl) codeEl.textContent = '#' + roomCode.slice(0, 6) + '…';
       const feed = document.getElementById('whisperFeed');
       if (feed) feed.innerHTML = '';
       document.getElementById('whisperLobby').style.display = 'none';
       document.getElementById('whisperRoom').style.display = 'flex';
       await initWhisperCrypto();
       addWhisperBubble('sys', isCreator
-        ? 'Комната создана. Нажмите «🔗 Пригласить» и отправьте ссылку другу в Telegram.'
-        : 'Вы вошли по приглашению. Установка защищённого E2EE-канала...'
+        ? 'Комната создана. Нажмите «🔗» для отправки ссылки или передайте код #' + roomCode.slice(0, 6) + '…'
+        : 'Вы вошли в комнату. Установка защищённого E2EE-канала...'
       );
       connectWhisperNet(0);
       haptic('ok');
@@ -985,6 +1042,19 @@
       const code = wGenId(16);
       startWhisperSession(code, true);
     }
+
+    (function bindWhisperPeek() {
+      const feed = document.getElementById('whisperFeed');
+      if (!feed) return;
+      const show = function() { if (feed.classList.contains('blur-mode')) feed.classList.add('peek'); };
+      const hide = function() { feed.classList.remove('peek'); };
+      feed.addEventListener('touchstart', show, { passive: true });
+      feed.addEventListener('touchend', hide);
+      feed.addEventListener('touchcancel', hide);
+      feed.addEventListener('mousedown', show);
+      feed.addEventListener('mouseup', hide);
+      feed.addEventListener('mouseleave', hide);
+    })();
 
         function inviteWhisper() {
       if (!wState.room) return;
