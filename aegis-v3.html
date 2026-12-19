@@ -397,33 +397,35 @@
             <span id="chatSas" class="chat-sas">⏳ Ожидание...</span>
             <span id="chatRoomCode" class="chat-room-code" title="Нажмите, чтобы скопировать код" onclick="copyWhisperCode()"></span>
           </div>
-                  <div style="display:flex;gap:5px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;">
-          <button type="button" id="btnCallAudio" class="btn-sec" style="padding:5px 8px;font-size:12px;" title="Защищённый аудиозвонок" onclick="startWhisperCall(false)">📞</button>
-          <button type="button" id="btnCallVideo" class="btn-sec" style="padding:5px 8px;font-size:12px;" title="Защищённый видеозвонок" onclick="startWhisperCall(true)">📹</button>
-          <button type="button" id="btnPeekToggle" class="btn-sec" style="padding:5px 8px;font-size:12px;" title="Временно показать чат" onclick="toggleWhisperPeek()">👁️</button>
-          <button type="button" id="btnPartialToggle" class="btn-sec" style="padding:5px 8px;font-size:12px;" title="Частичное размытие" onclick="togglePartialBlur()">🫧</button>
-          <button type="button" class="btn-sec" style="padding:5px 8px;font-size:11px;color:var(--cyan);" onclick="inviteWhisper()">🔗</button>
-          <button type="button" class="btn-sec chat-burn" onclick="burnWhisper()">🔥 Сжечь</button>
-        </div>
+                       <button type="button" class="btn-sec chat-burn" onclick="burnWhisper()">🔥 Сжечь</button>
+    </div>
+
+    <div id="rtcCallBox" style="display:none;background:rgba(10,14,23,0.96);border-bottom:1px solid rgba(56,189,248,0.28);padding:10px;text-align:center;">
+      <div id="rtcStatus" style="font-size:12px;color:var(--cyan);font-weight:700;margin-bottom:8px;">📡 E2EE Звонок...</div>
+      <div id="rtcVidWrap" style="display:none;position:relative;width:100%;max-height:240px;background:#000;border-radius:10px;overflow:hidden;margin-bottom:8px;">
+        <video id="rtcRemoteVid" autoplay playsinline style="width:100%;max-height:240px;object-fit:cover;display:block;"></video>
+        <video id="rtcLocalVid" autoplay playsinline muted style="position:absolute;bottom:8px;right:8px;width:74px;height:100px;object-fit:cover;border-radius:8px;border:1px solid var(--cyan);background:#111;"></video>
       </div>
-
-      <div id="rtcCallBox" style="display:none;background:rgba(10,14,23,0.96);border-bottom:1px solid rgba(56,189,248,0.25);padding:10px;text-align:center;">
-        <div id="rtcStatus" style="font-size:12px;color:var(--cyan);font-weight:700;margin-bottom:8px;">🔒 E2EE Звонок...</div>
-        <div id="rtcVidWrap" style="display:none;position:relative;width:100%;max-height:240px;background:#000;border-radius:10px;overflow:hidden;margin-bottom:8px;">
-          <video id="rtcRemoteVid" autoplay playsinline style="width:100%;max-height:240px;object-fit:cover;display:block;"></video>
-          <video id="rtcLocalVid" autoplay playsinline muted style="position:absolute;bottom:8px;right:8px;width:74px;height:100px;object-fit:cover;border-radius:8px;border:1px solid rgba(255,255,255,0.35);background:#111;"></video>
-        </div>
-        <audio id="rtcRemoteAudio" autoplay playsinline style="display:none;"></audio>
-        <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
-          <button type="button" id="btnRtcAccept" class="btn" style="display:none;padding:7px 14px;font-size:12px;background:#10b981;" onclick="acceptWhisperCall()">✅ Принять</button>
-          <button type="button" id="btnRtcMute" class="btn-sec" style="padding:7px 12px;font-size:12px;" onclick="toggleRtcMic()">🎙️ Микрофон</button>
-          <button type="button" id="btnRtcCam" class="btn-sec" style="display:none;padding:7px 12px;font-size:12px;" onclick="toggleRtcCam()">📷 Камера</button>
-          <button type="button" class="btn-sec chat-burn" style="padding:7px 14px;font-size:12px;" onclick="endWhisperCall(true)">📵 Завершить</button>
-        </div>
+      <audio id="rtcRemoteAudio" autoplay playsinline style="display:none;"></audio>
+      <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+        <button type="button" id="btnRtcAccept" class="btn" style="display:none;padding:7px 14px;font-size:12px;background:var(--green);color:#000;" onclick="acceptWhisperCall()">📞 Принять</button>
+        <button type="button" id="btnRtcMute" class="btn-sec" style="padding:7px 12px;font-size:12px;" onclick="toggleRtcMute()">🎙️ Микр</button>
+        <button type="button" id="btnRtcCam" class="btn-sec" style="display:none;padding:7px 12px;font-size:12px;" onclick="toggleRtcCam()">📷 Камера</button>
+        <button type="button" class="btn-sec chat-burn" style="padding:7px 14px;font-size:12px;" onclick="endWhisperCall(true)">📵 Сбросить</button>
       </div>
+    </div>
 
-      <div id="whisperFeed" class="chat-feed"></div>
-
+    <div style="display:flex;align-items:stretch;gap:8px;flex:1;min-height:0;padding-right:6px;">
+      <div id="whisperFeed" class="chat-feed" style="flex:1;min-width:0;"></div>
+      <div style="display:flex;flex-direction:column;gap:8px;padding-top:10px;flex-shrink:0;">
+        <button type="button" id="btnCallAudio" class="btn-sec" style="width:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center;font-size:15px;" title="Защищённый аудиозвонок" onclick="startWhisperCall(false)">📞</button>
+        <button type="button" id="btnCallVideo" class="btn-sec" style="width:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center;font-size:15px;" title="Защищённый видеозвонок" onclick="startWhisperCall(true)">🎥</button>
+        <button type="button" id="btnPeekToggle" class="btn-sec" style="width:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center;font-size:15px;" title="Временное размытие текста" onclick="toggleWhisperBlur()">👁️</button>
+        <button type="button" id="btnPartialToggle" class="btn-sec" style="width:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center;font-size:15px;" title="Частичное размытие (у обоих)" onclick="togglePartialBlurSync()">🛡️</button>
+        <button type="button" id="btnCallInvite" class="btn-sec" style="width:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--cyan);" title="Поделиться ссылкой" onclick="inviteWhisperPeer()">🔗</button>
+      </div>
+    </div>
+ 
         <div id="whisperTyping" style="display:none;font-size:11px;color:var(--cyan);padding:2px 12px 6px;">Собеседник печатает...</div>
               <div class="chat-bar">
         <button type="button" id="btnVoiceRec" class="btn-sec" style="padding:10px 12px;font-size:15px;flex-shrink:0;user-select:none;-webkit-user-select:none;" title="Удерживайте для записи голосового">🎤</button>
@@ -1056,9 +1058,33 @@ async function decryptWhisperVoice(ivB64, ctB64) {
 
     function sendWhisperPacket(obj) {
   if (!wState.ws || wState.ws.readyState !== 1 || !wState.topic) return;
+  const startTopic = wState.topic;
   wState.txSeq = (wState.txSeq || 0) + 1;
-  const pkt = mqttBuildPub(wState.topic, JSON.stringify(Object.assign({ sid: wState.myId, seq: wState.txSeq }, obj)));
-  wState.ws.send(pkt);
+  const seq = wState.txSeq;
+  const raw = JSON.stringify(Object.assign({ sid: wState.myId, seq: seq }, obj));
+  if (obj && obj.t === 'burn') {
+    wState.ws.send(mqttBuildPub(startTopic, raw));
+    return;
+  }
+  const now = Date.now();
+  let delay = Math.max(0, (wState.txTailMs || 0) - now);
+  if (raw.length <= 1200 && delay === 0) {
+    wState.ws.send(mqttBuildPub(startTopic, raw));
+    return;
+  }
+  const chunkSize = 1100;
+  const total = Math.max(1, Math.ceil(raw.length / chunkSize));
+  for (let i = 0; i < total; i++) {
+    const part = total === 1 ? raw : raw.slice(i * chunkSize, (i + 1) * chunkSize);
+    const wire = total === 1 ? part : JSON.stringify({ sid: wState.myId, t: 'chunk', cid: seq, idx: i, tot: total, data: part });
+    const sendAt = delay + i * 35;
+    setTimeout(function() {
+      if (wState.ws && wState.ws.readyState === 1 && wState.topic === startTopic && !wState.burned) {
+        wState.ws.send(mqttBuildPub(startTopic, wire));
+      }
+    }, sendAt);
+  }
+  wState.txTailMs = now + delay + total * 35;
 }
 
 function connectWhisperNet(brokerIdx) {
@@ -1084,10 +1110,28 @@ function connectWhisperNet(brokerIdx) {
     ws.onmessage = function(ev) {
       if (!(ev.data instanceof ArrayBuffer)) return;
       mqttParsePackets(ev.data, async function(raw) {
-        try {
-          const m = JSON.parse(raw);
+              try {
+        let m = JSON.parse(raw);
+        if (!m || !m.sid || m.sid === wState.myId) return;
+        if (m.t === 'chunk' && Number.isInteger(m.tot) && Number.isInteger(m.idx) && m.cid && typeof m.data === 'string' && m.tot > 1 && m.tot <= 32 && m.idx >= 0 && m.idx < m.tot) {
+          if (wState.peerId && m.sid !== wState.peerId) return;
+          if (!(wState.rxChunks instanceof Map)) wState.rxChunks = new Map();
+          const key = m.sid + ':' + m.cid;
+          let entry = wState.rxChunks.get(key);
+          if (!entry) {
+            if (wState.rxChunks.size > 12) wState.rxChunks.clear();
+            entry = { parts: new Map(), tot: m.tot };
+            wState.rxChunks.set(key, entry);
+          }
+          entry.parts.set(m.idx, m.data);
+          if (entry.parts.size < entry.tot) return;
+          let joined = '';
+          for (let k = 0; k < entry.tot; k++) joined += entry.parts.get(k) || '';
+          wState.rxChunks.delete(key);
+          m = JSON.parse(joined);
           if (!m || !m.sid || m.sid === wState.myId) return;
-          const pktSeq = Math.floor(Number(m.seq)) || 0;
+        }
+        const pktSeq = Math.floor(Number(m.seq)) || 0;
           if (m.t === 'hello' && m.pub) {
             const expectedSig = await signWhisperHello(wState.room, m.pub, m.sid);
             if (!m.sig || m.sig !== expectedSig) {
@@ -1165,7 +1209,8 @@ function connectWhisperNet(brokerIdx) {
     ws.onclose = function() {
       clearInterval(wState.pingTimer);
       if (!wState.burned && wState.topic) {
-        setTimeout(function() { connectWhisperNet(brokerIdx + 1); }, 1500);
+              const nextIdx = wState.peerId ? brokerIdx : (brokerIdx + 1);
+      setTimeout(function() { connectWhisperNet(nextIdx); }, 1500);
       }
     };
   } catch (e) {}
@@ -1694,12 +1739,22 @@ async function startWhisperCall(withVideo) {
   if (vw) vw.style.display = withVideo ? 'block' : 'none';
   if (camBtn) camBtn.style.display = withVideo ? 'inline-block' : 'none';
   if (stEl) stEl.textContent = withVideo ? '📹 Вызов (видео E2EE)...' : '📞 Вызов (аудио E2EE)...';
-  try {
-    const mediaOpts = withVideo ? { audio: { echoCancellation: true, noiseSuppression: true }, video: { facingMode: 'user', width: 640, height: 480 } } : { audio: { echoCancellation: true, noiseSuppression: true }, video: false };
-    rtcState.localStream = await navigator.mediaDevices.getUserMedia(mediaOpts);
+    try {
+  if (typeof window.killWhisperMic === 'function') window.killWhisperMic(); 
+    const mediaOpts = withVideo ? { audio: { echoCancellation: true, noiseSuppression: true }, video: { facingMode: 'user' } } : { audio: { echoCancellation: true, noiseSuppression: true }, video: false };
+    wState.mediaPrompt = true;
+    clearTimeout(wState.mediaPromptTimer);
+    wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 10000);
+    try {
+      rtcState.localStream = await navigator.mediaDevices.getUserMedia(mediaOpts);
+    } finally {
+      clearTimeout(wState.mediaPromptTimer);
+      wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 1000);
+    }
     if (withVideo) {
       const lv = document.getElementById('rtcLocalVid');
-      if (lv) lv.srcObject = rtcState.localStream;
+      if (lv) { lv.srcObject = rtcState.localStream; lv.play().catch(function() {}); }
+
     }
     rtcState.pc = createRtcPeer(withVideo);
     rtcState.localStream.getTracks().forEach(function(tr) {
@@ -1730,13 +1785,23 @@ async function acceptWhisperCall() {
   if (vw) vw.style.display = withVideo ? 'block' : 'none';
   if (camBtn) camBtn.style.display = withVideo ? 'inline-block' : 'none';
   if (stEl) stEl.textContent = '🔒 Соединение...';
-  try {
-    const mediaOpts = withVideo ? { audio: { echoCancellation: true, noiseSuppression: true }, video: { facingMode: 'user', width: 640, height: 480 } } : { audio: { echoCancellation: true, noiseSuppression: true }, video: false };
-    rtcState.localStream = await navigator.mediaDevices.getUserMedia(mediaOpts);
+    try {
+    if (typeof window.killWhisperMic === 'function') window.killWhisperMic();
+    const mediaOpts = withVideo ? { audio: { echoCancellation: true, noiseSuppression: true }, video: { facingMode: 'user' } } : { audio: { echoCancellation: true, noiseSuppression: true }, video: false };
+    wState.mediaPrompt = true;
+    clearTimeout(wState.mediaPromptTimer);
+    wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 10000);
+    try {
+      rtcState.localStream = await navigator.mediaDevices.getUserMedia(mediaOpts);
+    } finally {
+      clearTimeout(wState.mediaPromptTimer);
+      wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 1000);
+    }
     if (withVideo) {
       const lv = document.getElementById('rtcLocalVid');
-      if (lv) lv.srcObject = rtcState.localStream;
+      if (lv) { lv.srcObject = rtcState.localStream; lv.play().catch(function() {}); }
     }
+
     rtcState.pc = createRtcPeer(withVideo);
     rtcState.localStream.getTracks().forEach(function(tr) {
       rtcState.pc.addTrack(tr, rtcState.localStream);
