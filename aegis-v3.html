@@ -99,8 +99,11 @@
     .info-block { background: var(--bg-input); border: 1px solid var(--border); border-radius: 12px; padding: 11px; margin-bottom: 9px; }
     .info-block h4 { font-size: 13px; color: var(--cyan); margin-bottom: 4px; }
     .info-block p { font-size: 12px; color: var(--muted); line-height: 1.45; }
-    .chat-feed.blur-mode .bubble { filter: blur(6px); transition: filter 0.12s ease; user-select: none; }
+    .chat-feed, .bubble { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .chat-feed.blur-mode .bubble { filter: blur(6px); transition: filter 0.12s ease; }
     .chat-feed.blur-mode.peek .bubble { filter: none; }
+    .chat-feed.partial-blur .bubble:not(.is-last) { filter: blur(6px); transition: filter 0.12s ease; }
+    .chat-feed.partial-blur.peek .bubble { filter: none; }
     .chat-room-code { font-family: monospace; font-size: 11px; color: var(--cyan); background: rgba(14, 165, 233, 0.12); border: 1px solid rgba(14, 165, 233, 0.35); border-radius: 7px; padding: 3px 7px; cursor: pointer; }
 
   </style>
@@ -362,9 +365,18 @@
               <div style="font-size:13px;font-weight:700;">Размывать текст в чате</div>
               <div style="font-size:11px;color:var(--muted);">Видно только при удержании пальцем</div>
             </div>
-            <input type="checkbox" id="wBlurMode" style="width:18px;height:18px;accent-color:#0ea5e9;" />
+                    </div>
+
+        <div class="whisper-setting">
+          <div>
+            <div style="font-size:13px;font-weight:700;">Частичное размытие (у обоих)</div>
+            <div style="font-size:11px;color:var(--muted);">Открыто только последнее сообщение, история скрыта</div>
           </div>
-          <div class="whisper-setting">
+          <input type="checkbox" id="wPartialBlurMode" onchange="togglePartialBlurSync(this.checked)" style="width:18px;height:18px;accent-color:#0ea5e9;" />
+        </div>
+
+        <div class="whisper-setting">
+
             <div>
               <div style="font-size:13px;font-weight:700;">Автоудаление сообщений</div>
               <div style="font-size:11px;color:var(--muted);">Таймер жизни переписки</div>
@@ -385,10 +397,12 @@
             <span id="chatRoomCode" class="chat-room-code" title="Нажмите, чтобы скопировать код" onclick="copyWhisperCode()"></span>
           </div>
           <div style="display:flex;gap:5px;flex-shrink:0;">
-            <button type="button" id="btnPeekToggle" class="btn-sec" style="padding:5px 8px;font-size:12px;" title="Вкл/выкл размытие текста" onclick="toggleWhisperBlur()">👁️</button>
-            <button type="button" class="btn-sec" style="padding:5px 8px;font-size:11.5px;color:var(--cyan);" onclick="inviteWhisper()">🔗</button>
-            <button type="button" class="chat-burn" onclick="burnWhisper()">🔥 Сжечь</button>
-          </div>
+                    <button type="button" id="btnPeekToggle" class="btn-sec" style="padding:5px 8px;font-size:12px;" title="Полное размытие">👁️</button>
+        <button type="button" id="btnPartialToggle" class="btn-sec" style="padding:5px 8px;font-size:12px;" title="Частичное размытие (у обоих)" onclick="togglePartialBlurSync()">🌗</button>
+        <button type="button" class="btn-sec" style="padding:5px 8px;font-size:11px;color:var(--cyan);" onclick="inviteWhisper()">🔗</button>
+        <button type="button" class="btn-sec chat-burn" onclick="burnWhisper()">🔥 Сжечь</button>
+      </div>
+
         </div>
 
         <div id="whisperFeed" class="chat-feed"></div>
@@ -401,6 +415,11 @@
 
     </div>
   </main>
+<div id="antiScreenShield" style="display:none;position:fixed;inset:0;background:#000;z-index:999999;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:#fff;">
+  <div style="font-size:42px;margin-bottom:12px;">🛡️</div>
+  <div style="font-size:18px;font-weight:800;color:#ef4444;margin-bottom:8px;">Захват экрана заблокирован</div>
+  <div style="font-size:13px;color:#94a3b8;max-width:280px;">Обнаружена попытка скриншота или потери фокуса. Переписка и ключи шифрования уничтожены.</div>
+</div>
 
   <nav class="nav">
     <button id="nRadar" class="nav-btn active" onclick="switchTab('radar')"><span style="font-size:18px;">🛡️</span><span>Радар</span></button>
@@ -932,33 +951,37 @@
                 const isNew = !wState.peerId;
                 wState.peerId = m.sid;
                 await deriveWhisperShared(m.pub);
-                if (isNew) {
-                  sendWhisperPacket({ t: 'hello', pub: wState.myPubB64 });
-                  addWhisperBubble('sys', '🔐 Собеседник подключился. Комната закрыта для третьих лиц!');
-                  haptic('ok');
-                }
-              } else if (m.t === 'locked' && m.target === wState.myId) {
-                burnWhisper(false);
-                toast('🚫 Ссылка уже использована! Доступ закрыт.');
-                return;
+                          if (isNew) {
+            sendWhisperPacket({ t: 'hello', pub: wState.myPubB64 });
+            if (wState.partialBlur) sendWhisperPacket({ t: 'partial_blur', on: true });
+            addWhisperBubble('sys', '🔐 Собеседник подключился. Комната закрыта для третьих лиц!');
+            haptic('ok');
+          }
+        } else if (m.t === 'locked' && m.target === wState.myId) {
+          burnWhisper(false);
+          toast('🚫 Ссылка уже использована! Доступ закрыт.');
+          return;
 
-              } else if (m.t === 'msg' && m.iv && m.ct && wState.aesKey) {
-                const txt = await decryptWhisperText(m.iv, m.ct);
-                const typ = document.getElementById('whisperTyping');
-                if (typ) typ.style.display = 'none';
-                addWhisperBubble('in', txt, m.ttl || 0);
-                haptic();
-              } else if (m.t === 'typing') {
-                const typ = document.getElementById('whisperTyping');
-                if (typ) {
-                  typ.style.display = 'block';
-                  clearTimeout(wState.typingTimer);
-                  wState.typingTimer = setTimeout(function() { typ.style.display = 'none'; }, 2500);
-                }
-              } else if (m.t === 'burn') {
-                burnWhisper(true);
-              }
-            } catch (e) {}
+        } else if (m.t === 'msg' && m.iv && m.ct && wState.aesKey) {
+          const txt = await decryptWhisperText(m.iv, m.ct);
+          const typ = document.getElementById('whisperTyping');
+          if (typ) typ.style.display = 'none';
+          addWhisperBubble('in', txt, m.ttl || 0);
+          haptic();
+        } else if (m.t === 'typing') {
+          const typ = document.getElementById('whisperTyping');
+          if (typ) {
+            typ.style.display = 'block';
+            clearTimeout(wState.typingTimer);
+            wState.typingTimer = setTimeout(function() { typ.style.display = 'none'; }, 2500);
+          }
+        } else if (m.t === 'partial_blur') {
+          applyPartialBlurUI(!!m.on, true);
+        } else if (m.t === 'burn') {
+          burnWhisper(true);
+        }
+      } catch (e) {}
+
           });
         };
         ws.onclose = function() {
@@ -970,7 +993,49 @@
       } catch (e) {}
     }
 
-        function applyWhisperBlurUI(isBlur) {
+           function updateWhisperLastBubble() {
+      const feed = document.getElementById('whisperFeed');
+      if (!feed) return;
+      const bubbles = feed.querySelectorAll('.bubble');
+      bubbles.forEach(function(el, idx) {
+        el.classList.toggle('is-last', idx === bubbles.length - 1);
+      });
+    }
+
+    function applyPartialBlurUI(isOn, fromRemote) {
+      wState.partialBlur = !!isOn;
+      const feed = document.getElementById('whisperFeed');
+      const chk = document.getElementById('wPartialBlurMode');
+      const btn = document.getElementById('btnPartialToggle');
+      if (chk) chk.checked = wState.partialBlur;
+      if (btn) {
+        btn.style.borderColor = wState.partialBlur ? 'var(--cyan)' : '';
+        btn.style.color = wState.partialBlur ? 'var(--cyan)' : '';
+      }
+      if (feed) {
+        feed.classList.toggle('partial-blur', wState.partialBlur);
+        feed.classList.remove('peek');
+        updateWhisperLastBubble();
+      }
+      if (fromRemote && wState.room) {
+        addWhisperBubble('sys', wState.partialBlur ? '🌓 Собеседник включил частичное размытие (открыто только последнее сообщение)' : '☀️ Собеседник отключил частичное размытие');
+        haptic();
+      }
+    }
+
+    function togglePartialBlurSync(forcedState) {
+      const next = (typeof forcedState === 'boolean') ? forcedState : !wState.partialBlur;
+      applyPartialBlurUI(next, false);
+      if (wState.ws && wState.ws.readyState === 1) {
+        sendWhisperPacket({ t: 'partial_blur', on: next });
+        addWhisperBubble('sys', next ? '🌓 Вы включили частичное размытие у обоих' : '☀️ Вы отключили частичное размытие у обоих');
+      } else {
+        toast(next ? '🌓 Частичное размытие включится для обоих при входе' : '☀️ Частичное размытие выключено');
+      }
+      haptic();
+    }
+
+    function applyWhisperBlurUI(isBlur) {
       const feed = document.getElementById('whisperFeed');
       const chk = document.getElementById('wBlurMode');
       const btn = document.getElementById('btnPeekToggle');
@@ -980,7 +1045,7 @@
         feed.classList.remove('peek');
       }
       if (btn) btn.textContent = isBlur ? '🙈' : '👁️';
-    }
+    } 
 
     function toggleWhisperBlur() {
       const feed = document.getElementById('whisperFeed');
@@ -1115,20 +1180,47 @@
       haptic('err');
     }
 
-        function handleWhisperHide() {
-      document.body.classList.add('privacy-blur');
-      if (wState.room && wState.peerId) {
-        burnWhisper(false);
+            function triggerAntiScreenshot() {
+      if (!wState.room || !wState.peerId || wState.burned) return;
+      const shield = document.getElementById('antiScreenShield');
+      if (shield) {
+        shield.style.display = 'flex';
+        setTimeout(function() { shield.style.display = 'none'; }, 4000);
       }
+      burnWhisper(false);
     }
+
+    function handleWhisperHide() {
+      document.body.classList.add('privacy-blur');
+      triggerAntiScreenshot();
+    }
+
     document.addEventListener('visibilitychange', function() {
       if (document.hidden) handleWhisperHide();
       else document.body.classList.remove('privacy-blur');
     });
     window.addEventListener('pagehide', handleWhisperHide);
+    window.addEventListener('blur', triggerAntiScreenshot);
     window.addEventListener('beforeunload', function() {
       if (wState.room) burnWhisper(false);
     });
+    document.addEventListener('keyup', function(e) {
+      if (e.key === 'PrintScreen' || e.keyCode === 44) triggerAntiScreenshot();
+    });
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'PrintScreen' || e.keyCode === 44 || e.key === 'F12' || ((e.metaKey || e.ctrlKey) && e.shiftKey && Array.of('3', '4', '5', 's', 'S').includes(e.key))) {
+        triggerAntiScreenshot();
+      }
+    });
+    document.addEventListener('touchstart', function(e) {
+      if (e.touches && e.touches.length > 1) triggerAntiScreenshot();
+    }, { passive: true });
+    (function bindFeedObserver() {
+      const feed = document.getElementById('whisperFeed');
+      if (!feed || typeof MutationObserver === 'undefined') return;
+      new MutationObserver(function() { updateWhisperLastBubble(); }).observe(feed, { childList: true });
+    })();
+
     setTimeout(function() {
       const qs = new URLSearchParams(location.search);
       const directW = qs.get('w') || '';
