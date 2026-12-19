@@ -397,21 +397,40 @@
             <span id="chatSas" class="chat-sas">⏳ Ожидание...</span>
             <span id="chatRoomCode" class="chat-room-code" title="Нажмите, чтобы скопировать код" onclick="copyWhisperCode()"></span>
           </div>
-          <div style="display:flex;gap:5px;flex-shrink:0;">
-                    <button type="button" id="btnPeekToggle" class="btn-sec" style="padding:5px 8px;font-size:12px;" title="Полное размытие">👁️</button>
-        <button type="button" id="btnPartialToggle" class="btn-sec" style="padding:5px 8px;font-size:12px;" title="Частичное размытие (у обоих)" onclick="togglePartialBlurSync()">🌗</button>
-        <button type="button" class="btn-sec" style="padding:5px 8px;font-size:11px;color:var(--cyan);" onclick="inviteWhisper()">🔗</button>
-        <button type="button" class="btn-sec chat-burn" onclick="burnWhisper()">🔥 Сжечь</button>
+                  <div style="display:flex;gap:5px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;">
+          <button type="button" id="btnCallAudio" class="btn-sec" style="padding:5px 8px;font-size:12px;" title="Защищённый аудиозвонок" onclick="startWhisperCall(false)">📞</button>
+          <button type="button" id="btnCallVideo" class="btn-sec" style="padding:5px 8px;font-size:12px;" title="Защищённый видеозвонок" onclick="startWhisperCall(true)">📹</button>
+          <button type="button" id="btnPeekToggle" class="btn-sec" style="padding:5px 8px;font-size:12px;" title="Временно показать чат" onclick="toggleWhisperPeek()">👁️</button>
+          <button type="button" id="btnPartialToggle" class="btn-sec" style="padding:5px 8px;font-size:12px;" title="Частичное размытие" onclick="togglePartialBlur()">🫧</button>
+          <button type="button" class="btn-sec" style="padding:5px 8px;font-size:11px;color:var(--cyan);" onclick="inviteWhisper()">🔗</button>
+          <button type="button" class="btn-sec chat-burn" onclick="burnWhisper()">🔥 Сжечь</button>
+        </div>
       </div>
 
+      <div id="rtcCallBox" style="display:none;background:rgba(10,14,23,0.96);border-bottom:1px solid rgba(56,189,248,0.25);padding:10px;text-align:center;">
+        <div id="rtcStatus" style="font-size:12px;color:var(--cyan);font-weight:700;margin-bottom:8px;">🔒 E2EE Звонок...</div>
+        <div id="rtcVidWrap" style="display:none;position:relative;width:100%;max-height:240px;background:#000;border-radius:10px;overflow:hidden;margin-bottom:8px;">
+          <video id="rtcRemoteVid" autoplay playsinline style="width:100%;max-height:240px;object-fit:cover;display:block;"></video>
+          <video id="rtcLocalVid" autoplay playsinline muted style="position:absolute;bottom:8px;right:8px;width:74px;height:100px;object-fit:cover;border-radius:8px;border:1px solid rgba(255,255,255,0.35);background:#111;"></video>
         </div>
+        <audio id="rtcRemoteAudio" autoplay playsinline style="display:none;"></audio>
+        <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="btnRtcAccept" class="btn" style="display:none;padding:7px 14px;font-size:12px;background:#10b981;" onclick="acceptWhisperCall()">✅ Принять</button>
+          <button type="button" id="btnRtcMute" class="btn-sec" style="padding:7px 12px;font-size:12px;" onclick="toggleRtcMic()">🎙️ Микрофон</button>
+          <button type="button" id="btnRtcCam" class="btn-sec" style="display:none;padding:7px 12px;font-size:12px;" onclick="toggleRtcCam()">📷 Камера</button>
+          <button type="button" class="btn-sec chat-burn" style="padding:7px 14px;font-size:12px;" onclick="endWhisperCall(true)">📵 Завершить</button>
+        </div>
+      </div>
 
-        <div id="whisperFeed" class="chat-feed"></div>
+      <div id="whisperFeed" class="chat-feed"></div>
+
         <div id="whisperTyping" style="display:none;font-size:11px;color:var(--cyan);padding:2px 12px 6px;">Собеседник печатает...</div>
-        <div class="chat-bar">
-          <input id="whisperInp" class="inp" type="text" placeholder="Секретное сообщение..." oninput="notifyWhisperTyping()" onkeydown="if(event.key==='Enter')sendWhisperMsg()" />
-          <button type="button" class="btn" style="padding:10px 14px;" onclick="sendWhisperMsg()">➤</button>
-        </div>
+              <div class="chat-bar">
+        <button type="button" id="btnVoiceRec" class="btn-sec" style="padding:10px 12px;font-size:15px;flex-shrink:0;user-select:none;-webkit-user-select:none;" title="Удерживайте для записи голосового">🎤</button>
+        <input id="whisperInp" class="inp" type="text" placeholder="Секретное сообщение..." oninput="notifyWhisperTyping()" onkeydown="if(event.key==='Enter')sendWhisperMsg()">
+        <button type="button" class="btn" style="padding:10px 14px;" onclick="sendWhisperMsg()">➤</button>
+      </div>
+
       </div>
 
     </div>
@@ -842,30 +861,105 @@
     }
 
     function addWhisperBubble(kind, text, ttl) {
-      const feed = document.getElementById('whisperFeed');
-      if (!feed) return;
-      const div = document.createElement('div');
-      div.className = kind === 'sys' ? 'bubble-sys' : ('bubble bubble-' + kind);
-      div.textContent = text;
-      feed.appendChild(div);
-      feed.scrollTop = feed.scrollHeight;
-      const sec = Number(ttl) || 0;
-      if (sec > 0 && kind !== 'sys') {
-        setTimeout(function() {
-          if (div.parentNode) {
-            div.textContent = '💨 Сообщение истекло';
-            div.style.opacity = '0.45';
-            setTimeout(function() { if (div.parentNode) div.remove(); }, 1800);
-          }
-        }, sec * 1000);
+  const feed = document.getElementById('whisperFeed');
+  if (!feed) return;
+  const div = document.createElement('div');
+  div.className = kind === 'sys' ? 'bubble-sys' : ('bubble bubble-' + kind);
+  div.textContent = text;
+  feed.appendChild(div);
+  feed.scrollTop = feed.scrollHeight;
+  const sec = Number(ttl) || 0;
+  if (sec > 0 && kind !== 'sys') {
+    setTimeout(function() {
+      if (div.parentNode) {
+        div.textContent = '💨 Сообщение истекло';
+        div.style.opacity = '0.45';
+        setTimeout(function() { if (div.parentNode) div.remove(); }, 1800);
       }
-    }
+    }, sec * 1000);
+  }
+}
 
-    async function initWhisperCrypto() {
-      wState.kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']);
-      const rawPub = await crypto.subtle.exportKey('raw', wState.kp.publicKey);
-      wState.myPubB64 = wBufToB64(rawPub);
+function addWhisperVoiceBubble(kind, cleanBuf, durSec) {
+  const feed = document.getElementById('whisperFeed');
+  if (!feed) return;
+  const div = document.createElement('div');
+  div.className = 'bubble bubble-' + kind;
+  div.style.cursor = 'pointer';
+  let audioData = cleanBuf;
+  let played = false;
+  const labelSec = Math.max(1, Math.round(Number(durSec) || 1));
+  div.textContent = '🎤 Голосовое (' + labelSec + 'с) — нажмите для прослушивания (1 раз)';
+  function destroyVoice() {
+    if (audioData) {
+      try { new Uint8Array(audioData).fill(0); } catch (e) {}
+      audioData = null;
     }
+    if (div.parentNode) {
+      div.textContent = '🔥 Голосовое прослушано и уничтожено';
+      div.style.opacity = '0.45';
+      div.style.cursor = 'default';
+      setTimeout(function() { if (div.parentNode) div.remove(); }, 1500);
+    }
+  }
+  div.onclick = async function() {
+    if (played || !audioData) return;
+    played = true;
+    div.textContent = '🔊 Воспроизведение из RAM...';
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      if (ctx.state === 'suspended') await ctx.resume();
+      const copyBuf = audioData.slice(0);
+      const decoded = await ctx.decodeAudioData(copyBuf);
+      const src = ctx.createBufferSource();
+      src.buffer = decoded;
+      src.connect(ctx.destination);
+      src.onended = function() {
+        try {
+          for (let ch = 0; ch < decoded.numberOfChannels; ch++) {
+            decoded.getChannelData(ch).fill(0);
+          }
+          ctx.close();
+        } catch (e) {}
+        destroyVoice();
+      };
+      src.start(0);
+    } catch (e) {
+      destroyVoice();
+      toast('⚠️ Не удалось декодировать аудиоформат на этом устройстве');
+    }
+  };
+  feed.appendChild(div);
+  feed.scrollTop = feed.scrollHeight;
+}
+
+    async function deriveWhisperTopic(secret) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('aegis_topic_v2:' + secret));
+  const arr = Array.from(new Uint8Array(buf));
+  let hex = '';
+  for (let i = 0; i < arr.length; i++) {
+    hex += arr.at(i).toString(16).padStart(2, '0');
+  }
+  return 'aegis/v2/' + hex.slice(0, 32);
+}
+
+async function signWhisperHello(secret, pubB64, sid) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode('aegis_hmac_v2:' + secret), { name: 'HMAC', hash: 'SHA-256' }, false, Array.of('sign'));
+  const sigBuf = await crypto.subtle.sign('HMAC', key, enc.encode(pubB64 + ':' + sid));
+  return wBufToB64(sigBuf);
+}
+
+async function initWhisperCrypto() {
+  wState.kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, Array.of('deriveKey'));
+  const rawPub = await crypto.subtle.exportKey('raw', wState.kp.publicKey);
+  wState.myPubB64 = wBufToB64(rawPub);
+  wState.topic = await deriveWhisperTopic(wState.room);
+  wState.helloSig = await signWhisperHello(wState.room, wState.myPubB64, wState.myId);
+  wState.txSeq = 0;
+  wState.rxSeq = 0;
+}
 
     async function deriveWhisperShared(peerPubB64) {
       const peerRaw = wB64ToBuf(peerPubB64);
@@ -883,126 +977,199 @@
       for (let i = 0; i < Math.min(a.length, b.length); i++) {
         if (a[i] !== b[i]) { aFirst = a[i] < b[i]; break; }
       }
-      const combo = new Uint8Array(a.length + b.length);
-      combo.set(aFirst ? a : b, 0);
-      combo.set(aFirst ? b : a, a.length);
-      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', combo));
-      const n1 = String(hash[0] % 100).padStart(2, '0');
-      const n2 = String(hash[1] % 100).padStart(2, '0');
-      const sasEl = document.getElementById('chatSas');
-      if (sasEl) sasEl.textContent = '🔒 E2EE • Код: ' + n1 + '-' + n2;
-    }
-    async function encryptWhisperText(plain) {
-      const iv = new Uint8Array(12);
-      crypto.getRandomValues(iv);
-      const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, wState.aesKey, new TextEncoder().encode(plain));
-      return { iv: wBufToB64(iv.buffer), ct: wBufToB64(ct) };
-    }
+        const secBytes = new TextEncoder().encode(wState.room || '');
+  const combo = new Uint8Array(a.length + b.length + secBytes.length);
+  combo.set(aFirst ? a : b, 0);
+  combo.set(aFirst ? b : a, a.length);
+  combo.set(secBytes, a.length + b.length);
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', combo));
+  const glyphs = Array.of('🛡️', '⚡', '🦊', '🔑', '🧬', '🛰️', '🐺', '💎', '🔥', '🧊', '🦅', '🧿', '⚓', '🎯', '🪐', '🐉');
+  const e1 = glyphs.at(hash.at(0) % 16);
+  const e2 = glyphs.at(hash.at(1) % 16);
+  const e3 = glyphs.at(hash.at(2) % 16);
+  const e4 = glyphs.at(hash.at(3) % 16);
+  const n1 = String(hash.at(4) % 100).padStart(2, '0');
+  const n2 = String(hash.at(5) % 100).padStart(2, '0');
+  const sasEl = document.getElementById('chatSas');
+  if (sasEl) sasEl.textContent = '🔒 ' + e1 + e2 + e3 + e4 + ' ' + n1 + '-' + n2;
+}
 
-    async function decryptWhisperText(ivB64, ctB64) {
-      const pt = await crypto.subtle.decrypt(
-        { name: 'AES-GCM', iv: new Uint8Array(wB64ToBuf(ivB64)) },
-        wState.aesKey,
-        wB64ToBuf(ctB64)
-      );
-      return new TextDecoder().decode(pt);
-    }
+    async function encryptWhisperText(plain) {
+  const iv = new Uint8Array(12);
+  crypto.getRandomValues(iv);
+  const raw = new TextEncoder().encode(plain);
+  const safeRaw = raw.length > 65530 ? raw.subarray(0, 65530) : raw;
+  const totalLen = Math.ceil((safeRaw.length + 2) / 512) * 512;
+  const padded = new Uint8Array(totalLen);
+  crypto.getRandomValues(padded);
+  new DataView(padded.buffer).setUint16(0, safeRaw.length, false);
+  padded.set(safeRaw, 2);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, wState.aesKey, padded);
+  padded.fill(0);
+  raw.fill(0);
+  return { iv: wBufToB64(iv.buffer), ct: wBufToB64(ct) };
+}
+
+async function decryptWhisperText(ivB64, ctB64) {
+  const pt = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: new Uint8Array(wBufToB64(ivB64)) },
+    wState.aesKey,
+    wBufToB64(ctB64)
+  );
+  const u8 = new Uint8Array(pt);
+  const msgLen = new DataView(pt).getUint16(0, false);
+  const safeLen = Math.min(msgLen, Math.max(0, u8.length - 2));
+  const txt = new TextDecoder().decode(u8.subarray(2, 2 + safeLen));
+  u8.fill(0);
+  return txt;
+}
+
+async function encryptWhisperVoice(rawBuf) {
+  const iv = new Uint8Array(12);
+  crypto.getRandomValues(iv);
+  const raw = new Uint8Array(rawBuf);
+  const safeRaw = raw.length > 131060 ? raw.subarray(0, 131060) : raw;
+  const totalLen = Math.ceil((safeRaw.length + 4) / 4096) * 4096;
+  const padded = new Uint8Array(totalLen);
+  crypto.getRandomValues(padded);
+  new DataView(padded.buffer).setUint32(0, safeRaw.length, false);
+  padded.set(safeRaw, 4);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, wState.aesKey, padded);
+  padded.fill(0);
+  raw.fill(0);
+  return { iv: wBufToB64(iv.buffer), ct: wBufToB64(ct) };
+}
+
+async function decryptWhisperVoice(ivB64, ctB64) {
+  const pt = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: new Uint8Array(wBufToB64(ivB64)) },
+    wState.aesKey,
+    wBufToB64(ctB64)
+  );
+  const u8 = new Uint8Array(pt);
+  const audioLen = new DataView(pt).getUint32(0, false);
+  const safeLen = Math.min(audioLen, Math.max(0, u8.length - 4));
+  const cleanCopy = u8.slice(4, 4 + safeLen).buffer;
+  u8.fill(0);
+  return cleanCopy;
+}
 
     function sendWhisperPacket(obj) {
-      if (!wState.ws || wState.ws.readyState !== 1 || !wState.room) return;
-      const topic = 'aegis/e2ee/v1/' + wState.room;
-      const pkt = mqttBuildPub(topic, JSON.stringify(Object.assign({ sid: wState.myId }, obj)));
-      wState.ws.send(pkt);
-    }
+  if (!wState.ws || wState.ws.readyState !== 1 || !wState.topic) return;
+  wState.txSeq = (wState.txSeq || 0) + 1;
+  const pkt = mqttBuildPub(wState.topic, JSON.stringify(Object.assign({ sid: wState.myId, seq: wState.txSeq }, obj)));
+  wState.ws.send(pkt);
+}
 
-    function connectWhisperNet(brokerIdx) {
-      if (wState.burned || !wState.room) return;
-      const url = W_BROKERS.at(brokerIdx % W_BROKERS.length);
-      try {
-        const ws = new WebSocket(url, 'mqtt');
-        ws.binaryType = 'arraybuffer';
-        wState.ws = ws;
-        const topic = 'aegis/e2ee/v1/' + wState.room;
-        ws.onopen = function() {
-          ws.send(mqttBuildConnect('ag_' + wState.myId));
-          setTimeout(function() {
-            if (ws.readyState === 1) {
-              ws.send(mqttBuildSub(topic));
-              sendWhisperPacket({ t: 'hello', pub: wState.myPubB64 });
+function connectWhisperNet(brokerIdx) {
+  if (wState.burned || !wState.topic) return;
+  const url = W_BROKERS.at(brokerIdx % W_BROKERS.length);
+  try {
+    const ws = new WebSocket(url, 'mqtt');
+    ws.binaryType = 'arraybuffer';
+    wState.ws = ws;
+    ws.onopen = function() {
+      ws.send(mqttBuildConnect('ag_' + wState.myId));
+      setTimeout(function() {
+        if (ws.readyState === 1) {
+          ws.send(mqttBuildSub(wState.topic));
+          sendWhisperPacket({ t: 'hello', pub: wState.myPubB64, sig: wState.helloSig });
+        }
+      }, 180);
+      clearInterval(wState.pingTimer);
+      wState.pingTimer = setInterval(function() {
+        if (ws.readyState === 1) ws.send(new Uint8Array(Array.of(0xc0, 0x00)));
+      }, 20000);
+    };
+    ws.onmessage = function(ev) {
+      if (!(ev.data instanceof ArrayBuffer)) return;
+      mqttParsePackets(ev.data, async function(raw) {
+        try {
+          const m = JSON.parse(raw);
+          if (!m || !m.sid || m.sid === wState.myId) return;
+          const pktSeq = Math.floor(Number(m.seq)) || 0;
+          if (m.t === 'hello' && m.pub) {
+            const expectedSig = await signWhisperHello(wState.room, m.pub, m.sid);
+            if (!m.sig || m.sig !== expectedSig) {
+              burnWhisper(false);
+              toast('🚨 Ошибка подписи ключа! Возможна попытка перехвата (MITM).');
+              return;
             }
-          }, 180);
-          clearInterval(wState.pingTimer);
-          wState.pingTimer = setInterval(function() {
-            if (ws.readyState === 1) ws.send(new Uint8Array(Array.of(0xc0, 0x00)));
-          }, 20000);
-        };
-        ws.onmessage = function(ev) {
-          if (!(ev.data instanceof ArrayBuffer)) return;
-          mqttParsePackets(ev.data, async function(raw) {
-            try {
-              const m = JSON.parse(raw);
-              if (!m || m.sid === wState.myId) return;
-                            if (m.t === 'hello' && m.pub) {
-                if (wState.peerId && wState.peerId !== m.sid) {
-                  sendWhisperPacket({ t: 'locked', target: m.sid });
-                  burnWhisper(false);
-                  toast('🚨 Попытка входа третьего лица! Чат немедленно сожжён.');
-                  return;
-                }
-                const isNew = !wState.peerId;
-                wState.peerId = m.sid;
-                await deriveWhisperShared(m.pub);
-                          if (isNew) {
-                        sendWhisperPacket({ t: 'hello', pub: wState.myPubB64 });
+            if (wState.peerId && wState.peerId !== m.sid) {
+              sendWhisperPacket({ t: 'locked', target: m.sid });
+              burnWhisper(false);
+              toast('🚨 Попытка входа третьего лица! Чат немедленно сожжён.');
+              return;
+            }
+            if (wState.peerId === m.sid) {
+              if (pktSeq > 0 && pktSeq <= (wState.rxSeq || 0)) return;
+              if (pktSeq > 0) wState.rxSeq = pktSeq;
+              return;
+            }
+            wState.peerId = m.sid;
+            wState.rxSeq = pktSeq > 0 && pktSeq < 100 ? pktSeq : 0;
+            await deriveWhisperShared(m.pub);
+            sendWhisperPacket({ t: 'hello', pub: wState.myPubB64, sig: wState.helloSig });
             if (wState.partialBlur) {
               wState.partialBlurOwner = wState.myId;
               sendWhisperPacket({ t: 'partial_blur', on: true, owner: wState.myId });
             }
-            addWhisperBubble('sys', '🔐 Собеседник подключился. Комната закрыта для третьих лиц!');
+            addWhisperBubble('sys', '🔒 Собеседник подключился (HMAC-ключ подтверждён). Комната закрыта.');
             haptic('ok');
-          }
-        } else if (m.t === 'locked' && m.target === wState.myId) {
-          burnWhisper(false);
-          toast('🚫 Ссылка уже использована! Доступ закрыт.');
-          return;
+          } else if (m.t === 'locked' && m.target === wState.myId) {
+            burnWhisper(false);
+            toast('🚫 Ссылка уже использована! Доступ закрыт.');
+            return;
+          } else {
+            if (!wState.peerId || m.sid !== wState.peerId) return;
+            if (pktSeq <= 0 || pktSeq <= (wState.rxSeq || 0)) return;
+            wState.rxSeq = pktSeq;
+                        if (m.t === 'msg' && m.iv && m.ct && wState.aesKey) {
+              const txt = await decryptWhisperText(m.iv, m.ct);
+              const typ = document.getElementById('whisperTyping');
+              if (typ) typ.style.display = 'none';
+              addWhisperBubble('in', txt, m.ttl || 0);
+              haptic();
+            } else if (m.t === 'voice' && m.iv && m.ct && wState.aesKey) {
+              const cleanBuf = await decryptWhisperVoice(m.iv, m.ct);
+              addWhisperVoiceBubble('in', cleanBuf, m.dur || 1);
+              haptic();
+            } else if (m.t === 'typing') {
 
-        } else if (m.t === 'msg' && m.iv && m.ct && wState.aesKey) {
-          const txt = await decryptWhisperText(m.iv, m.ct);
-          const typ = document.getElementById('whisperTyping');
-          if (typ) typ.style.display = 'none';
-          addWhisperBubble('in', txt, m.ttl || 0);
-          haptic();
-        } else if (m.t === 'typing') {
-          const typ = document.getElementById('whisperTyping');
-          if (typ) {
-            typ.style.display = 'block';
-            clearTimeout(wState.typingTimer);
-            wState.typingTimer = setTimeout(function() { typ.style.display = 'none'; }, 2500);
-          }
-        } else if (m.t === 'partial_blur') {
-          if (m.on) {
-            wState.partialBlurOwner = m.owner || m.sid;
-            applyPartialBlurUI(true, true);
-          } else if (!wState.partialBlurOwner || wState.partialBlurOwner === m.sid) {
-            wState.partialBlurOwner = '';
-            applyPartialBlurUI(false, true);
-          }
-        } else if (m.t === 'burn') {
-          burnWhisper(true);
-        }
+              const typ = document.getElementById('whisperTyping');
+              if (typ) {
+                typ.style.display = 'block';
+                clearTimeout(wState.typingTimer);
+                wState.typingTimer = setTimeout(function() { typ.style.display = 'none'; }, 2500);
+              }
+            } else if (m.t === 'partial_blur') {
+              if (m.on) {
+                wState.partialBlurOwner = m.owner || m.sid;
+                applyPartialBlurUI(true, true);
+              } else if (!wState.partialBlurOwner || wState.partialBlurOwner === m.sid) {
+                wState.partialBlurOwner = '';
+                applyPartialBlurUI(false, true);
+              }
+                        } else if (m.t === 'burn') {
+              burnWhisper(true);
+            } else if (m.t === 'rtc_sig' && m.iv && m.ct && wState.aesKey) {
+              if (typeof handleWhisperRtcSignal === 'function') {
+                await handleWhisperRtcSignal(m.iv, m.ct);
+              }
+            }
 
-      } catch (e) {}
-
-          });
-        };
-        ws.onclose = function() {
-          clearInterval(wState.pingTimer);
-          if (!wState.burned && wState.room) {
-            setTimeout(function() { connectWhisperNet(brokerIdx + 1); }, 1500);
           }
-        };
-      } catch (e) {}
-    }
+        } catch (e) {}
+      });
+    };
+    ws.onclose = function() {
+      clearInterval(wState.pingTimer);
+      if (!wState.burned && wState.topic) {
+        setTimeout(function() { connectWhisperNet(brokerIdx + 1); }, 1500);
+      }
+    };
+  } catch (e) {}
+}
 
            function updateWhisperLastBubble() {
       const feed = document.getElementById('whisperFeed');
@@ -1086,26 +1253,29 @@
     }
 
     function joinWhisperByCode() {
-      const inp = document.getElementById('wJoinCode');
-      let raw = inp ? inp.value.trim() : '';
-      if (!raw) return toast('Введите код комнаты или вставьте ссылку');
-      if (raw.indexOf('w=') !== -1) {
-        raw = raw.split('w=')[1].split('&')[0];
-      } else if (raw.indexOf('w_') !== -1) {
-        raw = raw.split('w_')[1].split('&')[0];
-      }
-      if (raw.length < 6) return toast('⚠️ Слишком короткий код комнаты');
-      if (inp) inp.value = '';
-      startWhisperSession(raw, false);
+  const inp = document.getElementById('wJoinCode');
+  let raw = inp ? inp.value.trim() : '';
+  if (!raw) return toast('Введите код комнаты или вставьте ссылку');
+  if (raw.indexOf('#k=') !== -1) {
+    raw = raw.split('#k=').pop().split('&').shift().split('?').shift();
+  } else if (raw.indexOf('w=') !== -1) {
+    raw = raw.split('w=').pop().split('&').shift().split('#').shift();
+  } else if (raw.indexOf('w_') !== -1) {
+    raw = raw.split('w_').pop().split('&').shift().split('#').shift();
+  }
+  if (raw.length < 6) return toast('⚠️ Слишком короткий код комнаты');
+  if (inp) inp.value = '';
+  startWhisperSession(raw, false);
     }
 
-        async function startWhisperSession(roomCode, isCreator) {
-      if (isRoomDead(roomCode)) {
-        try { history.replaceState(null, '', location.pathname); } catch (e) {}
-        toast('🚫 Эта ссылка была уничтожена и больше недействительна');
-        haptic('err');
-        return;
-      }
+          async function startWhisperSession(roomCode, isCreator) {
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+        if (await isRoomDead(roomCode)) {
+      toast('🚫 Эта ссылка была уничтожена и больше недействительна');
+      haptic('err');
+      return;
+    }
+            
       wState.burned = false;
       wState.room = roomCode;
       wState.myId = wGenId(10);
@@ -1158,21 +1328,21 @@
       feed.addEventListener('mouseleave', hide);
     })();
 
-        function inviteWhisper() {
-      if (!wState.room) return;
-      const baseUrl = location.origin + location.pathname;
-      const link = baseUrl + '?w=' + wState.room;
-      const shareText = '🔐 Приглашаю в секретный чат Aegis (E2EE без серверов): ' + link;
-      try { navigator.clipboard.writeText(link); } catch (e) {}
-      if (navigator.share) {
-        navigator.share({ title: 'Aegis E2EE Чат', text: shareText, url: link }).catch(function() {});
-      } else if (tg && typeof tg.openTelegramLink === 'function') {
-        const shareBase = atob('aHR0cHM6Ly90Lm1lL3NoYXJlL3VybD91cmw9');
-        tg.openTelegramLink(shareBase + encodeURIComponent(link) + '&text=' + encodeURIComponent('🔐 Секретный чат Aegis (E2EE):'));
-      }
-      toast('🔗 Универсальная ссылка скопирована! Откройте в любом мессенджере.');
-      haptic();
-    }
+     function inviteWhisper() {
+  if (!wState.room) return;
+  const baseUrl = location.origin + location.pathname;
+  const link = baseUrl + '#k=' + wState.room;
+  const shareText = '🔐 Приглашаю в секретный чат Aegis (E2EE без серверов): ' + link;
+  try { navigator.clipboard.writeText(link); } catch (e) {}
+  if (navigator.share) {
+    navigator.share({ title: 'Aegis E2EE Чат', text: shareText, url: link }).catch(function () {});
+  } else if (tg && typeof tg.openTelegramLink === 'function') {
+    const shareBase = atob('aHR0cHM6Ly90Lm1lL3NoYXJlL3VybD91cmw9');
+    tg.openTelegramLink(shareBase + encodeURIComponent(link) + '&text=' + encodeURIComponent('🔐 Секретный чат Aegis'));
+  }
+  toast('🔗 Универсальная ссылка (#k=) скопирована! Откройте в любом мессенджере.');
+  haptic();
+}
 
     function notifyWhisperTyping() {
       const now = Date.now();
@@ -1182,82 +1352,450 @@
     }
 
     async function sendWhisperMsg() {
-      const inp = document.getElementById('whisperInp');
-      const txt = inp ? inp.value.trim() : '';
-      if (!txt) return;
-      if (!wState.aesKey) {
-        return toast('⏳ Дождитесь подключения собеседника по ссылке');
-      }
-      inp.value = '';
-      const enc = await encryptWhisperText(txt);
-      sendWhisperPacket({ t: 'msg', iv: enc.iv, ct: enc.ct, ttl: wState.ttlSec });
-      addWhisperBubble('out', txt, wState.ttlSec);
-      haptic();
-    }
+  const inp = document.getElementById('whisperInp');
+  const txt = inp ? inp.value.trim() : '';
+  if (!txt) return;
+  if (!wState.aesKey) {
+    return toast('⏳ Дождитесь подключения собеседника по ссылке');
+  }
+  inp.value = '';
+  const enc = await encryptWhisperText(txt);
+  sendWhisperPacket({ t: 'msg', iv: enc.iv, ct: enc.ct, ttl: wState.ttlSec });
+  addWhisperBubble('out', txt, wState.ttlSec);
+  haptic();
+}
 
-        function markRoomDead(code) {
-      if (!code) return;
-      try {
-        const raw = localStorage.getItem('aegis_dead_rooms');
-        const list = raw ? JSON.parse(raw) : Array.of();
-        if (!list.includes(code)) {
-          list.push(code);
-          if (list.length > 50) list.shift();
-          localStorage.setItem('aegis_dead_rooms', JSON.stringify(list));
+(function bindWhisperVoiceRec() {
+  const btn = document.getElementById('btnVoiceRec');
+  if (!btn) return;
+  let rec = null;
+  let stream = null;
+  let chunks = Array.of();
+  let startMs = 0;
+  let maxTimer = null;
+  let active = false;
+
+  function stopTracks() {
+    clearTimeout(maxTimer);
+    if (stream) {
+      try { stream.getTracks().forEach(function(tr) { tr.stop(); }); } catch (e) {}
+      stream = null;
+    }
+  }
+
+  async function startRec(e) {
+    if (e && e.cancelable) e.preventDefault();
+    if (active) return;
+    if (!wState.aesKey || wState.burned) return toast('⏳ Дождитесь подключения собеседника');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+      return toast('⚠️ Запись голоса не поддерживается в этом браузере');
+    }
+    active = true;
+    chunks = Array.of();
+    btn.style.background = 'rgba(239,68,68,0.25)';
+    btn.style.borderColor = '#ef4444';
+    btn.textContent = '🔴';
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
+      if (!active || wState.burned) { stopTracks(); return; }
+      const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
+      const opts = mime ? { mimeType: mime, audioBitsPerSecond: 16000 } : { audioBitsPerSecond: 16000 };
+      rec = new MediaRecorder(stream, opts);
+      rec.ondataavailable = function(ev) { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+      rec.onstop = async function() {
+        stopTracks();
+        const durSec = Math.round((Date.now() - startMs) / 1000);
+        const blob = new Blob(chunks, { type: mime || 'audio/webm' });
+        chunks = Array.of();
+        if (wState.burned || !wState.aesKey) return;
+        if (durSec < 1 || blob.size < 400) return toast('⚠️ Удерживайте кнопку 🎤 дольше 1 сек');
+        if (blob.size > 130000) return toast('⚠️ Голосовое слишком длинное (макс. 18 сек)');
+        try {
+          const rawBuf = await blob.arrayBuffer();
+          const enc = await encryptWhisperVoice(rawBuf);
+          sendWhisperPacket({ t: 'voice', iv: enc.iv, ct: enc.ct, dur: durSec });
+          addWhisperBubble('out', '🎤 Голосовое (' + durSec + 'с) отправлено', wState.ttlSec);
+          haptic('ok');
+        } catch (err) {
+          toast('⚠️ Ошибка шифрования голосового');
         }
-      } catch (e) {}
+      };
+      startMs = Date.now();
+      rec.start(250);
+      haptic();
+      maxTimer = setTimeout(function() { finishRec(); }, 18000);
+    } catch (err) {
+      active = false;
+      stopTracks();
+      btn.style.background = '';
+      btn.style.borderColor = '';
+      btn.textContent = '🎤';
+      toast('🚫 Нет доступа к микрофону');
     }
+  }
 
-    function isRoomDead(code) {
-      if (!code) return false;
-      try {
-        const raw = localStorage.getItem('aegis_dead_rooms');
-        const list = raw ? JSON.parse(raw) : Array.of();
-        return list.includes(code);
-      } catch (e) { return false; }
+  function finishRec() {
+    if (!active) return;
+    active = false;
+    btn.style.background = '';
+    btn.style.borderColor = '';
+    btn.textContent = '🎤';
+    try {
+      if (rec && rec.state !== 'inactive') rec.stop();
+      else stopTracks();
+    } catch (e) { stopTracks(); }
+  }
+
+  btn.addEventListener('pointerdown', startRec);
+  btn.addEventListener('pointerup', finishRec);
+  btn.addEventListener('pointercancel', finishRec);
+  btn.addEventListener('contextmenu', function(e) { e.preventDefault(); });
+  window.addEventListener('blur', finishRec);
+})();
+
+       async function hashDeadCode(code) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('aegis_dead_v2:' + code));
+  const arr = Array.from(new Uint8Array(buf));
+  let hex = '';
+  for (let i = 0; i < arr.length; i++) {
+    hex += arr.at(i).toString(16).padStart(2, '0');
+  }
+  return hex.slice(0, 24);
+}
+
+async function markRoomDead(code) {
+  if (!code) return;
+  try {
+    try { localStorage.removeItem('aegis_dead_rooms'); } catch (e) {}
+    const h = await hashDeadCode(code);
+    const raw = sessionStorage.getItem('aegis_dead_ram');
+    const list = raw ? JSON.parse(raw) : Array.of();
+    if (!list.includes(h)) {
+      list.push(h);
+      if (list.length > 50) list.shift();
+      sessionStorage.setItem('aegis_dead_ram', JSON.stringify(list));
     }
+  } catch (e) {}
+}
 
-    function burnWhisper(fromRemote) {
-      const deadCode = wState.room;
-      if (deadCode) markRoomDead(deadCode);
-      if (!fromRemote && wState.ws && wState.ws.readyState === 1) {
-        sendWhisperPacket({ t: 'burn' });
+async function isRoomDead(code) {
+  if (!code) return false;
+  try {
+    try { localStorage.removeItem('aegis_dead_rooms'); } catch (e) {}
+    const h = await hashDeadCode(code);
+    const raw = sessionStorage.getItem('aegis_dead_ram');
+    const list = raw ? JSON.parse(raw) : Array.of();
+    return list.includes(h);
+  } catch (e) { return false; }
+}
+
+function burnWhisper(fromRemote) {
+  if (typeof endWhisperCall === 'function') endWhisperCall(false);
+  const deadCode = wState.room;
+  if (deadCode) markRoomDead(deadCode);
+  if (!fromRemote && wState.ws && wState.ws.readyState === 1) {
+    sendWhisperPacket({ t: 'burn' });
+  }
+  wState.burned = true;
+  wState.partialBlurOwner = '';
+  clearInterval(wState.pingTimer);
+  clearTimeout(wState.typingTimer);
+  try { if (wState.ws) wState.ws.close(); } catch (e) {}
+  wState.ws = null;
+  wState.aesKey = null;
+  wState.kp = null;
+  wState.myPubB64 = '';
+  wState.helloSig = '';
+  wState.topic = '';
+  wState.room = '';
+  wState.peerId = '';
+  wState.txSeq = 0;
+  wState.rxSeq = 0;
+  applyPartialBlurUI(false, false);
+
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  const feed = document.getElementById('whisperFeed');
+  if (feed) feed.innerHTML = '';
+  const inp = document.getElementById('whisperInp');
+  if (inp) inp.value = '';
+  document.getElementById('whisperRoom').style.display = 'none';
+  document.getElementById('whisperLobby').style.display = 'block';
+  toast(fromRemote ? '🔥 Собеседник сжёг чат!' : '🔥 Чат и ссылка уничтожены навсегда');
+  haptic('err');
+}
+
+function triggerAntiScreenshot() {
+  if (!wState.room || !wState.peerId || wState.burned) return;
+  const shield = document.getElementById('antiScreenShield');
+  if (shield) {
+    shield.style.display = 'flex';
+    setTimeout(function() { shield.style.display = 'none'; }, 4000);
+  }
+  burnWhisper(false);
+}
+
+function handleWhisperHide() {
+  if (typeof endWhisperCall === 'function') endWhisperCall(false);
+  document.body.classList.add('privacy-blur');
+  triggerAntiScreenshot();
+}
+
+const rtcState = {
+  pc: null,
+  localStream: null,
+  pendingOffer: null,
+  pendingIce: Array.of(),
+  isVideo: false,
+  micMuted: false,
+  camOff: false
+};
+
+function hardenSdp(sdp) {
+  if (!sdp) return '';
+  return sdp.split('\r\n').filter(function(line) {
+    return line.indexOf('a=msid:') !== 0 && line.indexOf('a=ssrc:') !== 0;
+  }).map(function(line) {
+    if (line.indexOf('a=fmtp:111 ') === 0) return line + ';usedtx=0;cbr=1';
+    return line;
+  }).join('\r\n');
+}
+
+async function sendRtcSignal(payload) {
+  if (!wState.aesKey || wState.burned) return;
+  const enc = await encryptWhisperText(JSON.stringify(payload));
+  sendWhisperPacket({ t: 'rtc_sig', iv: enc.iv, ct: enc.ct });
+}
+
+function resetRtcUI() {
+  const box = document.getElementById('rtcCallBox');
+  const vw = document.getElementById('rtcVidWrap');
+  const acc = document.getElementById('btnRtcAccept');
+  const camBtn = document.getElementById('btnRtcCam');
+  const muteBtn = document.getElementById('btnRtcMute');
+  const rv = document.getElementById('rtcRemoteVid');
+  const lv = document.getElementById('rtcLocalVid');
+  const ra = document.getElementById('rtcRemoteAudio');
+  if (box) box.style.display = 'none';
+  if (vw) vw.style.display = 'none';
+  if (acc) acc.style.display = 'none';
+  if (camBtn) { camBtn.style.display = 'none'; camBtn.textContent = '📷 Камера'; }
+  if (muteBtn) muteBtn.textContent = '🎙️ Микрофон';
+  if (rv) rv.srcObject = null;
+  if (lv) lv.srcObject = null;
+  if (ra) ra.srcObject = null;
+}
+
+function createRtcPeer(withVideo) {
+  const stunUrl = atob('c3R1bjpzdHVuLmwuaW9ndWFyZC5uZXQ6MzQ3OA==');
+  const pc = new RTCPeerConnection({ iceServers: Array.of({ urls: stunUrl }) });
+  pc.onicecandidate = function(ev) {
+    if (ev.candidate) {
+      sendRtcSignal({ kind: 'ice', cand: ev.candidate });
+    }
+  };
+  pc.ontrack = function(ev) {
+    const st = ev.streams && ev.streams.at(0);
+    if (!st) return;
+    if (withVideo) {
+      const rv = document.getElementById('rtcRemoteVid');
+      if (rv) rv.srcObject = st;
+    } else {
+      const ra = document.getElementById('rtcRemoteAudio');
+      if (ra) ra.srcObject = st;
+    }
+    const stEl = document.getElementById('rtcStatus');
+    if (stEl) stEl.textContent = withVideo ? '🔒 E2EE Видеосвязь активна' : '🔒 E2EE Аудиосвязь активна';
+  };
+  pc.onconnectionstatechange = function() {
+    if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected' || pc.connectionState === 'closed') {
+      endWhisperCall(false);
+    }
+  };
+  return pc;
+}
+
+async function startWhisperCall(withVideo) {
+  if (!wState.aesKey || !wState.peerId || wState.burned) {
+    return toast('⏳ Дождитесь подключения собеседника по ссылке');
+  }
+  if (rtcState.pc) return toast('⚠️ Звонок уже активен');
+  rtcState.isVideo = !!withVideo;
+  rtcState.micMuted = false;
+  rtcState.camOff = false;
+  rtcState.pendingIce = Array.of();
+  const box = document.getElementById('rtcCallBox');
+  const vw = document.getElementById('rtcVidWrap');
+  const camBtn = document.getElementById('btnRtcCam');
+  const stEl = document.getElementById('rtcStatus');
+  if (box) box.style.display = 'block';
+  if (vw) vw.style.display = withVideo ? 'block' : 'none';
+  if (camBtn) camBtn.style.display = withVideo ? 'inline-block' : 'none';
+  if (stEl) stEl.textContent = withVideo ? '📹 Вызов (видео E2EE)...' : '📞 Вызов (аудио E2EE)...';
+  try {
+    const mediaOpts = withVideo ? { audio: { echoCancellation: true, noiseSuppression: true }, video: { facingMode: 'user', width: 640, height: 480 } } : { audio: { echoCancellation: true, noiseSuppression: true }, video: false };
+    rtcState.localStream = await navigator.mediaDevices.getUserMedia(mediaOpts);
+    if (withVideo) {
+      const lv = document.getElementById('rtcLocalVid');
+      if (lv) lv.srcObject = rtcState.localStream;
+    }
+    rtcState.pc = createRtcPeer(withVideo);
+    rtcState.localStream.getTracks().forEach(function(tr) {
+      rtcState.pc.addTrack(tr, rtcState.localStream);
+    });
+    const offer = await rtcState.pc.createOffer();
+    const safeOffer = { type: offer.type, sdp: hardenSdp(offer.sdp) };
+    await rtcState.pc.setLocalDescription(safeOffer);
+    await sendRtcSignal({ kind: 'offer', sdp: safeOffer, video: !!withVideo });
+    haptic();
+  } catch (err) {
+    endWhisperCall(false);
+    toast('🚫 Нет доступа к камере или микрофону');
+  }
+}
+
+async function acceptWhisperCall() {
+  if (!rtcState.pendingOffer || !wState.aesKey || wState.burned) return;
+  const offerData = rtcState.pendingOffer;
+  rtcState.pendingOffer = null;
+  const withVideo = !!offerData.video;
+  rtcState.isVideo = withVideo;
+  const acc = document.getElementById('btnRtcAccept');
+  const vw = document.getElementById('rtcVidWrap');
+  const camBtn = document.getElementById('btnRtcCam');
+  const stEl = document.getElementById('rtcStatus');
+  if (acc) acc.style.display = 'none';
+  if (vw) vw.style.display = withVideo ? 'block' : 'none';
+  if (camBtn) camBtn.style.display = withVideo ? 'inline-block' : 'none';
+  if (stEl) stEl.textContent = '🔒 Соединение...';
+  try {
+    const mediaOpts = withVideo ? { audio: { echoCancellation: true, noiseSuppression: true }, video: { facingMode: 'user', width: 640, height: 480 } } : { audio: { echoCancellation: true, noiseSuppression: true }, video: false };
+    rtcState.localStream = await navigator.mediaDevices.getUserMedia(mediaOpts);
+    if (withVideo) {
+      const lv = document.getElementById('rtcLocalVid');
+      if (lv) lv.srcObject = rtcState.localStream;
+    }
+    rtcState.pc = createRtcPeer(withVideo);
+    rtcState.localStream.getTracks().forEach(function(tr) {
+      rtcState.pc.addTrack(tr, rtcState.localStream);
+    });
+    await rtcState.pc.setRemoteDescription(new RTCSessionDescription(offerData.sdp));
+    while (rtcState.pendingIce.length > 0) {
+      const c = rtcState.pendingIce.shift();
+      try { await rtcState.pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {}
+    }
+    const ans = await rtcState.pc.createAnswer();
+    const safeAns = { type: ans.type, sdp: hardenSdp(ans.sdp) };
+    await rtcState.pc.setLocalDescription(safeAns);
+    await sendRtcSignal({ kind: 'answer', sdp: safeAns });
+    haptic('ok');
+  } catch (err) {
+    endWhisperCall(true);
+    toast('🚫 Не удалось принять звонок');
+  }
+}
+
+function endWhisperCall(notifyPeer) {
+  if (notifyPeer && wState.aesKey && !wState.burned) {
+    sendRtcSignal({ kind: 'end' });
+  }
+  if (rtcState.localStream) {
+    try { rtcState.localStream.getTracks().forEach(function(tr) { tr.stop(); }); } catch (e) {}
+    rtcState.localStream = null;
+  }
+  if (rtcState.pc) {
+    try { rtcState.pc.close(); } catch (e) {}
+    rtcState.pc = null;
+  }
+  rtcState.pendingOffer = null;
+  rtcState.pendingIce = Array.of();
+  rtcState.micMuted = false;
+  rtcState.camOff = false;
+  resetRtcUI();
+}
+
+function toggleRtcMic() {
+  if (!rtcState.localStream) return;
+  rtcState.micMuted = !rtcState.micMuted;
+  rtcState.localStream.getAudioTracks().forEach(function(tr) { tr.enabled = !rtcState.micMuted; });
+  const btn = document.getElementById('btnRtcMute');
+  if (btn) btn.textContent = rtcState.micMuted ? '🔇 Вкл. мик.' : '🎙️ Микрофон';
+}
+
+function toggleRtcCam() {
+  if (!rtcState.localStream) return;
+  rtcState.camOff = !rtcState.camOff;
+  rtcState.localStream.getVideoTracks().forEach(function(tr) { tr.enabled = !rtcState.camOff; });
+  const btn = document.getElementById('btnRtcCam');
+  if (btn) btn.textContent = rtcState.camOff ? '🚫 Вкл. кам.' : '📷 Камера';
+}
+
+async function handleWhisperRtcSignal(ivB64, ctB64) {
+  try {
+    const raw = await decryptWhisperText(ivB64, ctB64);
+    const sig = JSON.parse(raw);
+    if (!sig || !sig.kind) return;
+    if (sig.kind === 'offer' && sig.sdp) {
+      if (rtcState.pc) {
+        sendRtcSignal({ kind: 'end' });
+        return;
       }
-      wState.burned = true;
-      wState.partialBlurOwner = '';
-      clearInterval(wState.pingTimer);
-      try { if (wState.ws) wState.ws.close(); } catch (e) {}
-      wState.ws = null;
-      wState.aesKey = null;
-      wState.kp = null;
-      wState.room = '';
-      wState.peerId = '';
-      applyPartialBlurUI(false, false);
-      try { history.replaceState(null, '', location.pathname); } catch (e) {}
-      const feed = document.getElementById('whisperFeed');
-      if (feed) feed.innerHTML = '';
-      const inp = document.getElementById('whisperInp');
-      if (inp) inp.value = '';
-      document.getElementById('whisperRoom').style.display = 'none';
-      document.getElementById('whisperLobby').style.display = 'block';
-      toast(fromRemote ? '🔥 Собеседник сжёг чат!' : '🔥 Чат и ссылка уничтожены навсегда');
-      haptic('err');
-    }
-
-            function triggerAntiScreenshot() {
-      if (!wState.room || !wState.peerId || wState.burned) return;
-      const shield = document.getElementById('antiScreenShield');
-      if (shield) {
-        shield.style.display = 'flex';
-        setTimeout(function() { shield.style.display = 'none'; }, 4000);
+      rtcState.pendingOffer = sig;
+      rtcState.pendingIce = Array.of();
+      const box = document.getElementById('rtcCallBox');
+      const acc = document.getElementById('btnRtcAccept');
+      const stEl = document.getElementById('rtcStatus');
+      if (box) box.style.display = 'block';
+      if (acc) acc.style.display = 'inline-block';
+      if (stEl) stEl.textContent = sig.video ? '📹 Входящий E2EE видеозвонок...' : '📞 Входящий E2EE аудиозвонок...';
+      haptic('ok');
+    } else if (sig.kind === 'answer' && sig.sdp && rtcState.pc) {
+      await rtcState.pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
+      while (rtcState.pendingIce.length > 0) {
+        const c = rtcState.pendingIce.shift();
+        try { await rtcState.pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {}
       }
-      burnWhisper(false);
+      haptic('ok');
+    } else if (sig.kind === 'ice' && sig.cand) {
+      if (rtcState.pc && rtcState.pc.remoteDescription) {
+        try { await rtcState.pc.addIceCandidate(new RTCIceCandidate(sig.cand)); } catch (e) {}
+      } else {
+        rtcState.pendingIce.push(sig.cand);
+      }
+    } else if (sig.kind === 'end') {
+      endWhisperCall(false);
+      toast('📵 Звонок завершён');
     }
+  } catch (e) {}
+}
 
-    function handleWhisperHide() {
-      document.body.classList.add('privacy-blur');
-      triggerAntiScreenshot();
+(function bindPerimeterGuard() {
+  let lastTouchMs = Date.now();
+  function markActive() { lastTouchMs = Date.now(); }
+  document.addEventListener('pointerdown', markActive, { passive: true });
+  document.addEventListener('keydown', markActive, { passive: true });
+  document.addEventListener('input', markActive, { passive: true });
+  setInterval(function() {
+    if (wState && wState.room && wState.peerId && !wState.burned) {
+      if (Date.now() - lastTouchMs > 180000) {
+        burnWhisper(false);
+        toast('⏱️ Комната сожжена по таймеру бездействия (3 мин)');
+      }
+    } else {
+      lastTouchMs = Date.now();
     }
+  }, 5000);
+  window.addEventListener('pageshow', function(e) {
+    if (e && e.persisted) {
+      try { document.body.innerHTML = ''; } catch (err) {}
+      location.replace('about:blank');
+    }
+  });
+  try {
+    if ('mediaSession' in navigator && navigator.mediaSession) {
+      navigator.mediaSession.metadata = null;
+    }
+  } catch (e) {}
+})();
 
     document.addEventListener('visibilitychange', function() {
       if (document.hidden) handleWhisperHide();
@@ -1285,16 +1823,18 @@
       new MutationObserver(function() { updateWhisperLastBubble(); }).observe(feed, { childList: true });
     })();
 
-    setTimeout(function() {
-      const qs = new URLSearchParams(location.search);
-      const directW = qs.get('w') || '';
-      const sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || qs.get('tgWebAppStartParam') || '';
-      const roomCode = directW || (sp.indexOf('w_') === 0 ? sp.slice(2) : '');
-      if (roomCode && roomCode.length > 4) {
-        switchTab('whisper');
-        startWhisperSession(roomCode, false);
-      }
-    }, 350);
+      setTimeout(function() {
+    const rawHash = location.hash || '';
+    const hashKey = rawHash.indexOf('#k=') !== -1 ? rawHash.split('#k=').pop().split('&').shift() : '';
+    const qs = new URLSearchParams(location.search);
+    const directW = hashKey || qs.get('w') || '';
+    const sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || qs.get('tgWebAppStartParam') || '';
+    const roomCode = directW || (sp.indexOf('w_') === 0 ? sp.slice(2) : '');
+    if (roomCode && roomCode.length > 4) {
+      switchTab('whisper');
+      startWhisperSession(roomCode, false);
+    }
+  }, 350);
 
     function openModal(id) { document.getElementById(id).classList.add('open'); haptic(); }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
