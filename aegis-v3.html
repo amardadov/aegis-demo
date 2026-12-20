@@ -1729,14 +1729,16 @@ function resetRtcUI() {
 }
 
 function createRtcPeer(withVideo) {
-  const tUser = atob('b3BlbnJlbGF5cHJvamVjdA==');
+  const tUser = atob('MmQ1YjMwY2E1ZThjMGFiODQ1ODMxYTQ5');
+  const tPass = atob('amxxK2tpRlZqM1dpMzBHaQ==');
   const iceList = Array.of(
-    { urls: atob('c3R1bjpsLmRnb29nbGUuY29tOjE5MzAy') },
-    { urls: atob('c3R1bjpzdHVuLmNsb3VkZmxhcmUuY29tOjM0Nzg=') },
-    { urls: atob('dHVybjpvcGVucmVsYXkubWV0ZXJlZC5jYTo4MA=='), username: tUser, credential: tUser },
-    { urls: atob('dHVybjpvcGVucmVsYXkubWV0ZXJlZC5jYTo0NDM/dHJhbnNwb3J0PXRjcA=='), username: tUser, credential: tUser }
+    { urls: atob('c3R1bjpzdHVuLnJlbGF5Lm1ldGVyZWQuY2E6ODA=') },
+    { urls: atob('dHVybjpnbG9iYWwucmVsYXkubWV0ZXJlZC5jYTo4MA=='), username: tUser, credential: tPass },
+    { urls: atob('dHVybjpnbG9iYWwucmVsYXkubWV0ZXJlZC5jYTo4MD90cmFuc3BvcnQ9dGNw'), username: tUser, credential: tPass },
+    { urls: atob('dHVybjpnbG9iYWwucmVsYXkubWV0ZXJlZC5jYTo0NDM='), username: tUser, credential: tPass },
+    { urls: atob('dHVybnM6Z2xvYmFsLnJlbGF5Lm1ldGVyZWQuY2E6NDQzP3RyYW5zcG9ydD10Y3A='), username: tUser, credential: tPass }
   );
-  const pc = new RTCPeerConnection({ iceServers: iceList, iceTransportPolicy: 'all', bundlePolicy: 'max-bundle', iceCandidatePoolSize: 4 });
+  const pc = new RTCPeerConnection({ iceServers: iceList, iceTransportPolicy: 'all', bundlePolicy: 'max-bundle', iceCandidatePoolSize: 2 });
   pc.onicecandidate = function(ev) {
     if (ev.candidate) {
       sendRtcSignal({ kind: 'ice', cand: ev.candidate });
