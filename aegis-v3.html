@@ -1668,11 +1668,11 @@ const rtcState = {
 };
 
 function getRtcMediaOpts(withVideo, facing) {
-  const audioCfg = { echoCancellation: true, noiseSuppression: true };
+  const audioCfg = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
   if (!withVideo) return { audio: audioCfg, video: false };
   return {
     audio: audioCfg,
-    video: { facingMode: facing || 'user', width: { ideal: 960 }, height: { ideal: 540 } }
+    video: { facingMode: facing || 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 } }
   };
 }
 
@@ -1686,8 +1686,7 @@ async function boostVideoQuality(pc) {
         const p = s.getParameters();
         if (!Array.isArray(p.encodings)) p.encodings = Array.of({});
         if (!p.encodings.at(0)) p.encodings.push({});
-        p.encodings.at(0).maxBitrate = 1500000;
-        p.degradationPreference = 'maintain-framerate';
+        p.encodings.at(0).maxBitrate = 900000;
         await s.setParameters(p);
       } catch (e) {}
     }
@@ -1730,41 +1729,48 @@ function resetRtcUI() {
 }
 
 function createRtcPeer(withVideo) {
+  const tUser = atob('b3BlbnJlbGF5cHJvamVjdA==');
   const iceList = Array.of(
-    { urls: atob('c3R1bjpzdHVuMS5sLmdvb2dsZS5jb206MTkzMDI=') },
-    { urls: atob('c3R1bjpzdHVuMi5sLmdvb2dsZS5jb206MTkzMDI=') },
-    { urls: atob('c3R1bjpzdHVuLmNsb3VkZmxhcmUuY29tOjM0Nzg=') }
+    { urls: atob('c3R1bjpsLmRnb29nbGUuY29tOjE5MzAy') },
+    { urls: atob('c3R1bjpzdHVuLmNsb3VkZmxhcmUuY29tOjM0Nzg=') },
+    { urls: atob('dHVybjpvcGVucmVsYXkubWV0ZXJlZC5jYTo4MA=='), username: tUser, credential: tUser },
+    { urls: atob('dHVybjpvcGVucmVsYXkubWV0ZXJlZC5jYTo0NDM/dHJhbnNwb3J0PXRjcA=='), username: tUser, credential: tUser }
   );
-  const pc = new RTCPeerConnection({ iceServers: iceList, iceCandidatePoolSize: 4 });
+  const pc = new RTCPeerConnection({ iceServers: iceList, iceTransportPolicy: 'all', bundlePolicy: 'max-bundle', iceCandidatePoolSize: 4 });
   pc.onicecandidate = function(ev) {
     if (ev.candidate) {
       sendRtcSignal({ kind: 'ice', cand: ev.candidate });
     }
   };
-    pc.ontrack = function(ev) {
+  pc.ontrack = function(ev) {
     const targetEl = document.getElementById(withVideo ? 'rtcRemoteVid' : 'rtcRemoteAudio');
     if (!targetEl) return;
-    let st = targetEl.srcObject instanceof MediaStream ? targetEl.srcObject : new MediaStream();
-    if (ev.streams && ev.streams.at(0)) {
-      ev.streams.at(0).getTracks().forEach(function(tr) {
-        if (!st.getTracks().includes(tr)) st.addTrack(tr);
-      });
+    targetEl.playsInline = true;
+    const prev = targetEl.srcObject instanceof MediaStream ? targetEl.srcObject : new MediaStream();
+    const nextStream = new MediaStream();
+    prev.getTracks().forEach(function(oldTr) {
+      if (!ev.track || oldTr.kind !== ev.track.kind) nextStream.addTrack(oldTr);
+    });
+    if (ev.track) {
+      nextStream.addTrack(ev.track);
+    } else if (ev.streams && ev.streams.at(0)) {
+      ev.streams.at(0).getTracks().forEach(function(tr) { nextStream.addTrack(tr); });
     }
-    if (ev.track && !st.getTracks().includes(ev.track)) {
-      st.addTrack(ev.track);
-    }
-    if (targetEl.srcObject !== st || (ev.track && ev.track.kind === 'video')) {
-      targetEl.srcObject = st;
-    }
+    targetEl.srcObject = nextStream;
     targetEl.play().catch(function() {});
     const stEl = document.getElementById('rtcStatus');
     if (stEl) stEl.textContent = withVideo ? '🎥 E2EE Видеосвязь активна' : '🔊 E2EE Аудиосвязь активна';
   };
-
+  pc.oniceconnectionstatechange = function() {
+    if (pc.iceConnectionState === 'failed' && typeof pc.restartIce === 'function') {
+      try { pc.restartIce(); } catch (e) {}
+    }
+  };
   pc.onconnectionstatechange = function() {
     const stEl = document.getElementById('rtcStatus');
     if (pc.connectionState === 'disconnected') {
       if (stEl) stEl.textContent = '🔄 Восстановление связи...';
+      if (typeof pc.restartIce === 'function') { try { pc.restartIce(); } catch (e) {} }
     } else if (pc.connectionState === 'connected') {
       if (stEl) stEl.textContent = withVideo ? '🎥 E2EE Видеосвязь активна' : '🔊 E2EE Аудиосвязь активна';
     } else if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
@@ -1814,10 +1820,10 @@ async function startWhisperCall(withVideo) {
     rtcState.localStream.getTracks().forEach(function(tr) {
       rtcState.pc.addTrack(tr, rtcState.localStream);
     });
-    if (withVideo) await boostVideoQuality(rtcState.pc);
     const offer = await rtcState.pc.createOffer();
-    await rtcState.pc.setLocalDescription(offer);
     const safeOffer = { type: offer.type, sdp: hardenSdp(offer.sdp) };
+    await rtcState.pc.setLocalDescription(safeOffer);
+    if (withVideo) await boostVideoQuality(rtcState.pc);
     await sendRtcSignal({ kind: 'offer', sdp: safeOffer, video: !!withVideo });
     haptic();
   } catch (err) {
@@ -1845,33 +1851,39 @@ async function acceptWhisperCall() {
   if (stEl) stEl.textContent = '🔒 Соединение...';
   try {
     if (typeof window.killWhisperMic === 'function') window.killWhisperMic();
-    const mediaOpts = getRtcMediaOpts(withVideo, rtcState.facing);
     wState.mediaPrompt = true;
     clearTimeout(wState.mediaPromptTimer);
     wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 10000);
     try {
-      rtcState.localStream = await navigator.mediaDevices.getUserMedia(mediaOpts);
+      try {
+        rtcState.localStream = await navigator.mediaDevices.getUserMedia(getRtcMediaOpts(withVideo, rtcState.facing));
+      } catch (camErr) {
+        if (!withVideo) throw camErr;
+        rtcState.localStream = await navigator.mediaDevices.getUserMedia(getRtcMediaOpts(false, rtcState.facing));
+        if (camBtn) camBtn.style.display = 'none';
+        if (flipBtn) flipBtn.style.display = 'none';
+      }
     } finally {
       clearTimeout(wState.mediaPromptTimer);
       wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 1000);
     }
-    if (withVideo) {
+    if (withVideo && rtcState.localStream.getVideoTracks().length > 0) {
       const lv = document.getElementById('rtcLocalVid');
       if (lv) { lv.srcObject = rtcState.localStream; lv.style.transform = 'scaleX(-1)'; lv.play().catch(function() {}); }
     }
     rtcState.pc = createRtcPeer(withVideo);
+    await rtcState.pc.setRemoteDescription(new RTCSessionDescription(offerData.sdp));
     rtcState.localStream.getTracks().forEach(function(tr) {
       rtcState.pc.addTrack(tr, rtcState.localStream);
     });
-    if (withVideo) await boostVideoQuality(rtcState.pc);
-    await rtcState.pc.setRemoteDescription(new RTCSessionDescription(offerData.sdp));
     while (rtcState.pendingIce.length > 0) {
       const c = rtcState.pendingIce.shift();
       try { await rtcState.pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {}
     }
     const ans = await rtcState.pc.createAnswer();
-    await rtcState.pc.setLocalDescription(ans);
     const safeAns = { type: ans.type, sdp: hardenSdp(ans.sdp) };
+    await rtcState.pc.setLocalDescription(safeAns);
+    if (withVideo) await boostVideoQuality(rtcState.pc);
     await sendRtcSignal({ kind: 'answer', sdp: safeAns });
     haptic('ok');
   } catch (err) {
