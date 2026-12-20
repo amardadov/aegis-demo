@@ -1758,8 +1758,14 @@ function createRtcPeer(withVideo) {
     } else if (ev.streams && ev.streams.at(0)) {
       ev.streams.at(0).getTracks().forEach(function(tr) { nextStream.addTrack(tr); });
     }
+    targetEl.muted = true;
     targetEl.srcObject = nextStream;
-    targetEl.play().catch(function() {});
+    const p = targetEl.play();
+    if (p && typeof p.then === 'function') {
+      p.then(function() { targetEl.muted = false; }).catch(function() { targetEl.muted = false; });
+    } else {
+      targetEl.muted = false;
+    }
     const stEl = document.getElementById('rtcStatus');
     if (stEl) stEl.textContent = withVideo ? '🎥 E2EE Видеосвязь активна' : '🔊 E2EE Аудиосвязь активна';
   };
@@ -1775,6 +1781,8 @@ function createRtcPeer(withVideo) {
       if (typeof pc.restartIce === 'function') { try { pc.restartIce(); } catch (e) {} }
     } else if (pc.connectionState === 'connected') {
       if (stEl) stEl.textContent = withVideo ? '🎥 E2EE Видеосвязь активна' : '🔊 E2EE Аудиосвязь активна';
+      const el = document.getElementById(withVideo ? 'rtcRemoteVid' : 'rtcRemoteAudio');
+      if (el) { el.muted = false; el.play().catch(function() {}); }
     } else if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
       endWhisperCall(false);
     }
