@@ -1695,10 +1695,37 @@ async function boostVideoQuality(pc) {
 
 function hardenSdp(sdp) {
   if (!sdp) return '';
-  return sdp.split('\r\n').map(function(line) {
-    if (line.indexOf('a=fmtp:111 ') === 0) return line + ';usedtx=0;cbr=1';
-    return line;
-  }).join('\r\n');
+  const lines = sdp.split('\r\n');
+  let vp8Pt = '';
+  for (let i = 0; i < lines.length; i++) {
+    const ln = lines.at(i);
+    if (ln.indexOf('a=rtpmap:') === 0 && ln.toLowerCase().indexOf(' vp8/90000') !== -1) {
+      vp8Pt = ln.slice(9).split(' ').at(0);
+      break;
+    }
+  }
+  const out = Array.of();
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines.at(i);
+    if (line.indexOf('a=fmtp:111 ') === 0) {
+      out.push(line + ';usedtx=0;cbr=1');
+      continue;
+    }
+    if (vp8Pt && line.indexOf('m=video ') === 0) {
+      const parts = line.split(' ');
+      if (parts.length > 3) {
+        const head = Array.of(parts.at(0), parts.at(1), parts.at(2), vp8Pt);
+        for (let j = 3; j < parts.length; j++) {
+          const pt = parts.at(j);
+          if (pt && pt !== vp8Pt) head.push(pt);
+        }
+        out.push(head.join(' '));
+        continue;
+      }
+    }
+    out.push(line);
+  }
+  return out.join('\r\n');
 }
 
 async function sendRtcSignal(payload) {
@@ -1722,7 +1749,7 @@ function resetRtcUI() {
   if (acc) acc.style.display = 'none';
   if (camBtn) { camBtn.style.display = 'none'; camBtn.textContent = '📷 Камера'; }
   if (flipBtn) flipBtn.style.display = 'none';
-  if (muteBtn) muteBtn.textContent = '🎙️ Микрофон';
+  if (muteBtn) muteBtn.textContent = '🎙️ Микр';
   if (rv) rv.srcObject = null;
   if (lv) { lv.srcObject = null; lv.style.transform = 'scaleX(-1)'; }
   if (ra) ra.srcObject = null;
@@ -1739,38 +1766,54 @@ function createRtcPeer(withVideo) {
     { urls: atob('dHVybnM6Z2xvYmFsLnJlbGF5Lm1ldGVyZWQuY2E6NDQzP3RyYW5zcG9ydD10Y3A='), username: tUser, credential: tPass }
   );
   const pc = new RTCPeerConnection({ iceServers: iceList, iceTransportPolicy: 'all', bundlePolicy: 'max-bundle', iceCandidatePoolSize: 2 });
+  const remoteStream = new MediaStream();
+  const targetEl = document.getElementById(withVideo ? 'rtcRemoteVid' : 'rtcRemoteAudio');
+  if (targetEl) {
+    targetEl.playsInline = true;
+    targetEl.volume = 1.0;
+  }
+  function tryPlayRemote() {
+    if (!targetEl || remoteStream.getTracks().length === 0) return;
+    if (targetEl.srcObject !== remoteStream) targetEl.srcObject = remoteStream;
+    targetEl.volume = 1.0;
+    targetEl.muted = false;
+    const p = targetEl.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(function() {
+        targetEl.muted = true;
+        targetEl.play().then(function() { targetEl.muted = false; }).catch(function() {});
+      });
+    }
+  }
   pc.onicecandidate = function(ev) {
     if (ev.candidate) {
       sendRtcSignal({ kind: 'ice', cand: ev.candidate });
     }
   };
   pc.ontrack = function(ev) {
-    const targetEl = document.getElementById(withVideo ? 'rtcRemoteVid' : 'rtcRemoteAudio');
-    if (!targetEl) return;
-    targetEl.playsInline = true;
-    const prev = targetEl.srcObject instanceof MediaStream ? targetEl.srcObject : new MediaStream();
-    const nextStream = new MediaStream();
-    prev.getTracks().forEach(function(oldTr) {
-      if (!ev.track || oldTr.kind !== ev.track.kind) nextStream.addTrack(oldTr);
-    });
+    let added = false;
     if (ev.track) {
-      nextStream.addTrack(ev.track);
+      const exists = remoteStream.getTracks().some(function(t) { return t.id === ev.track.id; });
+      if (!exists) { remoteStream.addTrack(ev.track); added = true; }
+      ev.track.onunmute = tryPlayRemote;
     } else if (ev.streams && ev.streams.at(0)) {
-      ev.streams.at(0).getTracks().forEach(function(tr) { nextStream.addTrack(tr); });
+      ev.streams.at(0).getTracks().forEach(function(tr) {
+        const exists = remoteStream.getTracks().some(function(t) { return t.id === tr.id; });
+        if (!exists) { remoteStream.addTrack(tr); added = true; }
+      });
     }
-    targetEl.muted = true;
-    targetEl.srcObject = nextStream;
-    const p = targetEl.play();
-    if (p && typeof p.then === 'function') {
-      p.then(function() { targetEl.muted = false; }).catch(function() { targetEl.muted = false; });
-    } else {
-      targetEl.muted = false;
+    if (added && targetEl) {
+      targetEl.srcObject = remoteStream;
+      targetEl.onloadedmetadata = tryPlayRemote;
     }
-    const stEl = document.getElementById('rtcStatus');
-    if (stEl) stEl.textContent = withVideo ? '🎥 E2EE Видеосвязь активна' : '🔊 E2EE Аудиосвязь активна';
+    tryPlayRemote();
   };
   pc.oniceconnectionstatechange = function() {
-    if (pc.iceConnectionState === 'failed' && typeof pc.restartIce === 'function') {
+    const stEl = document.getElementById('rtcStatus');
+    if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+      if (stEl) stEl.textContent = withVideo ? '🎥 E2EE Видеосвязь активна' : '🔊 E2EE Аудиосвязь активна';
+      tryPlayRemote();
+    } else if (pc.iceConnectionState === 'failed' && typeof pc.restartIce === 'function') {
       try { pc.restartIce(); } catch (e) {}
     }
   };
@@ -1781,8 +1824,7 @@ function createRtcPeer(withVideo) {
       if (typeof pc.restartIce === 'function') { try { pc.restartIce(); } catch (e) {} }
     } else if (pc.connectionState === 'connected') {
       if (stEl) stEl.textContent = withVideo ? '🎥 E2EE Видеосвязь активна' : '🔊 E2EE Аудиосвязь активна';
-      const el = document.getElementById(withVideo ? 'rtcRemoteVid' : 'rtcRemoteAudio');
-      if (el) { el.muted = false; el.play().catch(function() {}); }
+      tryPlayRemote();
     } else if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
       endWhisperCall(false);
     }
