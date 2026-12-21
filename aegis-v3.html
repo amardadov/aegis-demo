@@ -619,6 +619,9 @@
       <button class="btn" style="width:100%;" onclick="addNftToSafe()">🛡️ Поместить под защиту Aegis</button>
     </div>
   </div>
+  <script>
+    window.onerror = function(msg, url, line) { alert('Строка ' + line + ': ' + msg); };
+  </script>
 
   <script>
     const AEGIS_CONTRACT = "0:66ac21426fcb871d05c17e3c8090e38c834ee465f50eff0d80a9391b795fa3a8";
