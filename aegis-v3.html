@@ -120,15 +120,19 @@
     <button class="btn-white" onclick="openUnfreezeModal()">Разморозить</button>
   </div>
 
-  <header class="header">
-    <div class="brand">
+    <header class="header">
+    <div class="brand" style="min-width:0;flex:1;">
       <div class="logo">🛡️</div>
-      <div>
-        <div style="font-size:15px;font-weight:700;">Aegis Security<span id="statusDot" class="dot"></span></div>
-        <div id="statusText" style="font-size:11px;color:var(--muted);">Сейф активен • TON W5</div>
+      <div style="min-width:0;">
+        <div style="font-size:15px;font-weight:700;white-space:nowrap;">Aegis Security<span id="statusDot" class="dot"></span></div>
+        <div id="statusText" style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Сейф активен • TON W5</div>
       </div>
     </div>
-    <div id="ton-connect"></div>
+    <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+      <button type="button" class="btn-sec" style="width:32px;height:32px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:14px;" onclick="openModal('mWhisperHow')" title="Информация и инструкция">ℹ️</button>
+      <button type="button" class="btn-sec" style="width:32px;height:32px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:14px;" onclick="openModal('mLang')" title="Язык / Language">⚙️</button>
+      <div id="ton-connect"></div>
+    </div>
   </header>
 
   <main class="wrap">
@@ -335,15 +339,7 @@
       </div>
     </div>
     <div id="viewWhisper" class="view">
-      <div class="whisper-top-btns">
-        <button type="button" class="whisper-info-btn" onclick="openModal('mWhisperSafe')">
-          <span>🛡️</span> Почему безопасно?
-        </button>
-        <button type="button" class="whisper-info-btn" onclick="openModal('mWhisperHow')">
-          <span>📖</span> Как пользоваться?
-        </button>
-      </div>
-
+      
       <div id="whisperLobby">
         <div class="card" style="border-color:var(--border-active);">
           <div class="caps" style="color:var(--cyan);">Zero-Trace E2EE • Без серверов</div>
@@ -401,21 +397,21 @@
                        <button type="button" class="btn-sec chat-burn" onclick="burnWhisper()">🔥 Сжечь</button>
     </div>
 
-    <div id="rtcCallBox" style="display:none;background:rgba(10,14,23,0.96);border-bottom:1px solid rgba(56,189,248,0.28);padding:10px;text-align:center;">
-      <div id="rtcStatus" style="font-size:12px;color:var(--cyan);font-weight:700;margin-bottom:8px;">📡 E2EE Звонок...</div>
-                  <div id="rtcVidWrap" style="display:none;position:relative;width:100%;max-height:34vh;background:#000;border-radius:12px;overflow:hidden;margin-bottom:8px;">
-        <video id="rtcRemoteVid" autoplay playsinline style="width:100%;height:34vh;max-height:270px;object-fit:cover;display:block;"></video>
-        <video id="rtcLocalVid" autoplay playsinline muted style="position:absolute;top:8px;right:8px;width:64px;height:86px;object-fit:cover;border-radius:8px;border:1px solid var(--cyan);background:#111;transform:scaleX(-1);"></video>
+        <div id="rtcCallBox" style="display:none;background:rgba(10,14,23,0.96);border-bottom:1px solid rgba(56,189,248,0.28);padding:8px 12px;text-align:center;">
+      <div id="rtcStatus" style="font-size:12px;color:var(--cyan);font-weight:700;margin-bottom:6px;">📞 E2EE Звонок...</div>
+      <div id="rtcVidWrap" style="display:none;position:relative;width:100%;max-height:44vh;background:#000;border-radius:12px;overflow:hidden;margin-bottom:8px;border:1px solid rgba(56,189,248,0.3);">
+        <video id="rtcRemoteVid" autoplay playsinline muted style="width:100%;height:44vh;max-height:340px;object-fit:cover;display:block;background:#000;"></video>
+        <video id="rtcLocalVid" autoplay playsinline muted style="position:absolute;top:8px;right:8px;width:72px;height:102px;object-fit:cover;border-radius:8px;border:1.5px solid var(--cyan);background:#111;transform:scaleX(-1);"></video>
       </div>
       <audio id="rtcRemoteAudio" autoplay playsinline style="display:none;"></audio>
-      <div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;">
-        <button type="button" id="btnRtcAccept" class="btn" style="display:none;padding:7px 14px;font-size:12px;background:var(--green);color:#000;" onclick="acceptWhisperCall()">📞 Принять</button>
-        <button type="button" id="btnRtcMute" class="btn-sec" style="padding:7px 11px;font-size:12px;" onclick="toggleRtcMute()">🎙️ Микр</button>
-        <button type="button" id="btnRtcCam" class="btn-sec" style="display:none;padding:7px 11px;font-size:12px;" onclick="toggleRtcCam()">📷 Камера</button>
-        <button type="button" id="btnRtcFlip" class="btn-sec" style="display:none;padding:7px 10px;font-size:12px;" title="Сменить камеру" onclick="flipRtcCam()">🔄</button>
-        <button type="button" class="btn-sec chat-burn" style="padding:7px 14px;font-size:12px;" onclick="endWhisperCall(true)">📵 Сбросить</button>
+      <div style="display:flex;justify-content:center;align-items:center;gap:10px;">
+        <button type="button" id="btnRtcAccept" class="btn" style="display:none;padding:8px 16px;font-size:12px;background:var(--green);color:#06131a;border-radius:999px;" onclick="acceptWhisperCall()">📞 Принять</button>
+        <button type="button" id="btnRtcMute" class="btn-sec" style="width:40px;height:40px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:16px;" onclick="toggleRtcMute()" title="Микрофон">🎙️</button>
+        <button type="button" id="btnRtcCam" class="btn-sec" style="display:none;width:40px;height:40px;padding:0;border-radius:50%;align-items:center;justify-content:center;font-size:16px;" onclick="toggleRtcCam()" title="Камера">📷</button>
+        <button type="button" id="btnRtcFlip" class="btn-sec" style="display:none;width:40px;height:40px;padding:0;border-radius:50%;align-items:center;justify-content:center;font-size:16px;" onclick="flipRtcCam()" title="Сменить камеру">🔄</button>
+        <button type="button" id="btnRtcEnd" class="btn-sec chat-burn" style="width:44px;height:40px;padding:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;" onclick="endWhisperCall(true)" title="Завершить звонок">📵</button>
       </div>
-    </div>
+     </div>
 
     <div style="display:flex;align-items:stretch;gap:8px;flex:1;min-height:0;padding-right:6px;">
       <div id="whisperFeed" class="chat-feed" style="flex:1;min-width:0;"></div>
@@ -451,46 +447,38 @@
     <button id="nNft" class="nav-btn" onclick="switchTab('nft')"><span style="font-size:18px;">💎</span><span>NFT Сейф</span></button>
     <button id="nWhisper" class="nav-btn" onclick="switchTab('whisper')"><span style="font-size:18px;">🔐</span><span>E2EE Чат</span></button>
   </nav>
-  <div id="mWhisperSafe" class="modal">
+    <div id="mWhisperHow" class="modal">
     <div class="modal-card">
-      <div class="modal-head"><h3>🛡️ Почему этот чат безопасный?</h3><button type="button" class="x-btn" onclick="closeModal('mWhisperSafe')">×</button></div>
+      <div class="modal-head"><h3>ℹ️ Информация и инструкция</h3><button type="button" class="x-btn" onclick="closeModal('mWhisperHow')">✕</button></div>
       <div class="info-block">
-        <h4>1. Нет серверов и баз данных</h4>
-        <p>Переписка не сохраняется ни на серверах Aegis, ни в облаке Telegram. Сообщения летят напрямую от телефона к телефону.</p>
+        <h4>📖 Как пользоваться за 30 секунд</h4>
+        <p><b>1. Создайте комнату:</b> нажмите «+ Создать секретный чат».<br><b>2. Пригласите собеседника:</b> нажмите «🔗» и отправьте ссылку — соединение установится мгновенно.<br><b>3. Сверьте 4 цифры вверху:</b> если код (например, 24-35) совпадает у обоих — канал на 100% защищён от подмены.<br><b>4. Сотрите чат в 1 клик:</b> нажмите 🔥 «Сжечь» — переписка исчезнет сразу на обоих телефонах.</p>
       </div>
       <div class="info-block">
-        <h4>2. Ключ рождается только у вас двоих</h4>
-        <p>При входе телефоны сами создают одноразовый ключ шифрования (AES-256). Он никогда не передаётся в ссылке и никому не известен.</p>
-      </div>
-      <div class="info-block">
-        <h4>3. Ноль следов в памяти телефона</h4>
-        <p>Текст живёт только в оперативной памяти (RAM) пока открыто окно. При закрытии или нажатии «Сжечь» всё стирается навсегда.</p>
+        <h4>🛡️ Почему этот чат безопасный?</h4>
+        <p><b>1. Без баз данных:</b> переписка не сохраняется на серверах — сообщения летят напрямую между телефонами.<br><b>2. Ключ только у вас двоих:</b> при входе создаётся одноразовый ключ AES-256-GCM, который никогда не передаётся в ссылке.<br><b>3. Ноль следов в памяти:</b> текст живёт только в оперативной памяти (RAM) и стирается при закрытии.</p>
       </div>
       <div class="info-block" style="margin-bottom:0;">
-        <h4>4. Анонимно и 100% бесплатно</h4>
-        <p>Не нужен номер телефона, почта или подключение криптокошелька. Всё работает в один клик.</p>
+        <h4>🆓 Анонимно и 100% бесплатно</h4>
+        <p>Не нужен номер телефона, почта или подключение кошелька — всё работает в один клик.</p>
       </div>
     </div>
   </div>
 
-  <div id="mWhisperHow" class="modal">
+  <div id="mLang" class="modal">
     <div class="modal-card">
-      <div class="modal-head"><h3>📖 Как пользоваться за 30 секунд</h3><button type="button" class="x-btn" onclick="closeModal('mWhisperHow')">×</button></div>
-      <div class="info-block">
-        <h4>Шаг 1. Создайте комнату</h4>
-        <p>Нажмите «+ Создать секретный чат». При желании выберите таймер автоудаления сообщений.</p>
-      </div>
-      <div class="info-block">
-        <h4>Шаг 2. Пригласите собеседника</h4>
-        <p>Нажмите «🔗 Пригласить» в шапке чата и отправьте ссылку другу в Telegram. Когда он откроет её, вы сразу соединитесь.</p>
-      </div>
-      <div class="info-block">
-        <h4>Шаг 3. Сверьте 4 цифры вверху</h4>
-        <p>В зелёном значке появится код (например, 84-19). Если у вас и у собеседника цифры совпадают — канал на 100% защищён.</p>
-      </div>
-      <div class="info-block" style="margin-bottom:0;">
-        <h4>Шаг 4. Сотрите чат в 1 клик</h4>
-        <p>Когда закончите разговор, нажмите «🔥 Сжечь» — переписка мгновенно исчезнет сразу на обоих телефонах.</p>
+      <div class="modal-head"><h3>⚙️ Выберите язык / Language</h3><button type="button" class="x-btn" onclick="closeModal('mLang')">✕</button></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+        <button type="button" class="btn-sec" style="padding:10px;text-align:left;" onclick="setAppLang('ru')">🇷🇺 Русский</button>
+        <button type="button" class="btn-sec" style="padding:10px;text-align:left;" onclick="setAppLang('en')">🇬🇧 English</button>
+        <button type="button" class="btn-sec" style="padding:10px;text-align:left;" onclick="setAppLang('es')">🇪🇸 Español</button>
+        <button type="button" class="btn-sec" style="padding:10px;text-align:left;" onclick="setAppLang('ar')">🇸🇦 العربية</button>
+        <button type="button" class="btn-sec" style="padding:10px;text-align:left;" onclick="setAppLang('fr')">🇫🇷 Français</button>
+        <button type="button" class="btn-sec" style="padding:10px;text-align:left;" onclick="setAppLang('de')">🇩🇪 Deutsch</button>
+        <button type="button" class="btn-sec" style="padding:10px;text-align:left;" onclick="setAppLang('pt')">🇧🇷 Português</button>
+        <button type="button" class="btn-sec" style="padding:10px;text-align:left;" onclick="setAppLang('hi')">🇮🇳 हिन्दी</button>
+        <button type="button" class="btn-sec" style="padding:10px;text-align:left;" onclick="setAppLang('zh')">🇨🇳 中文</button>
+        <button type="button" class="btn-sec" style="padding:10px;text-align:left;" onclick="setAppLang('tr')">🇹🇷 Türkçe</button>
       </div>
     </div>
   </div>
@@ -2053,7 +2041,11 @@ function toggleRtcMute() {
   rtcState.micMuted = !rtcState.micMuted;
   rtcState.localStream.getAudioTracks().forEach(function(tr) { tr.enabled = !rtcState.micMuted; });
   const btn = document.getElementById('btnRtcMute');
-  if (btn) btn.textContent = rtcState.micMuted ? '🔇 Вкл. мик.' : '🎙️ Микрофон';
+  if (btn) {
+    btn.textContent = rtcState.micMuted ? '🔇' : '🎙️';
+    btn.style.background = rtcState.micMuted ? 'rgba(239,68,68,0.28)' : '';
+    btn.style.borderColor = rtcState.micMuted ? 'rgba(239,68,68,0.6)' : '';
+  }
 }
 
 function toggleRtcCam() {
@@ -2061,7 +2053,11 @@ function toggleRtcCam() {
   rtcState.camOff = !rtcState.camOff;
   rtcState.localStream.getVideoTracks().forEach(function(tr) { tr.enabled = !rtcState.camOff; });
   const btn = document.getElementById('btnRtcCam');
-  if (btn) btn.textContent = rtcState.camOff ? '🚫 Вкл. кам.' : '📷 Камера';
+  if (btn) {
+    btn.textContent = rtcState.camOff ? '🚫' : '📷';
+    btn.style.background = rtcState.camOff ? 'rgba(239,68,68,0.28)' : '';
+    btn.style.borderColor = rtcState.camOff ? 'rgba(239,68,68,0.6)' : '';
+  }
 }
 
 async function flipRtcCam() {
@@ -3126,6 +3122,144 @@ async function refreshTestnetBalance(overrideAddr) {
 
 refreshTestnetBalance();
     render();
+            const I18N_DICT = {
+      ru: { dir: 'ltr', status: 'Сейф активен • TON W5', nav: Array.of('Радар', 'Сейф W5', 'NFT Сейф', 'E2EE Чат'), create: '+ Создать секретный чат', joinPh: 'Или введите код комнаты...', joinBtn: 'Войти', msgPh: 'Секретное сообщение...', accept: '📞 Принять', toast: '🇷🇺 Язык: Русский', tr: Array.of() },
+      en: { dir: 'ltr', status: 'Vault Active • TON W5', nav: Array.of('Radar', 'W5 Vault', 'NFT Vault', 'E2EE Chat'), create: '+ Create Secret Chat', joinPh: 'Or enter room code...', joinBtn: 'Join', msgPh: 'Secret message...', accept: '📞 Accept', toast: '🇬🇧 Language: English', tr: Array.of(
+        Array.of('Индекс безопасности', 'Security Score'), Array.of('Уязвимый аккаунт', 'Vulnerable Account'), Array.of('Лимит Сейфа', 'Vault Limit'),
+        Array.of('Создать ловушку для взломщика', 'Create Hacker Trap'), Array.of('Назначить Доверенного друга', 'Assign Trusted Guardian'),
+        Array.of('Подключить Биометрию лица (AI)', 'Enable AI Face Biometrics'), Array.of('Умный Сейф TON W5', 'TON W5 Smart Vault'),
+        Array.of('Холодное хранилище • TON NFT', 'Cold Storage • TON NFT'), Array.of('Внести NFT / Подарок', 'Deposit NFT / Gift'),
+        Array.of('Из кошелька', 'From Wallet'), Array.of('Размывать текст в чате', 'Blur text in chat'),
+        Array.of('Частичное размытие (у обоих)', 'Partial blur (both sides)'), Array.of('Автоудаление сообщений', 'Auto-delete messages'),
+        Array.of('Информация и инструкция', 'Information & Guide'), Array.of('Выберите язык / Language', 'Select Language')
+      ) },
+      es: { dir: 'ltr', status: 'Bóveda Activa • TON W5', nav: Array.of('Radar', 'Bóveda W5', 'Bóveda NFT', 'Chat E2EE'), create: '+ Crear chat secreto', joinPh: 'O ingrese código de sala...', joinBtn: 'Entrar', msgPh: 'Mensaje secreto...', accept: '📞 Aceptar', toast: '🇪🇸 Idioma: Español', tr: Array.of(
+        Array.of('Индекс безопасности', 'Índice de seguridad'), Array.of('Уязвимый аккаунт', 'Cuenta vulnerable'), Array.of('Лимит Сейфа', 'Límite de bóveda'),
+        Array.of('Создать ловушку для взломщика', 'Crear trampa para hackers'), Array.of('Назначить Доверенного друга', 'Asignar guardián de confianza'),
+        Array.of('Подключить Биометрию лица (AI)', 'Activar biometría facial IA'), Array.of('Умный Сейф TON W5', 'Bóveda Inteligente TON W5'),
+        Array.of('Холодное хранилище • TON NFT', 'Almacenamiento frío • TON NFT'), Array.of('Внести NFT / Подарок', 'Depositar NFT / Regalo'),
+        Array.of('Из кошелька', 'Desde billetera'), Array.of('Размывать текст в чате', 'Difuminar texto en el chat'),
+        Array.of('Частичное размытие (у обоих)', 'Difuminado parcial (ambos)'), Array.of('Автоудаление сообщений', 'Autodestrucción de mensajes'),
+        Array.of('Информация и инструкция', 'Información e instrucciones'), Array.of('Выберите язык / Language', 'Seleccionar idioma')
+      ) },
+      ar: { dir: 'rtl', status: 'الخزنة نشطة • TON W5', nav: Array.of('الرادار', 'خزنة W5', 'خزنة NFT', 'دردشة سرية'), create: '+ إنشاء محادثة سرية', joinPh: 'أو أدخل رمز الغرفة...', joinBtn: 'دخول', msgPh: 'رسالة سرية...', accept: '📞 قبول', toast: '🇸🇦 اللغة: العربية', tr: Array.of(
+        Array.of('Индекс безопасности', 'مؤشر الأمان'), Array.of('Уязвимый аккаунт', 'حساب معرض للخطر'), Array.of('Лимит Сейфа', 'حد الخزنة'),
+        Array.of('Создать ловушку для взломщика', 'إنشاء فخ للمخترق'), Array.of('Назначить Доверенного друга', 'تعيين حارس موثوق'),
+        Array.of('Подключить Биометрию лица (AI)', 'تفعيل بصمة الوجه بالذكاء الاصطناعي'), Array.of('Умный Сейф TON W5', 'خزنة TON W5 الذكية'),
+        Array.of('Холодное хранилище • TON NFT', 'تخزين بارد • TON NFT'), Array.of('Внести NFT / Подарок', 'إيداع NFT / هدية'),
+        Array.of('Из кошелька', 'من المحفظة'), Array.of('Размывать текст в чате', 'تمويه النص في الدردشة'),
+        Array.of('Частичное размытие (у обоих)', 'تمويه جزئي (للطرفين)'), Array.of('Автоудаление сообщений', 'الحذف التلقائي للرسائل'),
+        Array.of('Информация и инструкция', 'المعلومات والتعليمات'), Array.of('Выберите язык / Language', 'اختر اللغة')
+      ) },
+      fr: { dir: 'ltr', status: 'Coffre Actif • TON W5', nav: Array.of('Radar', 'Coffre W5', 'Coffre NFT', 'Chat E2EE'), create: '+ Créer un chat secret', joinPh: 'Ou entrez le code...', joinBtn: 'Entrer', msgPh: 'Message secret...', accept: '📞 Accepter', toast: '🇫🇷 Langue : Français', tr: Array.of(
+        Array.of('Индекс безопасности', 'Score de sécurité'), Array.of('Уязвимый аккаунт', 'Compte vulnérable'), Array.of('Лимит Сейфа', 'Limite du coffre'),
+        Array.of('Создать ловушку для взломщика', 'Créer un piège à pirate'), Array.of('Назначить Доверенного друга', 'Désigner un gardien de confiance'),
+        Array.of('Подключить Биометрию лица (AI)', 'Activer la biométrie faciale IA'), Array.of('Умный Сейф TON W5', 'Coffre Intelligent TON W5'),
+        Array.of('Холодное хранилище • TON NFT', 'Stockage à froid • TON NFT'), Array.of('Внести NFT / Подарок', 'Déposer NFT / Cadeau'),
+        Array.of('Из кошелька', 'Depuis le portefeuille'), Array.of('Размывать текст в чате', 'Flouter le texte du chat'),
+        Array.of('Частичное размытие (у обоих)', 'Flou partiel (les deux)'), Array.of('Автоудаление сообщений', 'Suppression automatique'),
+        Array.of('Информация и инструкция', 'Informations et guide'), Array.of('Выберите язык / Language', 'Choisir la langue')
+      ) },
+      de: { dir: 'ltr', status: 'Tresor Aktiv • TON W5', nav: Array.of('Radar', 'W5 Tresor', 'NFT Tresor', 'E2EE Chat'), create: '+ Geheimen Chat erstellen', joinPh: 'Oder Raumcode eingeben...', joinBtn: 'Beitreten', msgPh: 'Geheime Nachricht...', accept: '📞 Annehmen', toast: '🇩🇪 Sprache: Deutsch', tr: Array.of(
+        Array.of('Индекс безопасности', 'Sicherheitsindex'), Array.of('Уязвимый аккаунт', 'Gefährdetes Konto'), Array.of('Лимит Сейфа', 'Tresorlimit'),
+        Array.of('Создать ловушку для взломщика', 'Hacker-Falle erstellen'), Array.of('Назначить Доверенного друга', 'Vertrauensperson festlegen'),
+        Array.of('Подключить Биометрию лица (AI)', 'KI-Gesichtsbiometrie aktivieren'), Array.of('Умный Сейф TON W5', 'TON W5 Smart-Tresor'),
+        Array.of('Холодное хранилище • TON NFT', 'Cold Storage • TON NFT'), Array.of('Внести NFT / Подарок', 'NFT / Geschenk einzahlen'),
+        Array.of('Из кошелька', 'Aus Wallet'), Array.of('Размывать текст в чате', 'Chat-Text unscharf machen'),
+        Array.of('Частичное размытие (у обоих)', 'Teilweise Unschärfe (beide)'), Array.of('Автоудаление сообщений', 'Nachrichten automatisch löschen'),
+        Array.of('Информация и инструкция', 'Informationen & Anleitung'), Array.of('Выберите язык / Language', 'Sprache wählen')
+      ) },
+      pt: { dir: 'ltr', status: 'Cofre Ativo • TON W5', nav: Array.of('Radar', 'Cofre W5', 'Cofre NFT', 'Chat E2EE'), create: '+ Criar chat secreto', joinPh: 'Ou digite o código...', joinBtn: 'Entrar', msgPh: 'Mensagem secreta...', accept: '📞 Aceitar', toast: '🇧🇷 Idioma: Português', tr: Array.of(
+        Array.of('Индекс безопасности', 'Índice de segurança'), Array.of('Уязвимый аккаунт', 'Conta vulnerável'), Array.of('Лимит Сейфа', 'Limite do cofre'),
+        Array.of('Создать ловушку для взломщика', 'Criar armadilha para invasor'), Array.of('Назначить Доверенного друга', 'Definir guardião de confiança'),
+        Array.of('Подключить Биометрию лица (AI)', 'Ativar biometria facial IA'), Array.of('Умный Сейф TON W5', 'Cofre Inteligente TON W5'),
+        Array.of('Холодное хранилище • TON NFT', 'Armazenamento frio • TON NFT'), Array.of('Внести NFT / Подарок', 'Depositar NFT / Presente'),
+        Array.of('Из кошелька', 'Da carteira'), Array.of('Размывать текст в чате', 'Desfocar texto no chat'),
+        Array.of('Частичное размытие (у обоих)', 'Desfoque parcial (ambos)'), Array.of('Автоудаление сообщений', 'Autoexclusão de mensagens'),
+        Array.of('Информация и инструкция', 'Informações e instruções'), Array.of('Выберите язык / Language', 'Selecionar idioma')
+      ) },
+      hi: { dir: 'ltr', status: 'वॉल्ट सक्रिय • TON W5', nav: Array.of('रडार', 'W5 वॉल्ट', 'NFT वॉल्ट', 'E2EE चैट'), create: '+ गुप्त चैट बनाएं', joinPh: 'या रूम कोड दर्ज करें...', joinBtn: 'प्रवेश', msgPh: 'गुप्त संदेश...', accept: '📞 स्वीकारें', toast: '🇮🇳 भाषा: हिन्दी', tr: Array.of(
+        Array.of('Индекс безопасности', 'सुरक्षा स्कोर'), Array.of('Уязвимый аккаунт', 'असुरक्षित खाता'), Array.of('Лимит Сейфа', 'वॉल्ट सीमा'),
+        Array.of('Создать ловушку для взломщика', 'हैकर ट्रैप बनाएं'), Array.of('Назначить Доверенного друга', 'विश्वसनीय मित्र नियुक्त करें'),
+        Array.of('Подключить Биометрию лица (AI)', 'AI फेस बायोमेट्रिक्स सक्षम करें'), Array.of('Умный Сейф TON W5', 'TON W5 स्मार्ट वॉल्ट'),
+        Array.of('Холодное хранилище • TON NFT', 'कोल्ड स्टोरेज • TON NFT'), Array.of('Внести NFT / Подарок', 'NFT / उपहार जमा करें'),
+        Array.of('Из кошелька', 'वॉलेट से'), Array.of('Размывать текст в чате', 'चैट में टेक्स्ट धुंधला करें'),
+        Array.of('Частичное размытие (у обоих)', 'आंशिक धुंधलापन (दोनों तरफ)'), Array.of('Автоудаление сообщений', 'संदेश स्वतः हटाएं'),
+        Array.of('Информация и инструкция', 'जानकारी और निर्देश'), Array.of('Выберите язык / Language', 'भाषा चुनें')
+      ) },
+      zh: { dir: 'ltr', status: '金库已激活 • TON W5', nav: Array.of('雷达', 'W5 金库', 'NFT 金库', '加密聊天'), create: '+ 创建加密聊天', joinPh: '或输入房间代码...', joinBtn: '加入', msgPh: '加密消息...', accept: '📞 接听', toast: '🇨🇳 语言：中文', tr: Array.of(
+        Array.of('Индекс безопасности', '安全指数'), Array.of('Уязвимый аккаунт', '高风险账户'), Array.of('Лимит Сейфа', '金库限额'),
+        Array.of('Создать ловушку для взломщика', '创建黑客诱捕陷阱'), Array.of('Назначить Доверенного друга', '指定信任守护者'),
+        Array.of('Подключить Биометрию лица (AI)', '启用 AI 人脸生物识别'), Array.of('Умный Сейф TON W5', 'TON W5 智能金库'),
+        Array.of('Холодное хранилище • TON NFT', '冷存储 • TON NFT'), Array.of('Внести NFT / Подарок', '存入 NFT / 礼物'),
+        Array.of('Из кошелька', '从钱包导入'), Array.of('Размывать текст в чате', '模糊聊天文字'),
+        Array.of('Частичное размытие (у обоих)', '双向部分模糊'), Array.of('Автоудаление сообщений', '消息自动销毁'),
+        Array.of('Информация и инструкция', '信息与使用指南'), Array.of('Выберите язык / Language', '选择语言')
+      ) },
+      tr: { dir: 'ltr', status: 'Kasa Aktif • TON W5', nav: Array.of('Radar', 'W5 Kasa', 'NFT Kasa', 'E2EE Sohbet'), create: '+ Gizli Sohbet Oluştur', joinPh: 'Veya oda kodunu girin...', joinBtn: 'Katıl', msgPh: 'Gizli mesaj...', accept: '📞 Kabul Et', toast: '🇹🇷 Dil: Türkçe', tr: Array.of(
+        Array.of('Индекс безопасности', 'Güvenlik Puanı'), Array.of('Уязвимый аккаунт', 'Savunmasız Hesap'), Array.of('Лимит Сейфа', 'Kasa Limiti'),
+        Array.of('Создать ловушку для взломщика', 'Hacker Tuzağı Oluştur'), Array.of('Назначить Доверенного друга', 'Güvenilir Koruyucu Ata'),
+        Array.of('Подключить Биометрию лица (AI)', 'AI Yüz Biyometrisini Aç'), Array.of('Умный Сейф TON W5', 'TON W5 Akıllı Kasa'),
+        Array.of('Холодное хранилище • TON NFT', 'Soğuk Depolama • TON NFT'), Array.of('Внести NFT / Подарок', 'NFT / Hediye Yatır'),
+        Array.of('Из кошелька', 'Cüzdandan'), Array.of('Размывать текст в чате', 'Sohbette metni bulanıklaştır'),
+        Array.of('Частичное размытие (у обоих)', 'Kısmi bulanıklık (iki tarafta)'), Array.of('Автоудаление сообщений', 'Mesajları otomatik sil'),
+        Array.of('Информация и инструкция', 'Bilgi ve Talimatlar'), Array.of('Выберите язык / Language', 'Dil Seçin')
+      ) }
+    };
+
+        function applyAppLang(lang, silent) {
+      const d = Object.prototype.hasOwnProperty.call(I18N_DICT, lang) ? Reflect.get(I18N_DICT, lang) : I18N_DICT.ru;
+      document.documentElement.lang = lang;
+      document.documentElement.dir = d.dir || 'ltr';
+      const stEl = document.getElementById('statusText');
+      if (stEl) stEl.textContent = d.status;
+      const navIds = Array.of('nRadar', 'nVault', 'nNft', 'nWhisper');
+      navIds.forEach(function(id, idx) {
+        const btn = document.getElementById(id);
+        if (btn && btn.lastElementChild) btn.lastElementChild.textContent = d.nav.at(idx);
+      });
+      const createBtn = document.querySelector('#whisperLobby button.btn');
+      if (createBtn) createBtn.textContent = d.create;
+      const joinInp = document.getElementById('wJoinCode');
+      if (joinInp) joinInp.placeholder = d.joinPh;
+      if (joinInp && joinInp.nextElementSibling) joinInp.nextElementSibling.textContent = d.joinBtn;
+      const msgInp = document.getElementById('whisperInp');
+      if (msgInp) msgInp.placeholder = d.msgPh;
+      const accBtn = document.getElementById('btnRtcAccept');
+      if (accBtn) accBtn.textContent = d.accept;
+      const nodes = document.querySelectorAll('.caps, .btn, .btn-sec, h3, h4, div, span');
+      nodes.forEach(function(el) {
+        if (el.children.length > 0) return;
+        const raw = (el.dataset && el.dataset.ruOrig) ? el.dataset.ruOrig : el.textContent.trim();
+        if (!raw) return;
+        if (!el.dataset.ruOrig) el.dataset.ruOrig = raw;
+        if (lang === 'ru') {
+          el.textContent = el.dataset.ruOrig;
+          return;
+        }
+        const pairs = d.tr || Array.of();
+        for (let i = 0; i < pairs.length; i++) {
+          const p = pairs.at(i);
+          if (p && p.at(0) === el.dataset.ruOrig) {
+            el.textContent = p.at(1);
+            break;
+          }
+        }
+      });
+      if (!silent) toast(d.toast);
+    }
+
+    function setAppLang(lang) {
+      try { localStorage.setItem('aegis_lang', lang); } catch (e) {}
+      applyAppLang(lang, false);
+      closeModal('mLang');
+    }
+    (function() {
+      let savedLang = 'ru';
+      try { savedLang = localStorage.getItem('aegis_lang') || 'ru'; } catch (e) {}
+      if (savedLang && savedLang !== 'ru') applyAppLang(savedLang, true);
+    })();
+
   </script>
 </body>
 </html>
