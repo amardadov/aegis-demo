@@ -2029,15 +2029,20 @@ async function acceptWhisperCall() {
     wState.mediaPrompt = true;
     clearTimeout(wState.mediaPromptTimer);
     wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 35000);
-    try {
-      try {
-        rtcState.localStream = await navigator.mediaDevices.getUserMedia(getRtcMediaOpts(withVideo, rtcState.facing));
-      } catch (camErr) {
-        if (!withVideo) throw camErr;
-        rtcState.localStream = await navigator.mediaDevices.getUserMedia(getRtcMediaOpts(false, rtcState.facing));
-        if (camBtn) camBtn.style.display = 'none';
-        if (flipBtn) flipBtn.style.display = 'none';
-      }
+          try {
+        try {
+          rtcState.localStream = await navigator.mediaDevices.getUserMedia(getRtcMediaOpts(withVideo, rtcState.facing));
+        } catch (camErr) {
+          if (!withVideo) throw camErr;
+          try {
+            rtcState.localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: { facingMode: rtcState.facing || 'user' } });
+          } catch (camErr2) {
+            rtcState.localStream = await navigator.mediaDevices.getUserMedia(getRtcMediaOpts(false, rtcState.facing));
+            if (camBtn) camBtn.style.display = 'none';
+            if (flipBtn) flipBtn.style.display = 'none';
+          }
+        }
+
     } finally {
       clearTimeout(wState.mediaPromptTimer);
       wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 2500);
