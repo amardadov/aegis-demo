@@ -1810,11 +1810,30 @@ function createRtcPeer(withVideo) {
     }
     tryPlayRemote();
   };
-  pc.oniceconnectionstatechange = function() {
+  function updateRtcDiag() {
     const stEl = document.getElementById('rtcStatus');
+    if (!stEl) return;
+    const vCnt = remoteVidStream.getVideoTracks().length;
+    const aCnt = remoteAudStream.getAudioTracks().length;
+    const vw = vidEl ? (vidEl.videoWidth || 0) : 0;
+    const vh = vidEl ? (vidEl.videoHeight || 0) : 0;
+    const base = withVideo ? '🎥 E2EE Видеосвязь' : '🔊 E2EE Аудиосвязь';
+    stEl.textContent = base + ' | V:' + vCnt + ' (' + vw + 'x' + vh + ') A:' + aCnt;
+    stEl.style.cursor = 'pointer';
+    stEl.onclick = function() { tryPlayRemote(); updateRtcDiag(); };
+  }
+  const diagTimer = setInterval(function() {
+    if (!rtcState.pc || rtcState.pc !== pc) { clearInterval(diagTimer); return; }
+    if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed' || pc.connectionState === 'connected') {
+      if (withVideo && vidEl && (!vidEl.videoWidth || vidEl.paused)) tryPlayRemote();
+      if (audEl && audEl.paused) tryPlayRemote();
+      updateRtcDiag();
+    }
+  }, 1500);
+  pc.oniceconnectionstatechange = function() {
     if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
-      if (stEl) stEl.textContent = withVideo ? '🎥 E2EE Видеосвязь активна' : '🔊 E2EE Аудиосвязь активна';
       tryPlayRemote();
+      updateRtcDiag();
     } else if (pc.iceConnectionState === 'failed' && typeof pc.restartIce === 'function') {
       try { pc.restartIce(); } catch (e) {}
     }
@@ -1825,9 +1844,11 @@ function createRtcPeer(withVideo) {
       if (stEl) stEl.textContent = '🔄 Восстановление связи...';
       if (typeof pc.restartIce === 'function') { try { pc.restartIce(); } catch (e) {} }
     } else if (pc.connectionState === 'connected') {
-      if (stEl) stEl.textContent = withVideo ? '🎥 E2EE Видеосвязь активна' : '🔊 E2EE Аудиосвязь активна';
       tryPlayRemote();
+      updateRtcDiag();
     } else if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+      clearInterval(diagTimer);
+      if (stEl) stEl.onclick = null;
       endWhisperCall(false);
     }
   };
