@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: wss: data: blob: mediastream:; script-src 'self' 'unsafe-inline' https://telegram.org https://unpkg.com https://jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: mediastream: https:; connect-src 'self' https: wss: blob: data:; frame-src 'self' https:;" />
   <title>Aegis Security — TON W5 & Anti-Phishing</title>
   <style>
     :root {
@@ -1066,76 +1067,65 @@ async function decryptWhisperVoice(ivB64, ctB64) {
   return cleanCopy;
 }
 
+    function whisperNetReady() {
+      if (wState.httpMode) return true;
+      return !!(wState.ws && wState.ws.readyState === 1);
+    }
+
+    function sendWhisperRawTransport(raw) {
+      if (wState.burned || !wState.topic) return;
+      if (wState.ws && wState.ws.readyState === 1) {
+        try { wState.ws.send(raw); return; } catch (e) {}
+      }
+      if (wState.httpMode && typeof API_BASE === 'string' && API_BASE) {
+        fetch(API_BASE + '/api/whisper/' + encodeURIComponent(wState.topic), {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+          body: raw
+        }).catch(function() {});
+      }
+    }
+
     function sendWhisperPacket(obj) {
-    if (!wState.topic || wState.burned) return;
-  if (!wState.ws || wState.ws.readyState !== 1) {
-    if (!obj || obj.t !== 'typing') toast('⚠️ Переподключение к ретранслятору...');
-    return;
-  }
-
-  const startTopic = wState.topic;
-  wState.txSeq = (wState.txSeq || 0) + 1;
-  const seq = wState.txSeq;
-  const raw = JSON.stringify(Object.assign({ sid: wState.myId, seq: seq }, obj));
-  if (obj && obj.t === 'burn') {
-    wState.ws.send(mqttBuildPub(startTopic, raw));
-    return;
-  }
-  const now = Date.now();
-  let delay = Math.max(0, (wState.txTailMs || 0) - now);
-    if (raw.length <= 1500 && delay === 0) {
-    wState.ws.send(mqttBuildPub(startTopic, raw));
-    return;
-  }
-  const chunkSize = 1400;
-  const total = Math.max(1, Math.ceil(raw.length / chunkSize));
-  for (let i = 0; i < total; i++) {
-    const part = total === 1 ? raw : raw.slice(i * chunkSize, (i + 1) * chunkSize);
-    const wire = total === 1 ? part : JSON.stringify({ sid: wState.myId, t: 'chunk', cid: seq, idx: i, tot: total, data: part });
-    const sendAt = delay + i * 55;
-    setTimeout(function() {
-      if (wState.ws && wState.ws.readyState === 1 && wState.topic === startTopic && !wState.burned) {
-        wState.ws.send(mqttBuildPub(startTopic, wire));
+      if (!wState.topic || wState.burned) return;
+      if (!whisperNetReady()) {
+        if (obj && obj.t !== 'typing') toast('⚠️ Переподключение к ретранслятору...');
+        return;
       }
-    }, sendAt);
-  }
-  wState.txTailMs = now + delay + total * 55;
-}
-
-function connectWhisperNet(brokerIdx) {
-  if (wState.burned || !wState.topic) return;
-  const url = W_BROKERS.at(brokerIdx % W_BROKERS.length);
-  try {
-    const ws = new WebSocket(url, 'mqtt');
-    ws.binaryType = 'arraybuffer';
-    wState.ws = ws;
-    const dialTimer = setTimeout(function() {
-      if (ws.readyState === 0) {
-        try { ws.close(); } catch (e) {}
+      const startTopic = wState.topic;
+      wState.txSeq = (wState.txSeq || 0) + 1;
+      const seq = wState.txSeq;
+      const raw = JSON.stringify(Object.assign({ sid: wState.myId, seq: seq }, obj));
+      if (obj && obj.t === 'burn') {
+        sendWhisperRawTransport(raw);
+        return;
       }
-    }, 3500);
-    ws.onopen = function() {
-      clearTimeout(dialTimer);
-      ws.send(mqttBuildConnect('ag_' + wState.myId));
-      setTimeout(function() {
-        if (ws.readyState === 1) {
-          ws.send(mqttBuildSub(wState.topic));
-          sendWhisperPacket({ t: 'hello', pub: wState.myPubB64, sig: wState.helloSig });
-        }
-      }, 180);
-      clearInterval(wState.pingTimer);
-      wState.pingTimer = setInterval(function() {
-        if (ws.readyState === 1) ws.send(new Uint8Array(Array.of(0xc0, 0x00)));
-      }, 20000);
-    };
+      const now = Date.now();
+      const delay = Math.max(0, (wState.txTailMs || 0) - now);
+      if (raw.length <= 1500 && delay === 0) {
+        sendWhisperRawTransport(raw);
+        return;
+      }
+      const chunkSize = 1400;
+      const total = Math.ceil(raw.length / chunkSize);
+      for (let i = 0; i < total; i++) {
+        const part = total === 1 ? raw : raw.slice(i * chunkSize, (i + 1) * chunkSize);
+        const wire = total === 1 ? part : JSON.stringify({ sid: wState.myId, t: 'chunk', cid: seq, idx: i, tot: total, data: part });
+        const sendAt = delay + i * 55;
+        setTimeout(function() {
+          if (whisperNetReady() && wState.topic === startTopic && !wState.burned) {
+            sendWhisperRawTransport(wire);
+          }
+        }, sendAt);
+      }
+      wState.txTailMs = now + delay + total * 55;
+    }
 
-    ws.onmessage = function(ev) {
-      if (!(ev.data instanceof ArrayBuffer)) return;
-      mqttParsePackets(ev.data, async function(raw) {
-              try {
+    async function handleWhisperRawMessage(raw) {
+      try {
         let m = JSON.parse(raw);
         if (!m || !m.sid || m.sid === wState.myId) return;
-          if (m.t === 'chunk' && Number.isInteger(m.tot) && Number.isInteger(m.idx) && m.cid && typeof m.data === 'string' && m.tot > 1 && m.tot <= 260 && m.idx >= 0 && m.idx < m.tot) {
+        if (m.t === 'chunk' && Number.isInteger(m.tot) && Number.isInteger(m.idx) && m.cid && typeof m.data === 'string') {
           if (wState.peerId && m.sid !== wState.peerId) return;
           if (!(wState.rxChunks instanceof Map)) wState.rxChunks = new Map();
           const key = m.sid + ':' + m.cid;
@@ -1154,48 +1144,45 @@ function connectWhisperNet(brokerIdx) {
           if (!m || !m.sid || m.sid === wState.myId) return;
         }
         const pktSeq = Math.floor(Number(m.seq)) || 0;
-          if (m.t === 'hello' && m.pub) {
-            const expectedSig = await signWhisperHello(wState.room, m.pub, m.sid);
-            if (!m.sig || m.sig !== expectedSig) {
-              burnWhisper(false);
-              toast('🚨 Ошибка подписи ключа! Возможна попытка перехвата (MITM).');
-              return;
-            }
-            if (wState.peerId && wState.peerId !== m.sid) {
-              sendWhisperPacket({ t: 'locked', target: m.sid });
-              burnWhisper(false);
-              toast('🚨 Попытка входа третьего лица! Чат немедленно сожжён.');
-              return;
-            }
-            if (wState.peerId === m.sid) {
-              if (pktSeq > 0 && pktSeq <= (wState.rxSeq || 0)) return;
-              if (pktSeq > 0) wState.rxSeq = pktSeq;
-              return;
-            }
-            wState.peerId = m.sid;
-            wState.rxSeq = pktSeq > 0 && pktSeq < 100 ? pktSeq : 0;
-            await deriveWhisperShared(m.pub);
-            sendWhisperPacket({ t: 'hello', pub: wState.myPubB64, sig: wState.helloSig });
-            if (wState.partialBlur) {
-              wState.partialBlurOwner = wState.myId;
-              sendWhisperPacket({ t: 'partial_blur', on: true, owner: wState.myId });
-              
-  }
-
-            addWhisperBubble('sys', '🔒 Собеседник подключился (HMAC-ключ подтверждён). Комната закрыта.');
-            haptic('ok');
-          } else if (m.t === 'locked' && m.target === wState.myId) {
+        if (m.t === 'hello' && m.pub) {
+          const expectedSig = await signWhisperHello(wState.room, m.pub, m.sid);
+          if (!m.sig || m.sig !== expectedSig) {
             burnWhisper(false);
-            toast('🚫 Ссылка уже использована! Доступ закрыт.');
+            toast('⛔ Ошибка подписи ключа! Возможна попытка перехвата (MITM).');
             return;
-       
-                    } else {
+          }
+          if (wState.peerId && wState.peerId !== m.sid) {
+            sendWhisperPacket({ t: 'locked', target: m.sid });
+            burnWhisper(false);
+            toast('⛔ Попытка входа третьего лица! Чат немедленно сожжён.');
+            return;
+          }
+          if (wState.peerId === m.sid) {
+            if (pktSeq > 0 && pktSeq <= (wState.rxSeq || 0)) return;
+            if (pktSeq > 0) wState.rxSeq = pktSeq;
+            return;
+          }
+          wState.peerId = m.sid;
+          wState.rxSeq = pktSeq > 0 && pktSeq < 100 ? pktSeq : 0;
+          await deriveWhisperShared(m.pub);
+          sendWhisperPacket({ t: 'hello', pub: wState.myPubB64, sig: wState.helloSig });
+          if (wState.partialBlur) {
+            wState.partialBlurOwner = wState.myId;
+            sendWhisperPacket({ t: 'partial_blur', on: true, owner: wState.myId });
+          }
+          addWhisperBubble('sys', '🔒 Собеседник подключился (HMAC-ключ подтверждён). Комната закрыта.');
+          haptic('ok');
+        } else if (m.t === 'locked' && m.target === wState.myId) {
+          burnWhisper(false);
+          toast('🚫 Ссылка уже использована! Доступ закрыт.');
+          return;
+        } else {
           if (!wState.peerId || m.sid !== wState.peerId) return;
-          if (!(wState.seenSeqs instanceof Map)) wState.seenSeqs = new Map();
+          if (!(wState.seenSeqs instanceof Set)) wState.seenSeqs = new Set();
           if (pktSeq > 0) {
             if (wState.seenSeqs.has(pktSeq)) return;
             if (wState.seenSeqs.size > 64) wState.seenSeqs.clear();
-            wState.seenSeqs.set(pktSeq, 1);
+            wState.seenSeqs.add(pktSeq);
           }
           if (m.t === 'msg' && m.iv && m.ct && wState.aesKey) {
             const txt = await decryptWhisperText(m.iv, m.ct);
@@ -1231,19 +1218,91 @@ function connectWhisperNet(brokerIdx) {
           }
         }
       } catch (e) {
-                if (wState.peerId && !wState.burned) toast('⚠️ ' + (e && e.message ? e.message : String(e)));
-              }
-      });
-    };
-    ws.onclose = function() {
-      clearInterval(wState.pingTimer);
-      if (!wState.burned && wState.topic) {
-              const nextIdx = wState.peerId ? brokerIdx : (brokerIdx + 1);
-      setTimeout(function() { connectWhisperNet(nextIdx); }, 1500);
+        if (wState.peerId && !wState.burned) toast('⚠️ ' + (e && e.message ? e.message : String(e)));
       }
-    };
-  } catch (e) {}
-}
+    }
+
+    function startWhisperHttpFallback() {
+      if (wState.burned || !wState.topic) return;
+      const startTopic = wState.topic;
+      wState.httpMode = true;
+      wState.httpSince = 0;
+      let httpPolling = false;
+      sendWhisperPacket({ t: 'hello', pub: wState.myPubB64, sig: wState.helloSig });
+      clearInterval(wState.httpTimer);
+      wState.httpTimer = setInterval(async function() {
+        if (wState.burned || wState.topic !== startTopic) {
+          clearInterval(wState.httpTimer);
+          return;
+        }
+        if (httpPolling) return;
+        httpPolling = true;
+        try {
+          const u = API_BASE + '/api/whisper/' + encodeURIComponent(startTopic) + '?since=' + (wState.httpSince || 0);
+          const res = await fetch(u);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && typeof data.last === 'number') wState.httpSince = data.last;
+            if (data && Array.isArray(data.items)) {
+              for (let i = 0; i < data.items.length; i++) {
+                const it = data.items.at(i);
+                if (it && it.data) await handleWhisperRawMessage(it.data);
+              }
+            }
+          }
+        } catch (e) {}
+        httpPolling = false;
+      }, 500);
+    }
+
+    function connectWhisperNet(brokerIdx) {
+      if (wState.burned || !wState.topic) return;
+      const startTopic = wState.topic;
+      wState.httpMode = false;
+      clearInterval(wState.httpTimer);
+      if (typeof API_BASE !== 'string' || !API_BASE) {
+        startWhisperHttpFallback();
+        return;
+      }
+      const wsBase = API_BASE.replace(/^https:/i, 'wss:').replace(/^http:/i, 'ws:');
+      const url = wsBase + '/ws-whisper/' + encodeURIComponent(startTopic);
+      try {
+        const ws = new WebSocket(url);
+        wState.ws = ws;
+        const dialTimer = setTimeout(function() {
+          if (ws.readyState !== 1) {
+            try { ws.close(); } catch (e) {}
+            if (!wState.burned && wState.topic === startTopic && !wState.httpMode) {
+              startWhisperHttpFallback();
+            }
+          }
+        }, 3000);
+        ws.onopen = function() {
+          clearTimeout(dialTimer);
+          sendWhisperPacket({ t: 'hello', pub: wState.myPubB64, sig: wState.helloSig });
+          clearInterval(wState.pingTimer);
+          wState.pingTimer = setInterval(function() {
+            if (ws.readyState === 1) {
+              try { ws.send('{"t":"ping"}'); } catch (e) {}
+            }
+          }, 20000);
+        };
+        ws.onmessage = function(ev) {
+          if (typeof ev.data === 'string') {
+            handleWhisperRawMessage(ev.data);
+          }
+        };
+        ws.onclose = function() {
+          clearTimeout(dialTimer);
+          clearInterval(wState.pingTimer);
+          if (!wState.burned && wState.topic === startTopic && !wState.httpMode) {
+            startWhisperHttpFallback();
+          }
+        };
+      } catch (e) {
+        startWhisperHttpFallback();
+      }
+    }
 
            function updateWhisperLastBubble() {
       const feed = document.getElementById('whisperFeed');
@@ -1815,18 +1874,14 @@ function createRtcPeer(withVideo) {
     }
     tryPlayRemote();
   };
-  function updateRtcDiag() {
+    function updateRtcDiag() {
     const stEl = document.getElementById('rtcStatus');
     if (!stEl) return;
-    const vCnt = remoteVidStream.getVideoTracks().length;
-    const aCnt = remoteAudStream.getAudioTracks().length;
-    const vw = vidEl ? (vidEl.videoWidth || 0) : 0;
-    const vh = vidEl ? (vidEl.videoHeight || 0) : 0;
-    const base = withVideo ? '🎥 E2EE Видеосвязь' : '🔊 E2EE Аудиосвязь';
-    stEl.textContent = base + ' | V:' + vCnt + ' (' + vw + 'x' + vh + ') A:' + aCnt;
+    stEl.textContent = withVideo ? '🎥 E2EE Видеосвязь активна' : '🔊 E2EE Аудиосвязь активна';
     stEl.style.cursor = 'pointer';
     stEl.onclick = function() { tryPlayRemote(); updateRtcDiag(); };
   }
+
   const diagTimer = setInterval(function() {
     if (!rtcState.pc || rtcState.pc !== pc) { clearInterval(diagTimer); return; }
     if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed' || pc.connectionState === 'connected') {
