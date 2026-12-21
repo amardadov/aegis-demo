@@ -1987,7 +1987,6 @@ async function startWhisperCall(withVideo) {
       wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 2500);
     }
 
-    }
     if (withVideo) {
       const lv = document.getElementById('rtcLocalVid');
       if (lv) { lv.srcObject = rtcState.localStream; lv.style.transform = 'scaleX(-1)'; lv.play().catch(function() {}); }
