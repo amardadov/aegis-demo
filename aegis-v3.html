@@ -1707,37 +1707,10 @@ async function boostVideoQuality(pc) {
 
 function hardenSdp(sdp) {
   if (!sdp) return '';
-  const lines = sdp.split('\r\n');
-  let vp8Pt = '';
-  for (let i = 0; i < lines.length; i++) {
-    const ln = lines.at(i);
-    if (ln.indexOf('a=rtpmap:') === 0 && ln.toLowerCase().indexOf(' vp8/90000') !== -1) {
-      vp8Pt = ln.slice(9).split(' ').at(0);
-      break;
-    }
-  }
-  const out = Array.of();
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines.at(i);
-    if (line.indexOf('a=fmtp:111 ') === 0) {
-      out.push(line + ';usedtx=0;cbr=1');
-      continue;
-    }
-    if (vp8Pt && line.indexOf('m=video ') === 0) {
-      const parts = line.split(' ');
-      if (parts.length > 3) {
-        const head = Array.of(parts.at(0), parts.at(1), parts.at(2), vp8Pt);
-        for (let j = 3; j < parts.length; j++) {
-          const pt = parts.at(j);
-          if (pt && pt !== vp8Pt) head.push(pt);
-        }
-        out.push(head.join(' '));
-        continue;
-      }
-    }
-    out.push(line);
-  }
-  return out.join('\r\n');
+  return sdp.split('\r\n').map(function(line) {
+    if (line.indexOf('a=fmtp:111 ') === 0) return line + ';usedtx=0;cbr=1';
+    return line;
+  }).join('\r\n');
 }
 
 async function sendRtcSignal(payload) {
@@ -1779,22 +1752,29 @@ function createRtcPeer(withVideo) {
   );
   const pc = new RTCPeerConnection({ iceServers: iceList, iceTransportPolicy: 'all', bundlePolicy: 'max-bundle', iceCandidatePoolSize: 2 });
   const remoteStream = new MediaStream();
-  const targetEl = document.getElementById(withVideo ? 'rtcRemoteVid' : 'rtcRemoteAudio');
-  if (targetEl) {
-    targetEl.playsInline = true;
-    targetEl.volume = 1.0;
+  const vidEl = document.getElementById('rtcRemoteVid');
+  const audEl = document.getElementById('rtcRemoteAudio');
+  if (vidEl) {
+    vidEl.playsInline = true;
+    vidEl.muted = true;
+  }
+  if (audEl) {
+    audEl.playsInline = true;
+    audEl.muted = false;
+    audEl.volume = 1.0;
   }
   function tryPlayRemote() {
-    if (!targetEl || remoteStream.getTracks().length === 0) return;
-    if (targetEl.srcObject !== remoteStream) targetEl.srcObject = remoteStream;
-    targetEl.volume = 1.0;
-    targetEl.muted = false;
-    const p = targetEl.play();
-    if (p && typeof p.catch === 'function') {
-      p.catch(function() {
-        targetEl.muted = true;
-        targetEl.play().then(function() { targetEl.muted = false; }).catch(function() {});
-      });
+    if (remoteStream.getTracks().length === 0) return;
+    if (withVideo && vidEl) {
+      if (vidEl.srcObject !== remoteStream) vidEl.srcObject = remoteStream;
+      vidEl.muted = true;
+      vidEl.play().catch(function() {});
+    }
+    if (audEl) {
+      if (audEl.srcObject !== remoteStream) audEl.srcObject = remoteStream;
+      audEl.muted = false;
+      audEl.volume = 1.0;
+      audEl.play().catch(function() {});
     }
   }
   pc.onicecandidate = function(ev) {
@@ -1814,9 +1794,12 @@ function createRtcPeer(withVideo) {
         if (!exists) { remoteStream.addTrack(tr); added = true; }
       });
     }
-    if (added && targetEl) {
-      targetEl.srcObject = remoteStream;
-      targetEl.onloadedmetadata = tryPlayRemote;
+    if (added && withVideo && vidEl) {
+      vidEl.srcObject = remoteStream;
+      vidEl.onloadedmetadata = tryPlayRemote;
+    }
+    if (added && audEl) {
+      audEl.srcObject = remoteStream;
     }
     tryPlayRemote();
   };
