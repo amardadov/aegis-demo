@@ -619,9 +619,7 @@
       <button class="btn" style="width:100%;" onclick="addNftToSafe()">🛡️ Поместить под защиту Aegis</button>
     </div>
   </div>
-  <script>
-    window.onerror = function(msg, url, line) { alert('Строка ' + line + ': ' + msg); };
-  </script>
+  
 
   <script>
     const AEGIS_CONTRACT = "0:66ac21426fcb871d05c17e3c8090e38c834ee465f50eff0d80a9391b795fa3a8";
@@ -683,10 +681,17 @@
       TRX: Array.of(50, 250, 1000, 5000)
     }
 
-    let st = JSON.parse(localStorage.getItem('aegis_st_v2') || '{"c":false,"g":false,"p":false,"b":false,"cur":"USDT","lim":50,"bal":0,"seed":"","addr":"","heir":"","heirDays":180}');
+        let st = null;
+    try { st = JSON.parse(localStorage.getItem('aegis_st_v2') || 'null'); } catch (e) {}
+    if (!st || typeof st !== 'object') {
+      st = { c: false, g: false, p: false, b: false, cur: 'USDT', lim: 50, bal: 0, seed: '', addr: '', heir: '', heirDays: 180 };
+    }
     if (!st.cur) { st.cur = 'USDT'; st.lim = 50; }
     if (!st.heirDays) { st.heirDays = 180; }
-    function save() { localStorage.setItem('aegis_st_v2', JSON.stringify(st)); render(); }
+    function save() {
+      try { localStorage.setItem('aegis_st_v2', JSON.stringify(st)); } catch (e) {}
+      render();
+    }
 
     function genTon() {
       if (st.seed && st.addr) return;
