@@ -1751,7 +1751,8 @@ function createRtcPeer(withVideo) {
     { urls: atob('dHVybnM6Z2xvYmFsLnJlbGF5Lm1ldGVyZWQuY2E6NDQzP3RyYW5zcG9ydD10Y3A='), username: tUser, credential: tPass }
   );
   const pc = new RTCPeerConnection({ iceServers: iceList, iceTransportPolicy: 'all', bundlePolicy: 'max-bundle', iceCandidatePoolSize: 2 });
-  const remoteStream = new MediaStream();
+  const remoteVidStream = new MediaStream();
+  const remoteAudStream = new MediaStream();
   const vidEl = document.getElementById('rtcRemoteVid');
   const audEl = document.getElementById('rtcRemoteAudio');
   if (vidEl) {
@@ -1764,18 +1765,37 @@ function createRtcPeer(withVideo) {
     audEl.volume = 1.0;
   }
   function tryPlayRemote() {
-    if (remoteStream.getTracks().length === 0) return;
-    if (withVideo && vidEl) {
-      if (vidEl.srcObject !== remoteStream) vidEl.srcObject = remoteStream;
+    if (withVideo && vidEl && remoteVidStream.getVideoTracks().length > 0) {
+      if (vidEl.srcObject !== remoteVidStream) vidEl.srcObject = remoteVidStream;
       vidEl.muted = true;
       vidEl.play().catch(function() {});
     }
-    if (audEl) {
-      if (audEl.srcObject !== remoteStream) audEl.srcObject = remoteStream;
+    if (audEl && remoteAudStream.getAudioTracks().length > 0) {
+      if (audEl.srcObject !== remoteAudStream) audEl.srcObject = remoteAudStream;
       audEl.muted = false;
       audEl.volume = 1.0;
       audEl.play().catch(function() {});
     }
+  }
+  function attachRemoteTrack(tr) {
+    if (!tr) return;
+    if (tr.kind === 'video') {
+      const hasV = remoteVidStream.getVideoTracks().some(function(t) { return t.id === tr.id; });
+      if (!hasV) {
+        remoteVidStream.addTrack(tr);
+        if (withVideo && vidEl) {
+          vidEl.srcObject = remoteVidStream;
+          vidEl.onloadedmetadata = tryPlayRemote;
+        }
+      }
+    } else if (tr.kind === 'audio') {
+      const hasA = remoteAudStream.getAudioTracks().some(function(t) { return t.id === tr.id; });
+      if (!hasA) {
+        remoteAudStream.addTrack(tr);
+        if (audEl) audEl.srcObject = remoteAudStream;
+      }
+    }
+    tr.onunmute = tryPlayRemote;
   }
   pc.onicecandidate = function(ev) {
     if (ev.candidate) {
@@ -1783,23 +1803,10 @@ function createRtcPeer(withVideo) {
     }
   };
   pc.ontrack = function(ev) {
-    let added = false;
     if (ev.track) {
-      const exists = remoteStream.getTracks().some(function(t) { return t.id === ev.track.id; });
-      if (!exists) { remoteStream.addTrack(ev.track); added = true; }
-      ev.track.onunmute = tryPlayRemote;
+      attachRemoteTrack(ev.track);
     } else if (ev.streams && ev.streams.at(0)) {
-      ev.streams.at(0).getTracks().forEach(function(tr) {
-        const exists = remoteStream.getTracks().some(function(t) { return t.id === tr.id; });
-        if (!exists) { remoteStream.addTrack(tr); added = true; }
-      });
-    }
-    if (added && withVideo && vidEl) {
-      vidEl.srcObject = remoteStream;
-      vidEl.onloadedmetadata = tryPlayRemote;
-    }
-    if (added && audEl) {
-      audEl.srcObject = remoteStream;
+      ev.streams.at(0).getTracks().forEach(attachRemoteTrack);
     }
     tryPlayRemote();
   };
