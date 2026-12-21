@@ -2199,6 +2199,7 @@ async function handleWhisperRtcSignal(ivB64, ctB64) {
       setTimeout(function() {
     const rawHash = location.hash || '';
     const hashKey = rawHash.indexOf('#k=') !== -1 ? rawHash.split('#k=').pop().split('&').shift() : '';
+      if (hashKey && window.history && typeof window.history.replaceState === 'function') { try { window.history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } 
     const qs = new URLSearchParams(location.search);
     const directW = hashKey || qs.get('w') || '';
     const sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || qs.get('tgWebAppStartParam') || '';
