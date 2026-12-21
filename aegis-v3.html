@@ -1072,13 +1072,13 @@ async function decryptWhisperVoice(ivB64, ctB64) {
       return !!(wState.ws && wState.ws.readyState === 1);
     }
 
-    function sendWhisperRawTransport(raw) {
+        function sendWhisperRawTransport(raw) {
       if (wState.burned || !wState.topic) return;
       if (wState.ws && wState.ws.readyState === 1) {
         try { wState.ws.send(raw); return; } catch (e) {}
       }
-      if (wState.httpMode && typeof API_BASE === 'string' && API_BASE) {
-        fetch(API_BASE + '/api/whisper/' + encodeURIComponent(wState.topic), {
+      if (wState.httpMode && typeof BACKEND === 'string' && BACKEND) {
+        fetch(BACKEND + '/api/whisper/' + encodeURIComponent(wState.topic), {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
           body: raw
@@ -1222,7 +1222,7 @@ async function decryptWhisperVoice(ivB64, ctB64) {
       }
     }
 
-    function startWhisperHttpFallback() {
+        function startWhisperHttpFallback() {
       if (wState.burned || !wState.topic) return;
       const startTopic = wState.topic;
       wState.httpMode = true;
@@ -1238,7 +1238,7 @@ async function decryptWhisperVoice(ivB64, ctB64) {
         if (httpPolling) return;
         httpPolling = true;
         try {
-          const u = API_BASE + '/api/whisper/' + encodeURIComponent(startTopic) + '?since=' + (wState.httpSince || 0);
+          const u = BACKEND + '/api/whisper/' + encodeURIComponent(startTopic) + '?since=' + (wState.httpSince || 0);
           const res = await fetch(u);
           if (res.ok) {
             const data = await res.json();
@@ -1260,12 +1260,13 @@ async function decryptWhisperVoice(ivB64, ctB64) {
       const startTopic = wState.topic;
       wState.httpMode = false;
       clearInterval(wState.httpTimer);
-      if (typeof API_BASE !== 'string' || !API_BASE) {
+      if (typeof BACKEND !== 'string' || !BACKEND) {
         startWhisperHttpFallback();
         return;
       }
-      const wsBase = API_BASE.replace(/^https:/i, 'wss:').replace(/^http:/i, 'ws:');
+      const wsBase = BACKEND.replace(/^https:/i, 'wss:').replace(/^http:/i, 'ws:');
       const url = wsBase + '/ws-whisper/' + encodeURIComponent(startTopic);
+
       try {
         const ws = new WebSocket(url);
         wState.ws = ws;
