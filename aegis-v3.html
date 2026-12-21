@@ -3253,6 +3253,93 @@ refreshTestnetBalance();
         Array.of('Информация и инструкция', 'Bilgi ve Talimatlar'), Array.of('Выберите язык / Language', 'Dil Seçin')
       ) }
     };
+const I18N_EXTRA = {
+  en: Array.of(
+    Array.of('Сид-приманка на 24 слова в «Избранном»', '24-word decoy seed in Saved Messages'),
+    Array.of('Заморозка без доступа к деньгам', 'Freeze without access to funds'),
+    Array.of('Защитный ПИН и 24ч пауза', 'Security PIN & 24h cooldown'),
+    Array.of('Блокировка настроек (Argon2id)', 'Settings lock (Argon2id)'),
+    Array.of('Резервный канал (Анти-дипфейк)', 'Backup channel (Anti-Deepfake)'),
+    Array.of('Email или второй TG ID для 3 слов', 'Email or 2nd TG ID for 3 words'),
+    Array.of('🔍 Сканер угроз', '🔍 Threat Scanner'),
+    Array.of('Адрес кошелька, ссылка или подарок NFT...', 'Wallet address, link or NFT gift...'),
+    Array.of('Проверить', 'Scan'),
+    Array.of('🧪 Панель демонстрации взлома', '🧪 Breach Demo Panel'),
+    Array.of('⚡ Симулировать взлом аккаунта', '⚡ Simulate Account Breach'),
+    Array.of('Смарт-контракт TON W5', 'TON W5 Smart Contract'),
+    Array.of('🛡️ В УМНОМ СЕЙФЕ', '🛡️ IN SMART VAULT'),
+    Array.of('👛 В кошельке', '👛 In Wallet'),
+    Array.of('Пополнить Сейф', 'Deposit to Vault'),
+    Array.of('Вывести (24ч)', 'Withdraw (24h)'),
+    Array.of('🛡️ Суточный лимит без задержки', '🛡️ Daily Instant Limit'),
+    Array.of('🛡️ Белый список (Whitelist)', '🛡️ Whitelist'),
+    Array.of('Мгновенные переводы без 24ч задержки', 'Instant transfers without 24h delay'),
+    Array.of('Активно', 'Active'),
+    Array.of('Мой основной кошелек', 'My Primary Wallet'),
+    Array.of('Не подключен', 'Not connected'),
+    Array.of('+ Добавить адрес (24ч карантин)', '+ Add address (24h quarantine)'),
+    Array.of('⏳ Цифровое наследство', '⏳ Digital Inheritance'),
+    Array.of('ВКЛ', 'ON'),
+    Array.of('Не назначен', 'Not assigned'),
+    Array.of('⚙️ Изменить', '⚙️ Edit'),
+    Array.of('💓 Подтвердить активность (сбросить таймер)', '💓 Confirm activity (reset timer)'),
+    Array.of('💎 NFT Сейф & Подарки', '💎 NFT Vault & Gifts'),
+    Array.of('Гарантия вывода: 24ч', 'Withdrawal guarantee: 24h'),
+    Array.of('Zero-Trace E2EE • Без серверов', 'Zero-Trace E2EE • Serverless'),
+    Array.of('Видно только при удерживании пальцем', 'Visible only while holding finger'),
+    Array.of('Открыто только последнее сообщение, история скрыта', 'Only latest message visible, history hidden'),
+    Array.of('Таймер жизни переписки', 'Chat self-destruct timer'),
+    Array.of('🔥 Сжечь', '🔥 Burn')
+  ),
+  es: Array.of(
+    Array.of('🔍 Сканер угроз', '🔍 Escáner de amenazas'),
+    Array.of('Проверить', 'Verificar'),
+    Array.of('Смарт-контракт TON W5', 'Contrato inteligente TON W5'),
+    Array.of('Пополнить Сейф', 'Depositar en Bóveda'),
+    Array.of('Вывести (24ч)', 'Retirar (24h)'),
+    Array.of('🛡️ Суточный лимит без задержки', '🛡️ Límite diario instantáneo'),
+    Array.of('🛡️ Белый список (Whitelist)', '🛡️ Lista blanca (Whitelist)'),
+    Array.of('⏳ Цифровое наследство', '⏳ Herencia digital'),
+    Array.of('💎 NFT Сейф & Подарки', '💎 Bóveda NFT y Regalos'),
+    Array.of('🔥 Сжечь', '🔥 Quemar')
+  ),
+  fr: Array.of(
+    Array.of('🔍 Сканер угроз', '🔍 Scanner de menaces'),
+    Array.of('Проверить', 'Vérifier'),
+    Array.of('Смарт-контракт TON W5', 'Contrat intelligent TON W5'),
+    Array.of('Пополнить Сейф', 'Déposer dans le coffre'),
+    Array.of('Вывести (24ч)', 'Retirer (24h)'),
+    Array.of('🛡️ Суточный лимит без задержки', '🛡️ Limite quotidienne instantanée'),
+    Array.of('🛡️ Белый список (Whitelist)', '🛡️ Liste blanche (Whitelist)'),
+    Array.of('⏳ Цифровое наследство', '⏳ Héritage numérique'),
+    Array.of('💎 NFT Сейф & Подарки', '💎 Coffre NFT & Cadeaux'),
+    Array.of('🔥 Сжечь', '🔥 Brûler')
+  ),
+  de: Array.of(
+    Array.of('🔍 Сканер угроз', '🔍 Bedrohungs-Scanner'),
+    Array.of('Проверить', 'Prüfen'),
+    Array.of('Смарт-контракт TON W5', 'TON W5 Smart-Contract'),
+    Array.of('Пополнить Сейф', 'In Tresor einzahlen'),
+    Array.of('Вывести (24ч)', 'Abheben (24h)'),
+    Array.of('🛡️ Суточный лимит без задержки', '🛡️ Tägliches Sofortlimit'),
+    Array.of('🛡️ Белый список (Whitelist)', '🛡️ Whitelist'),
+    Array.of('⏳ Цифровое наследство', '⏳ Digitales Erbe'),
+    Array.of('💎 NFT Сейф & Подарки', '💎 NFT-Tresor & Geschenke'),
+    Array.of('🔥 Сжечь', '🔥 Verbrennen')
+  ),
+  tr: Array.of(
+    Array.of('🔍 Сканер угроз', '🔍 Tehdit Tarayıcı'),
+    Array.of('Проверить', 'Kontrol Et'),
+    Array.of('Смарт-контракт TON W5', 'TON W5 Akıllı Sözleşmesi'),
+    Array.of('Пополнить Сейф', 'Kasaya Yatır'),
+    Array.of('Вывести (24ч)', 'Çek (24s)'),
+    Array.of('🛡️ Суточный лимит без задержки', '🛡️ Günlük Anında Limit'),
+    Array.of('🛡️ Белый список (Whitelist)', '🛡️ Güvenli Liste (Whitelist)'),
+    Array.of('⏳ Цифровое наследство', '⏳ Dijital Miras'),
+    Array.of('💎 NFT Сейф & Подарки', '💎 NFT Kasası & Hediyeler'),
+    Array.of('🔥 Сжечь', '🔥 Yak')
+  )
+};
 
         function applyAppLang(lang, silent) {
       const d = Object.prototype.hasOwnProperty.call(I18N_DICT, lang) ? Reflect.get(I18N_DICT, lang) : I18N_DICT.ru;
@@ -3274,39 +3361,59 @@ refreshTestnetBalance();
       if (msgInp) msgInp.placeholder = d.msgPh;
       const accBtn = document.getElementById('btnRtcAccept');
       if (accBtn) accBtn.textContent = d.accept;
-      const nodes = document.querySelectorAll('.caps, .btn, .btn-sec, h3, h4, div, span');
-      nodes.forEach(function(el) {
-        if (el.children.length > 0) return;
-        const raw = (el.dataset && el.dataset.ruOrig) ? el.dataset.ruOrig : el.textContent.trim();
-        if (!raw) return;
-        if (!el.dataset.ruOrig) el.dataset.ruOrig = raw;
-        if (lang === 'ru') {
-          el.textContent = el.dataset.ruOrig;
-          return;
-        }
-        const pairs = d.tr || Array.of();
-        for (let i = 0; i < pairs.length; i++) {
-          const p = pairs.at(i);
-          if (p && p.at(0) === el.dataset.ruOrig) {
-            el.textContent = p.at(1);
-            break;
-          }
-        }
-      });
-      if (!silent) toast(d.toast);
+      const nodes = document.querySelectorAll('.caps, .btn, .btn-sec, .btn-warn, .btn-white, h3, h4, p, strong, label, div, span');
+        const extra = (typeof I18N_EXTRA !== 'undefined' && Object.prototype.hasOwnProperty.call(I18N_EXTRA, lang)) ? Reflect.get(I18N_EXTRA, lang) : Array.of();
+  const pairs = (d.tr || Array.of()).concat(extra);
+  nodes.forEach(function(el) {
+    if (el.children.length > 0) return;
+    const raw = (el.dataset && el.dataset.ruOrig) ? el.dataset.ruOrig : el.textContent.trim();
+    if (!raw) return;
+    if (!el.dataset.ruOrig) el.dataset.ruOrig = raw;
+    if (lang === 'ru') {
+      el.textContent = el.dataset.ruOrig;
+      return;
     }
-
-    function setAppLang(lang) {
-      try { localStorage.setItem('aegis_lang', lang); } catch (e) {}
-      applyAppLang(lang, false);
-      closeModal('mLang');
+    for (let i = 0; i < pairs.length; i++) {
+      const p = pairs.at(i);
+      if (p && p.at(0) === el.dataset.ruOrig) {
+        el.textContent = p.at(1);
+        break;
+      }
     }
-    (function() {
-      let savedLang = 'ru';
-      try { savedLang = localStorage.getItem('aegis_lang') || 'ru'; } catch (e) {}
-      if (savedLang && savedLang !== 'ru') applyAppLang(savedLang, true);
-    })();
+  });
+  document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(function(inp) {
+    const rawPh = (inp.dataset && inp.dataset.ruPh) ? inp.dataset.ruPh : (inp.placeholder || '').trim();
+    if (!rawPh) return;
+    if (!inp.dataset.ruPh) inp.dataset.ruPh = rawPh;
+    if (lang === 'ru') { inp.placeholder = inp.dataset.ruPh; return; }
+    for (let i = 0; i < pairs.length; i++) {
+      const p = pairs.at(i);
+      if (p && p.at(0) === inp.dataset.ruPh) { inp.placeholder = p.at(1); break; }
+    }
+  });
+  if (!silent) toast(d.toast);
+}
 
-  </script>
+function setAppLang(lang) {
+  try { localStorage.setItem('aegis_lang', lang); } catch (e) {}
+  applyAppLang(lang, false);
+  closeModal('mLang');
+}
+
+(function() {
+  let savedLang = 'ru';
+  try { savedLang = localStorage.getItem('aegis_lang') || 'ru'; } catch (e) {}
+  if (savedLang && savedLang !== 'ru') applyAppLang(savedLang, true);
+  const origRender = window.render;
+  if (typeof origRender === 'function') {
+    window.render = function() {
+      origRender.apply(this, arguments);
+      let curL = 'ru';
+      try { curL = localStorage.getItem('aegis_lang') || 'ru'; } catch (e) {}
+      if (curL && curL !== 'ru') applyAppLang(curL, true);
+    };
+  }
+})();
+</script>
 </body>
 </html>
