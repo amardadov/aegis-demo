@@ -120,17 +120,16 @@
     <button class="btn-white" onclick="openUnfreezeModal()">Разморозить</button>
   </div>
 
-    <header class="header">
+      <header class="header">
     <div class="brand" style="min-width:0;flex:1;">
+      <button type="button" id="headerCtxBtn" class="btn-sec" style="width:34px;height:34px;padding:0;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;" onclick="openModal('mLang')" title="Язык / Language">⚙️</button>
       <div class="logo">🛡️</div>
       <div style="min-width:0;">
         <div style="font-size:15px;font-weight:700;white-space:nowrap;">Aegis Security<span id="statusDot" class="dot"></span></div>
         <div id="statusText" style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Сейф активен • TON W5</div>
       </div>
     </div>
-    <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-      <button type="button" class="btn-sec" style="width:32px;height:32px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:14px;" onclick="openModal('mWhisperHow')" title="Информация и инструкция">ℹ️</button>
-      <button type="button" class="btn-sec" style="width:32px;height:32px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:14px;" onclick="openModal('mLang')" title="Язык / Language">⚙️</button>
+    <div style="display:flex;align-items:center;flex-shrink:0;">
       <div id="ton-connect"></div>
     </div>
   </header>
@@ -482,6 +481,23 @@
       </div>
     </div>
   </div>
+    <div id="mVaultHow" class="modal">
+    <div class="modal-card">
+      <div class="modal-head"><h3>ℹ️ Умный Сейф TON W5</h3><button type="button" class="x-btn" onclick="closeModal('mVaultHow')">✕</button></div>
+      <div class="info-block">
+        <h4>🛡️ Что это такое и зачем нужно?</h4>
+        <p><b>Умный Сейф W5</b> — это защищённое хранилище для ваших криптоактивов в сети TON. Даже если мошенники украдут доступ к телефону или кошельку, они не смогут вывести деньги сверх суточного лимита.</p>
+      </div>
+      <div class="info-block">
+        <h4>⚙️ Что есть на этой странице?</h4>
+        <p><b>1. Баланс Сейфа и кошелька:</b> сверху видно, сколько средств находится под защитой Сейфа W5, а сколько — на обычном кошельке.<br><b>2. Пополнение и вывод:</b> кнопки «Внести в Сейф» и «Вывести» позволяют переводить средства между кошельком и защищённым Сейфом.<br><b>3. Суточный лимит:</b> ограничивает максимальную сумму вывода в день — всё, что выше лимита, блокируется на 24 часа.<br><b>4. Таймер бездействия (Dead Man's Switch):</b> автоматическая передача прав доверенному контакту, если вы долго не выходите на связь.</p>
+      </div>
+      <div class="info-block" style="margin-bottom:0;">
+        <h4>🚨 Экстренная заморозка</h4>
+        <p>При подозрении на взлом вы или ваш <b>Доверенный друг</b> можете мгновенно заморозить Сейф в 1 клик. Разморозка возможна только через живой видеокружок в боте с проверкой лица и голоса.</p>
+      </div>
+    </div>
+  </div>
 
   <div id="mCanary" class="modal">
     <div class="modal-card">
@@ -745,7 +761,7 @@
       });
     }
 
-    function switchTab(t) {
+        function switchTab(t) {
       document.getElementById('viewRadar').classList.toggle('active', t === 'radar');
       document.getElementById('viewVault').classList.toggle('active', t === 'vault');
       document.getElementById('viewNft').classList.toggle('active', t === 'nft');
@@ -754,6 +770,27 @@
       document.getElementById('nVault').classList.toggle('active', t === 'vault');
       document.getElementById('nNft').classList.toggle('active', t === 'nft');
       document.getElementById('nWhisper').classList.toggle('active', t === 'whisper');
+      const ctxBtn = document.getElementById('headerCtxBtn');
+      if (ctxBtn) {
+        if (t === 'radar') {
+          ctxBtn.style.display = 'inline-flex';
+          ctxBtn.textContent = '⚙️';
+          ctxBtn.title = 'Язык / Language';
+          ctxBtn.onclick = function() { openModal('mLang'); };
+        } else if (t === 'vault') {
+          ctxBtn.style.display = 'inline-flex';
+          ctxBtn.textContent = 'ℹ️';
+          ctxBtn.title = 'Инструкция Сейфа W5';
+          ctxBtn.onclick = function() { openModal('mVaultHow'); };
+        } else if (t === 'whisper') {
+          ctxBtn.style.display = 'inline-flex';
+          ctxBtn.textContent = 'ℹ️';
+          ctxBtn.title = 'Инструкция E2EE Чата';
+          ctxBtn.onclick = function() { openModal('mWhisperHow'); };
+        } else {
+          ctxBtn.style.display = 'none';
+        }
+      }
       if (t === 'nft') renderNfts();
       haptic();
     }
