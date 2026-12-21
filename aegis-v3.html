@@ -1864,9 +1864,11 @@ function createRtcPeer(withVideo) {
     audEl.muted = false;
     audEl.volume = 1.0;
   }
+    let nativeRemoteStream = null;
   function tryPlayRemote() {
-    if (withVideo && vidEl && remoteVidStream.getVideoTracks().length > 0) {
-      if (vidEl.srcObject !== remoteVidStream) vidEl.srcObject = remoteVidStream;
+    const activeVidStream = (nativeRemoteStream && nativeRemoteStream.getVideoTracks().length > 0) ? nativeRemoteStream : remoteVidStream;
+    if (withVideo && vidEl && activeVidStream.getVideoTracks().length > 0) {
+      if (vidEl.srcObject !== activeVidStream) vidEl.srcObject = activeVidStream;
       vidEl.muted = true;
       vidEl.play().catch(function() {});
     }
@@ -1877,17 +1879,19 @@ function createRtcPeer(withVideo) {
       audEl.play().catch(function() {});
     }
   }
-  function attachRemoteTrack(tr) {
+  function attachRemoteTrack(tr, evStream) {
     if (!tr) return;
+    if (evStream) nativeRemoteStream = evStream;
     if (tr.kind === 'video') {
       const hasV = remoteVidStream.getVideoTracks().some(function(t) { return t.id === tr.id; });
       if (!hasV) {
         remoteVidStream.addTrack(tr);
         if (withVideo && vidEl) {
-          vidEl.srcObject = remoteVidStream;
+          vidEl.srcObject = (nativeRemoteStream && nativeRemoteStream.getVideoTracks().length > 0) ? nativeRemoteStream : remoteVidStream;
           vidEl.onloadedmetadata = tryPlayRemote;
         }
       }
+
     } else if (tr.kind === 'audio') {
       const hasA = remoteAudStream.getAudioTracks().some(function(t) { return t.id === tr.id; });
       if (!hasA) {
@@ -1903,11 +1907,13 @@ function createRtcPeer(withVideo) {
     }
   };
   pc.ontrack = function(ev) {
+        const st0 = (ev.streams && ev.streams.at(0)) ? ev.streams.at(0) : null;
     if (ev.track) {
-      attachRemoteTrack(ev.track);
-    } else if (ev.streams && ev.streams.at(0)) {
-      ev.streams.at(0).getTracks().forEach(attachRemoteTrack);
+      attachRemoteTrack(ev.track, st0);
+    } else if (st0) {
+      st0.getTracks().forEach(function(track) { attachRemoteTrack(track, st0); });
     }
+
     tryPlayRemote();
   };
     function updateRtcDiag() {
