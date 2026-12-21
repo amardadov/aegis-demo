@@ -761,10 +761,11 @@
       haptic();
     }
 
-        const W_BROKERS = [
-      atob('d3NzOi8vYnJva2VyLmVtcXguaW86ODA4NC9tcXR0'),
-      atob('d3NzOi8vYnJva2VyLmhpdmVtcS5jb206ODg4NC9tcXR0')
-    ];
+          const W_BROKERS = Array.of(
+      atob('d3NzOi8vYnJva2VyLmhpdmVtcS5jb206ODg4NC9tcXR0'),
+      atob('d3NzOi8vYnJva2VyLmVtcXguaW86ODA4NC9tcXR0')
+    );
+
     let wState = {
       room: '',
       myId: '',
@@ -1100,7 +1101,13 @@ function connectWhisperNet(brokerIdx) {
     const ws = new WebSocket(url, 'mqtt');
     ws.binaryType = 'arraybuffer';
     wState.ws = ws;
+    const dialTimer = setTimeout(function() {
+      if (ws.readyState === 0) {
+        try { ws.close(); } catch (e) {}
+      }
+    }, 3500);
     ws.onopen = function() {
+      clearTimeout(dialTimer);
       ws.send(mqttBuildConnect('ag_' + wState.myId));
       setTimeout(function() {
         if (ws.readyState === 1) {
@@ -1113,6 +1120,7 @@ function connectWhisperNet(brokerIdx) {
         if (ws.readyState === 1) ws.send(new Uint8Array(Array.of(0xc0, 0x00)));
       }, 20000);
     };
+
     ws.onmessage = function(ev) {
       if (!(ev.data instanceof ArrayBuffer)) return;
       mqttParsePackets(ev.data, async function(raw) {
@@ -1359,16 +1367,16 @@ function connectWhisperNet(brokerIdx) {
       addWhisperBubble('sys', isCreator
         ? 'Комната создана. Нажмите «🔗» для отправки ссылки или передайте код #' + roomCode.slice(0, 6) + '…'
         : 'Вы вошли в комнату. Установка защищённого E2EE-канала…'
-      );
-      connectWhisperNet(0);
+            connectWhisperNet(0);
       if (!isCreator) {
         setTimeout(function() {
           if (wState.room === roomCode && !wState.peerId && !wState.burned) {
             burnWhisper(false);
             toast('🚫 Комната уже закрыта или ссылка устарела');
           }
-        }, 10000);
+        }, 25000);
       }
+
       haptic('ok');
     }
 
