@@ -403,7 +403,7 @@
         <video id="rtcRemoteVid" autoplay playsinline muted style="width:100%;height:44vh;max-height:340px;object-fit:cover;display:block;background:#000;"></video>
         <video id="rtcLocalVid" autoplay playsinline muted style="position:absolute;top:8px;right:8px;width:72px;height:102px;object-fit:cover;border-radius:8px;border:1.5px solid var(--cyan);background:#111;transform:scaleX(-1);"></video>
       </div>
-      <audio id="rtcRemoteAudio" autoplay playsinline style="display:none;"></audio>
+                <audio id="rtcRemoteAudio" autoplay playsinline style="position:fixed;width:1px;height:1px;opacity:0.01;pointer-events:none;"></audio>
       <div style="display:flex;justify-content:center;align-items:center;gap:10px;">
         <button type="button" id="btnRtcAccept" class="btn" style="display:none;padding:8px 16px;font-size:12px;background:var(--green);color:#06131a;border-radius:999px;" onclick="acceptWhisperCall()">📞 Принять</button>
         <button type="button" id="btnRtcMute" class="btn-sec" style="width:40px;height:40px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:16px;" onclick="toggleRtcMute()" title="Микрофон">🎙️</button>
@@ -1605,15 +1605,18 @@ async function decryptWhisperVoice(ivB64, ctB64) {
       btn.style.borderColor = '#ef4444';
       btn.textContent = '🔴';
       stream.getAudioTracks().forEach(function(tr) { tr.enabled = true; });
-      const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
-      const opts = mime ? { mimeType: mime, audioBitsPerSecond: 16000 } : { audioBitsPerSecond: 16000 };
-      rec = new MediaRecorder(stream, opts);
-      rec.ondataavailable = function(ev) { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+            let mime = '';
+      if (typeof MediaRecorder !== 'undefined' && typeof MediaRecorder.isTypeSupported === 'function') {
+        if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) mime = 'audio/webm;codecs=opus';
+        else if (MediaRecorder.isTypeSupported('audio/webm')) mime = 'audio/webm';
+        else if (MediaRecorder.isTypeSupported('audio/mp4')) mime = 'audio/mp4';
+      }
+      rec = mime ? new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 16000 }) : new MediaRecorder(stream);
       rec.onstop = async function() {
         muteTracks();
         const elapsedMs = Date.now() - startMs;
         const durSec = Math.max(1, Math.round(elapsedMs / 1000));
-        const blob = new Blob(chunks, { type: mime || 'audio/webm' });
+        const blob = new Blob(chunks, { type: mime || rec.mimeType || 'audio/mp4' });
         chunks = Array.of();
         if (wState.burned || !wState.aesKey) return;
         if (elapsedMs >= 1200 && blob.size < 400) { window.killWhisperMic(); return toast('⚠️ Сбой аудиопотока, нажмите 🎤 ещё раз'); }
@@ -1823,9 +1826,9 @@ function resetRtcUI() {
   if (box) box.style.display = 'none';
   if (vw) vw.style.display = 'none';
   if (acc) acc.style.display = 'none';
-  if (camBtn) { camBtn.style.display = 'none'; camBtn.textContent = '📷 Камера'; }
+  if (camBtn) { camBtn.style.display = 'none'; camBtn.textContent = '📷'; camBtn.style.background = ''; camBtn.style.borderColor = ''; }
   if (flipBtn) flipBtn.style.display = 'none';
-  if (muteBtn) muteBtn.textContent = '🎙️ Микр';
+  if (muteBtn) { muteBtn.textContent = '🎙️'; muteBtn.style.background = ''; muteBtn.style.borderColor = ''; }
   if (rv) rv.srcObject = null;
   if (lv) { lv.srcObject = null; lv.style.transform = 'scaleX(-1)'; }
   if (ra) ra.srcObject = null;
@@ -1964,15 +1967,20 @@ async function startWhisperCall(withVideo) {
   if (stEl) stEl.textContent = withVideo ? '📹 Вызов (HD видео E2EE)...' : '📞 Вызов (аудио E2EE)...';
   try {
     if (typeof window.killWhisperMic === 'function') window.killWhisperMic();
-    const mediaOpts = getRtcMediaOpts(withVideo, rtcState.facing);
     wState.mediaPrompt = true;
     clearTimeout(wState.mediaPromptTimer);
-    wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 10000);
+    wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 35000);
     try {
-      rtcState.localStream = await navigator.mediaDevices.getUserMedia(mediaOpts);
+      try {
+        rtcState.localStream = await navigator.mediaDevices.getUserMedia(mediaOpts);
+      } catch (e1) {
+        rtcState.localStream = await navigator.mediaDevices.getUserMedia(withVideo ? { audio: true, video: true } : { audio: true });
+      }
     } finally {
       clearTimeout(wState.mediaPromptTimer);
-      wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 1000);
+      wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 2500);
+    }
+
     }
     if (withVideo) {
       const lv = document.getElementById('rtcLocalVid');
@@ -2015,7 +2023,7 @@ async function acceptWhisperCall() {
     if (typeof window.killWhisperMic === 'function') window.killWhisperMic();
     wState.mediaPrompt = true;
     clearTimeout(wState.mediaPromptTimer);
-    wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 10000);
+    wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 35000);
     try {
       try {
         rtcState.localStream = await navigator.mediaDevices.getUserMedia(getRtcMediaOpts(withVideo, rtcState.facing));
@@ -2027,7 +2035,7 @@ async function acceptWhisperCall() {
       }
     } finally {
       clearTimeout(wState.mediaPromptTimer);
-      wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 1000);
+      wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 2500);
     }
     if (withVideo && rtcState.localStream.getVideoTracks().length > 0) {
       const lv = document.getElementById('rtcLocalVid');
