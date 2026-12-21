@@ -1370,6 +1370,7 @@ function connectWhisperNet(brokerIdx) {
       addWhisperBubble('sys', isCreator
         ? 'Комната создана. Нажмите «🔗» для отправки ссылки или передайте код #' + roomCode.slice(0, 6) + '…'
         : 'Вы вошли в комнату. Установка защищённого E2EE-канала…'
+      );            
             connectWhisperNet(0);
       if (!isCreator) {
         setTimeout(function() {
