@@ -626,6 +626,12 @@
     </div>
   </div>
   
+<script>
+window.addEventListener('error', function(e) {
+  var box = document.getElementById('toast');
+  if (box) { box.textContent = 'ERR L' + e.lineno + ': ' + e.message; box.style.display = 'block'; box.style.background = '#dc2626'; }
+});
+</script>
 
   <script>
     const AEGIS_CONTRACT = "0:66ac21426fcb871d05c17e3c8090e38c834ee465f50eff0d80a9391b795fa3a8";
