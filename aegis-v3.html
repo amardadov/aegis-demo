@@ -315,17 +315,14 @@
     </div>
     <div id="viewNft" class="view">
       <div class="card" style="border-color:var(--border-active);">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-        <div style="min-width:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
           <div class="caps" style="color:var(--cyan);">Холодное хранилище • TON NFT</div>
           <div style="font-size:16px;font-weight:700;margin-top:2px;">💎 NFT Сейф & Подарки</div>
         </div>
-        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-          <button type="button" class="btn-sec" style="width:30px;height:30px;padding:0;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;" onclick="openModal('mNftInfo')" title="Инструкция">ℹ️</button>
-          <button id="btnNftArmor" class="badge" style="cursor:pointer;padding:6px 10px;" onclick="toggleNftArmor()">🔒 Броня: ВКЛ</button>
-        </div>
+        <button id="btnNftArmor" class="badge" style="cursor:pointer;padding:6px 10px;" onclick="toggleNftArmor()">🔒 Броня: ВКЛ</button>
       </div>
-
+      
         <p style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.4;">
           Защита Telegram Gifts, анонимных номеров <b>+888</b> и коллекций. При включённой броне вывод NFT невозможен даже при взломе сессии.
         </p>
@@ -811,9 +808,15 @@ window.addEventListener('error', function(e) {
           ctxBtn.textContent = 'ℹ️';
           ctxBtn.title = 'Инструкция E2EE Чата';
           ctxBtn.onclick = function() { openModal('mWhisperHow'); };
-        } else {
-          ctxBtn.style.display = 'none';
-        }
+              } else if (t === 'nft') {
+        ctxBtn.style.display = 'inline-flex';
+        ctxBtn.textContent = 'ℹ️';
+        ctxBtn.title = 'Инструкция: NFT Сейф';
+        ctxBtn.onclick = function() { openModal('mNftInfo'); };
+      } else {
+        ctxBtn.style.display = 'none';
+      }
+
       }
       if (t === 'nft') renderNfts();
       haptic();
