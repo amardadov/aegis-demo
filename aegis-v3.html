@@ -105,7 +105,7 @@
     .chat-feed.blur-mode.peek .bubble { filter: none; }
     .chat-feed.partial-blur .bubble:not(.is-last) { filter: blur(6px); transition: filter 0.12s ease; }
     .chat-feed.partial-blur.peek .bubble { filter: none; }
-        #ton-connect { transform: scale(0.82); transform-origin: right center; margin-left: -18px; }
+     #ton-connect { transform: scale(0.85); transform-origin: right center; flex-shrink: 0; }
     .chat-room-code { font-family: monospace; font-size: 11px; color: var(--cyan); background: rgba(14, 165, 233, 0.12); border: 1px solid rgba(14, 165, 233, 0.35); border-radius: 7px; padding: 3px 7px; cursor: pointer; }
 
   </style>
@@ -129,9 +129,6 @@
         <div style="font-size:15px;font-weight:700;white-space:nowrap;">Aegis Security<span id="statusDot" class="dot"></span></div>
         <div id="statusText" style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Сейф активен • TON W5</div>
       </div>
-    </div>
-    <div style="display:flex;align-items:center;flex-shrink:0;">
-      <div id="ton-connect"></div>
     </div>
   </header>
 
@@ -220,15 +217,19 @@
       </div>
     </div>
 
-    <div id="viewVault" class="view">
+        <div id="viewVault" class="view">
       <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-          <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div style="min-width:0;">
             <div class="caps" style="color:var(--cyan);">Смарт-контракт TON W5</div>
-            <div style="font-size:12px;color:var(--muted);margin-top:2px;">AegisPolicyExtension • Tact</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">AegisPolicyExtension • Tact</div>
           </div>
+          <div id="ton-connect"></div>
+        </div>
+        <div style="margin-top:6px;">
           <span class="badge" style="font-size:10px;">is_signature_allowed = false</span>
-          </div>
+        </div>
+
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:8px 0 2px;">
           <div>
             <div style="font-size:10.5px;color:var(--cyan);font-weight:700;">🛡️ В УМНОМ СЕЙФЕ</div>
