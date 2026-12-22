@@ -1887,7 +1887,7 @@ function createRtcPeer(withVideo) {
   }
     let nativeRemoteStream = null;
   function tryPlayRemote() {
-    const activeVidStream = (nativeRemoteStream && nativeRemoteStream.getVideoTracks().length > 0) ? nativeRemoteStream : remoteVidStream;
+        const activeVidStream = remoteVidStream;
         if (withVideo && vidEl && activeVidStream.getVideoTracks().length > 0) {
       const vt = activeVidStream.getVideoTracks().at(0);
       if (vt && vt.readyState === 'live' && vidEl.videoWidth === 0) {
@@ -1913,7 +1913,7 @@ function createRtcPeer(withVideo) {
       if (!hasV) {
         remoteVidStream.addTrack(tr);
         if (withVideo && vidEl) {
-          vidEl.srcObject = (nativeRemoteStream && nativeRemoteStream.getVideoTracks().length > 0) ? nativeRemoteStream : remoteVidStream;
+          vidEl.srcObject = remoteVidStream;
           vidEl.onloadedmetadata = tryPlayRemote;
         }
       }
@@ -2003,7 +2003,6 @@ async function startWhisperCall(withVideo) {
   if (camBtn) camBtn.style.display = withVideo ? 'inline-block' : 'none';
   if (flipBtn) flipBtn.style.display = withVideo ? 'inline-block' : 'none';
   if (stEl) stEl.textContent = withVideo ? '📹 Вызов (HD видео E2EE)...' : '📞 Вызов (аудио E2EE)...';
-    const ra0 = document.getElementById('rtcRemoteAudio'); if (ra0) { ra0.muted = false; ra0.volume = 1.0; ra0.play().catch(function(){}); }
   try {
     if (typeof window.killWhisperMic === 'function') window.killWhisperMic();
     wState.mediaPrompt = true;
@@ -2033,7 +2032,6 @@ async function startWhisperCall(withVideo) {
     await rtcState.pc.setLocalDescription(safeOffer);
     if (withVideo) await boostVideoQuality(rtcState.pc);
     await sendRtcSignal({ kind: 'offer', sdp: safeOffer, video: !!withVideo });
-    setTimeout(function() { if (rtcState.pc && !rtcState.pc.remoteDescription && !wState.burned) sendRtcSignal({ kind: 'offer', sdp: safeOffer, video: !!withVideo }); }, 2500);
     haptic();
   } catch (err) {
     endWhisperCall(false);
@@ -2058,7 +2056,6 @@ async function acceptWhisperCall() {
   if (camBtn) camBtn.style.display = withVideo ? 'inline-block' : 'none';
   if (flipBtn) flipBtn.style.display = withVideo ? 'inline-block' : 'none';
   if (stEl) stEl.textContent = '🔒 Соединение...';
-  const ra1 = document.getElementById('rtcRemoteAudio'); if (ra1) { ra1.muted = false; ra1.volume = 1.0; ra1.play().catch(function(){}); }
   try {
     if (typeof window.killWhisperMic === 'function') window.killWhisperMic();
     wState.mediaPrompt = true;
@@ -2206,7 +2203,7 @@ async function handleWhisperRtcSignal(ivB64, ctB64) {
         return;
       }
       rtcState.pendingOffer = sig;
-      rtcState.pendingIce = Array.of();
+      if (!Array.isArray(rtcState.pendingIce)) rtcState.pendingIce = Array.of();
       const box = document.getElementById('rtcCallBox');
       const acc = document.getElementById('btnRtcAccept');
       const stEl = document.getElementById('rtcStatus');
