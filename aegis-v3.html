@@ -1155,11 +1155,11 @@ async function decryptWhisperVoice(ivB64, ctB64) {
       }
       const now = Date.now();
       const delay = Math.max(0, (wState.txTailMs || 0) - now);
-      if (raw.length <= 1500 && delay === 0) {
+      if (raw.length <= 16000 && delay === 0) {
         sendWhisperRawTransport(raw);
         return;
       }
-      const chunkSize = 1400;
+      const chunkSize = 15000;
       const total = Math.ceil(raw.length / chunkSize);
       for (let i = 0; i < total; i++) {
         const part = total === 1 ? raw : raw.slice(i * chunkSize, (i + 1) * chunkSize);
@@ -2003,6 +2003,7 @@ async function startWhisperCall(withVideo) {
   if (camBtn) camBtn.style.display = withVideo ? 'inline-block' : 'none';
   if (flipBtn) flipBtn.style.display = withVideo ? 'inline-block' : 'none';
   if (stEl) stEl.textContent = withVideo ? '📹 Вызов (HD видео E2EE)...' : '📞 Вызов (аудио E2EE)...';
+    const ra0 = document.getElementById('rtcRemoteAudio'); if (ra0) { ra0.muted = false; ra0.volume = 1.0; ra0.play().catch(function(){}); }
   try {
     if (typeof window.killWhisperMic === 'function') window.killWhisperMic();
     wState.mediaPrompt = true;
