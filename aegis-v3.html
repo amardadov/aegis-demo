@@ -1640,7 +1640,7 @@ async function decryptWhisperVoice(ivB64, ctB64) {
         else if (MediaRecorder.isTypeSupported('audio/webm')) mime = 'audio/webm';
         else if (MediaRecorder.isTypeSupported('audio/mp4')) mime = 'audio/mp4';
       }
-      rec = mime ? new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 16000 }) : new MediaRecorder(stream);
+      rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
       rec.onstop = async function() {
         muteTracks();
         const elapsedMs = Date.now() - startMs;
@@ -1665,7 +1665,7 @@ async function decryptWhisperVoice(ivB64, ctB64) {
         }
       };
       startMs = Date.now();
-      rec.start(250);
+      rec.start();
       haptic();
       maxTimer = setTimeout(function() { finishRec(); }, 18000);
     } catch (err) {
@@ -1693,10 +1693,12 @@ async function decryptWhisperVoice(ivB64, ctB64) {
     } catch (e) { muteTracks(); }
   }
 
-  btn.addEventListener('pointerdown', startRec);
-  btn.addEventListener('pointerup', finishRec);
-  btn.addEventListener('pointercancel', finishRec);
-  btn.addEventListener('contextmenu', function(e) { e.preventDefault(); });
+      btn.style.touchAction = 'none';
+    btn.addEventListener('pointerdown', function(e) { if (e.pointerType !== 'touch') startRec(e); });
+    btn.addEventListener('pointerup', function(e) { if (e.pointerType !== 'touch') finishRec(e); });
+    btn.addEventListener('touchstart', function(e) { e.preventDefault(); startRec(e); }, { passive: false });
+    btn.addEventListener('touchend', function(e) { e.preventDefault(); finishRec(e); }, { passive: false });
+    btn.addEventListener('contextmenu', function(e) { e.preventDefault(); });
   window.addEventListener('blur', finishRec);
   window.addEventListener('pagehide', window.killWhisperMic);
 })();
@@ -2027,7 +2029,7 @@ function renderWhisperMediaBubble(mediaObj, isMine) {
     const im = document.createElement('img');
     im.src = mediaObj.data;
     im.style.cssText = 'max-width:100%;max-height:260px;border-radius:10px;display:block;cursor:pointer;';
-    im.onclick = function() { window.open(mediaObj.data, '_blank'); };
+    im.onclick = function() { const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.95);display:flex;align-items:center;justify-content:center;padding:12px;'; ov.innerHTML = '<img src="' + mediaObj.data + '" style="max-width:100%;max-height:92vh;border-radius:12px;object-fit:contain;"><button type="button" style="position:fixed;top:16px;right:16px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,0.3);background:rgba(15,23,42,0.85);color:#fff;font-size:18px;font-weight:800;">✕</button>'; ov.onclick = function() { ov.remove(); }; document.body.appendChild(ov); };
     wrap.appendChild(im);
   } else if (mediaObj.kind === 'vid') {
     const vd = document.createElement('video');
