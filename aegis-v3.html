@@ -1856,9 +1856,9 @@ function resetRtcUI() {
   if (camBtn) { camBtn.style.display = 'none'; camBtn.textContent = '📷'; camBtn.style.background = ''; camBtn.style.borderColor = ''; }
   if (flipBtn) flipBtn.style.display = 'none';
   if (muteBtn) { muteBtn.textContent = '🎙️'; muteBtn.style.background = ''; muteBtn.style.borderColor = ''; }
-  if (rv) rv.srcObject = null;
-  if (lv) { lv.srcObject = null; lv.style.transform = 'scaleX(-1)'; }
-  if (ra) ra.srcObject = null;
+    if (rv) { rv.srcObject = null; try { rv.load(); } catch (e) {} }
+  if (lv) { lv.srcObject = null; lv.style.transform = 'scaleX(-1)'; try { lv.load(); } catch (e) {} }
+  if (ra) { ra.srcObject = null; }
 }
 
 function createRtcPeer(withVideo) {
@@ -1888,11 +1888,16 @@ function createRtcPeer(withVideo) {
     let nativeRemoteStream = null;
   function tryPlayRemote() {
     const activeVidStream = (nativeRemoteStream && nativeRemoteStream.getVideoTracks().length > 0) ? nativeRemoteStream : remoteVidStream;
-    if (withVideo && vidEl && activeVidStream.getVideoTracks().length > 0) {
+        if (withVideo && vidEl && activeVidStream.getVideoTracks().length > 0) {
+      const vt = activeVidStream.getVideoTracks().at(0);
+      if (vt && vt.readyState === 'live' && vidEl.videoWidth === 0) {
+        vidEl.srcObject = null;
+      }
       if (vidEl.srcObject !== activeVidStream) vidEl.srcObject = activeVidStream;
       vidEl.muted = true;
       vidEl.play().catch(function() {});
     }
+
     if (audEl && remoteAudStream.getAudioTracks().length > 0) {
       if (audEl.srcObject !== remoteAudStream) audEl.srcObject = remoteAudStream;
       audEl.muted = false;
@@ -2005,7 +2010,7 @@ async function startWhisperCall(withVideo) {
     wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 35000);
     try {
       try {
-        rtcState.localStream = await navigator.mediaDevices.getUserMedia(mediaOpts);
+                rtcState.localStream = await navigator.mediaDevices.getUserMedia(getRtcMediaOpts(withVideo, rtcState.facing));
       } catch (e1) {
         rtcState.localStream = await navigator.mediaDevices.getUserMedia(withVideo ? { audio: true, video: true } : { audio: true });
       }
