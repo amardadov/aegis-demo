@@ -3186,251 +3186,256 @@ async function refreshTestnetBalance(overrideAddr) {
 
 refreshTestnetBalance();
     render();
-            const I18N_DICT = {
-      ru: { dir: 'ltr', status: 'Сейф активен • TON W5', nav: Array.of('Радар', 'Сейф W5', 'NFT Сейф', 'E2EE Чат'), create: '+ Создать секретный чат', joinPh: 'Или введите код комнаты...', joinBtn: 'Войти', msgPh: 'Секретное сообщение...', accept: '📞 Принять', toast: '🇷🇺 Язык: Русский', tr: Array.of() },
-      en: { dir: 'ltr', status: 'Vault Active • TON W5', nav: Array.of('Radar', 'W5 Vault', 'NFT Vault', 'E2EE Chat'), create: '+ Create Secret Chat', joinPh: 'Or enter room code...', joinBtn: 'Join', msgPh: 'Secret message...', accept: '📞 Accept', toast: '🇬🇧 Language: English', tr: Array.of(
-        Array.of('Индекс безопасности', 'Security Score'), Array.of('Уязвимый аккаунт', 'Vulnerable Account'), Array.of('Лимит Сейфа', 'Vault Limit'),
-        Array.of('Создать ловушку для взломщика', 'Create Hacker Trap'), Array.of('Назначить Доверенного друга', 'Assign Trusted Guardian'),
-        Array.of('Подключить Биометрию лица (AI)', 'Enable AI Face Biometrics'), Array.of('Умный Сейф TON W5', 'TON W5 Smart Vault'),
-        Array.of('Холодное хранилище • TON NFT', 'Cold Storage • TON NFT'), Array.of('Внести NFT / Подарок', 'Deposit NFT / Gift'),
-        Array.of('Из кошелька', 'From Wallet'), Array.of('Размывать текст в чате', 'Blur text in chat'),
-        Array.of('Частичное размытие (у обоих)', 'Partial blur (both sides)'), Array.of('Автоудаление сообщений', 'Auto-delete messages'),
-        Array.of('Информация и инструкция', 'Information & Guide'), Array.of('Выберите язык / Language', 'Select Language')
-      ) },
-      es: { dir: 'ltr', status: 'Bóveda Activa • TON W5', nav: Array.of('Radar', 'Bóveda W5', 'Bóveda NFT', 'Chat E2EE'), create: '+ Crear chat secreto', joinPh: 'O ingrese código de sala...', joinBtn: 'Entrar', msgPh: 'Mensaje secreto...', accept: '📞 Aceptar', toast: '🇪🇸 Idioma: Español', tr: Array.of(
-        Array.of('Индекс безопасности', 'Índice de seguridad'), Array.of('Уязвимый аккаунт', 'Cuenta vulnerable'), Array.of('Лимит Сейфа', 'Límite de bóveda'),
-        Array.of('Создать ловушку для взломщика', 'Crear trampa para hackers'), Array.of('Назначить Доверенного друга', 'Asignar guardián de confianza'),
-        Array.of('Подключить Биометрию лица (AI)', 'Activar biometría facial IA'), Array.of('Умный Сейф TON W5', 'Bóveda Inteligente TON W5'),
-        Array.of('Холодное хранилище • TON NFT', 'Almacenamiento frío • TON NFT'), Array.of('Внести NFT / Подарок', 'Depositar NFT / Regalo'),
-        Array.of('Из кошелька', 'Desde billetera'), Array.of('Размывать текст в чате', 'Difuminar texto en el chat'),
-        Array.of('Частичное размытие (у обоих)', 'Difuminado parcial (ambos)'), Array.of('Автоудаление сообщений', 'Autodestrucción de mensajes'),
-        Array.of('Информация и инструкция', 'Información e instrucciones'), Array.of('Выберите язык / Language', 'Seleccionar idioma')
-      ) },
-      ar: { dir: 'rtl', status: 'الخزنة نشطة • TON W5', nav: Array.of('الرادار', 'خزنة W5', 'خزنة NFT', 'دردشة سرية'), create: '+ إنشاء محادثة سرية', joinPh: 'أو أدخل رمز الغرفة...', joinBtn: 'دخول', msgPh: 'رسالة سرية...', accept: '📞 قبول', toast: '🇸🇦 اللغة: العربية', tr: Array.of(
-        Array.of('Индекс безопасности', 'مؤشر الأمان'), Array.of('Уязвимый аккаунт', 'حساب معرض للخطر'), Array.of('Лимит Сейфа', 'حد الخزنة'),
-        Array.of('Создать ловушку для взломщика', 'إنشاء فخ للمخترق'), Array.of('Назначить Доверенного друга', 'تعيين حارس موثوق'),
-        Array.of('Подключить Биометрию лица (AI)', 'تفعيل بصمة الوجه بالذكاء الاصطناعي'), Array.of('Умный Сейф TON W5', 'خزنة TON W5 الذكية'),
-        Array.of('Холодное хранилище • TON NFT', 'تخزين بارد • TON NFT'), Array.of('Внести NFT / Подарок', 'إيداع NFT / هدية'),
-        Array.of('Из кошелька', 'من المحفظة'), Array.of('Размывать текст в чате', 'تمويه النص في الدردشة'),
-        Array.of('Частичное размытие (у обоих)', 'تمويه جزئي (للطرفين)'), Array.of('Автоудаление сообщений', 'الحذف التلقائي للرسائل'),
-        Array.of('Информация и инструкция', 'المعلومات والتعليمات'), Array.of('Выберите язык / Language', 'اختر اللغة')
-      ) },
-      fr: { dir: 'ltr', status: 'Coffre Actif • TON W5', nav: Array.of('Radar', 'Coffre W5', 'Coffre NFT', 'Chat E2EE'), create: '+ Créer un chat secret', joinPh: 'Ou entrez le code...', joinBtn: 'Entrer', msgPh: 'Message secret...', accept: '📞 Accepter', toast: '🇫🇷 Langue : Français', tr: Array.of(
-        Array.of('Индекс безопасности', 'Score de sécurité'), Array.of('Уязвимый аккаунт', 'Compte vulnérable'), Array.of('Лимит Сейфа', 'Limite du coffre'),
-        Array.of('Создать ловушку для взломщика', 'Créer un piège à pirate'), Array.of('Назначить Доверенного друга', 'Désigner un gardien de confiance'),
-        Array.of('Подключить Биометрию лица (AI)', 'Activer la biométrie faciale IA'), Array.of('Умный Сейф TON W5', 'Coffre Intelligent TON W5'),
-        Array.of('Холодное хранилище • TON NFT', 'Stockage à froid • TON NFT'), Array.of('Внести NFT / Подарок', 'Déposer NFT / Cadeau'),
-        Array.of('Из кошелька', 'Depuis le portefeuille'), Array.of('Размывать текст в чате', 'Flouter le texte du chat'),
-        Array.of('Частичное размытие (у обоих)', 'Flou partiel (les deux)'), Array.of('Автоудаление сообщений', 'Suppression automatique'),
-        Array.of('Информация и инструкция', 'Informations et guide'), Array.of('Выберите язык / Language', 'Choisir la langue')
-      ) },
-      de: { dir: 'ltr', status: 'Tresor Aktiv • TON W5', nav: Array.of('Radar', 'W5 Tresor', 'NFT Tresor', 'E2EE Chat'), create: '+ Geheimen Chat erstellen', joinPh: 'Oder Raumcode eingeben...', joinBtn: 'Beitreten', msgPh: 'Geheime Nachricht...', accept: '📞 Annehmen', toast: '🇩🇪 Sprache: Deutsch', tr: Array.of(
-        Array.of('Индекс безопасности', 'Sicherheitsindex'), Array.of('Уязвимый аккаунт', 'Gefährdetes Konto'), Array.of('Лимит Сейфа', 'Tresorlimit'),
-        Array.of('Создать ловушку для взломщика', 'Hacker-Falle erstellen'), Array.of('Назначить Доверенного друга', 'Vertrauensperson festlegen'),
-        Array.of('Подключить Биометрию лица (AI)', 'KI-Gesichtsbiometrie aktivieren'), Array.of('Умный Сейф TON W5', 'TON W5 Smart-Tresor'),
-        Array.of('Холодное хранилище • TON NFT', 'Cold Storage • TON NFT'), Array.of('Внести NFT / Подарок', 'NFT / Geschenk einzahlen'),
-        Array.of('Из кошелька', 'Aus Wallet'), Array.of('Размывать текст в чате', 'Chat-Text unscharf machen'),
-        Array.of('Частичное размытие (у обоих)', 'Teilweise Unschärfe (beide)'), Array.of('Автоудаление сообщений', 'Nachrichten automatisch löschen'),
-        Array.of('Информация и инструкция', 'Informationen & Anleitung'), Array.of('Выберите язык / Language', 'Sprache wählen')
-      ) },
-      pt: { dir: 'ltr', status: 'Cofre Ativo • TON W5', nav: Array.of('Radar', 'Cofre W5', 'Cofre NFT', 'Chat E2EE'), create: '+ Criar chat secreto', joinPh: 'Ou digite o código...', joinBtn: 'Entrar', msgPh: 'Mensagem secreta...', accept: '📞 Aceitar', toast: '🇧🇷 Idioma: Português', tr: Array.of(
-        Array.of('Индекс безопасности', 'Índice de segurança'), Array.of('Уязвимый аккаунт', 'Conta vulnerável'), Array.of('Лимит Сейфа', 'Limite do cofre'),
-        Array.of('Создать ловушку для взломщика', 'Criar armadilha para invasor'), Array.of('Назначить Доверенного друга', 'Definir guardião de confiança'),
-        Array.of('Подключить Биометрию лица (AI)', 'Ativar biometria facial IA'), Array.of('Умный Сейф TON W5', 'Cofre Inteligente TON W5'),
-        Array.of('Холодное хранилище • TON NFT', 'Armazenamento frio • TON NFT'), Array.of('Внести NFT / Подарок', 'Depositar NFT / Presente'),
-        Array.of('Из кошелька', 'Da carteira'), Array.of('Размывать текст в чате', 'Desfocar texto no chat'),
-        Array.of('Частичное размытие (у обоих)', 'Desfoque parcial (ambos)'), Array.of('Автоудаление сообщений', 'Autoexclusão de mensagens'),
-        Array.of('Информация и инструкция', 'Informações e instruções'), Array.of('Выберите язык / Language', 'Selecionar idioma')
-      ) },
-      hi: { dir: 'ltr', status: 'वॉल्ट सक्रिय • TON W5', nav: Array.of('रडार', 'W5 वॉल्ट', 'NFT वॉल्ट', 'E2EE चैट'), create: '+ गुप्त चैट बनाएं', joinPh: 'या रूम कोड दर्ज करें...', joinBtn: 'प्रवेश', msgPh: 'गुप्त संदेश...', accept: '📞 स्वीकारें', toast: '🇮🇳 भाषा: हिन्दी', tr: Array.of(
-        Array.of('Индекс безопасности', 'सुरक्षा स्कोर'), Array.of('Уязвимый аккаунт', 'असुरक्षित खाता'), Array.of('Лимит Сейфа', 'वॉल्ट सीमा'),
-        Array.of('Создать ловушку для взломщика', 'हैकर ट्रैप बनाएं'), Array.of('Назначить Доверенного друга', 'विश्वसनीय मित्र नियुक्त करें'),
-        Array.of('Подключить Биометрию лица (AI)', 'AI फेस बायोमेट्रिक्स सक्षम करें'), Array.of('Умный Сейф TON W5', 'TON W5 स्मार्ट वॉल्ट'),
-        Array.of('Холодное хранилище • TON NFT', 'कोल्ड स्टोरेज • TON NFT'), Array.of('Внести NFT / Подарок', 'NFT / उपहार जमा करें'),
-        Array.of('Из кошелька', 'वॉलेट से'), Array.of('Размывать текст в чате', 'चैट में टेक्स्ट धुंधला करें'),
-        Array.of('Частичное размытие (у обоих)', 'आंशिक धुंधलापन (दोनों तरफ)'), Array.of('Автоудаление сообщений', 'संदेश स्वतः हटाएं'),
-        Array.of('Информация и инструкция', 'जानकारी और निर्देश'), Array.of('Выберите язык / Language', 'भाषा चुनें')
-      ) },
-      zh: { dir: 'ltr', status: '金库已激活 • TON W5', nav: Array.of('雷达', 'W5 金库', 'NFT 金库', '加密聊天'), create: '+ 创建加密聊天', joinPh: '或输入房间代码...', joinBtn: '加入', msgPh: '加密消息...', accept: '📞 接听', toast: '🇨🇳 语言：中文', tr: Array.of(
-        Array.of('Индекс безопасности', '安全指数'), Array.of('Уязвимый аккаунт', '高风险账户'), Array.of('Лимит Сейфа', '金库限额'),
-        Array.of('Создать ловушку для взломщика', '创建黑客诱捕陷阱'), Array.of('Назначить Доверенного друга', '指定信任守护者'),
-        Array.of('Подключить Биометрию лица (AI)', '启用 AI 人脸生物识别'), Array.of('Умный Сейф TON W5', 'TON W5 智能金库'),
-        Array.of('Холодное хранилище • TON NFT', '冷存储 • TON NFT'), Array.of('Внести NFT / Подарок', '存入 NFT / 礼物'),
-        Array.of('Из кошелька', '从钱包导入'), Array.of('Размывать текст в чате', '模糊聊天文字'),
-        Array.of('Частичное размытие (у обоих)', '双向部分模糊'), Array.of('Автоудаление сообщений', '消息自动销毁'),
-        Array.of('Информация и инструкция', '信息与使用指南'), Array.of('Выберите язык / Language', '选择语言')
-      ) },
-      tr: { dir: 'ltr', status: 'Kasa Aktif • TON W5', nav: Array.of('Radar', 'W5 Kasa', 'NFT Kasa', 'E2EE Sohbet'), create: '+ Gizli Sohbet Oluştur', joinPh: 'Veya oda kodunu girin...', joinBtn: 'Katıl', msgPh: 'Gizli mesaj...', accept: '📞 Kabul Et', toast: '🇹🇷 Dil: Türkçe', tr: Array.of(
-        Array.of('Индекс безопасности', 'Güvenlik Puanı'), Array.of('Уязвимый аккаунт', 'Savunmasız Hesap'), Array.of('Лимит Сейфа', 'Kasa Limiti'),
-        Array.of('Создать ловушку для взломщика', 'Hacker Tuzağı Oluştur'), Array.of('Назначить Доверенного друга', 'Güvenilir Koruyucu Ata'),
-        Array.of('Подключить Биометрию лица (AI)', 'AI Yüz Biyometrisini Aç'), Array.of('Умный Сейф TON W5', 'TON W5 Akıllı Kasa'),
-        Array.of('Холодное хранилище • TON NFT', 'Soğuk Depolama • TON NFT'), Array.of('Внести NFT / Подарок', 'NFT / Hediye Yatır'),
-        Array.of('Из кошелька', 'Cüzdandan'), Array.of('Размывать текст в чате', 'Sohbette metni bulanıklaştır'),
-        Array.of('Частичное размытие (у обоих)', 'Kısmi bulanıklık (iki tarafta)'), Array.of('Автоудаление сообщений', 'Mesajları otomatik sil'),
-        Array.of('Информация и инструкция', 'Bilgi ve Talimatlar'), Array.of('Выберите язык / Language', 'Dil Seçin')
-      ) }
+    const I18N_DICT = {
+      ru: { dir: 'ltr', status: 'Сейф активен • TON W5', nav: Array.of('Радар', 'Сейф W5', 'NFT Сейф', 'E2EE Чат'), toast: '🇷🇺 Язык: Русский' },
+      en: { dir: 'ltr', status: 'Vault Active • TON W5', nav: Array.of('Radar', 'W5 Vault', 'NFT Vault', 'E2EE Chat'), toast: '🇬🇧 Language: English' },
+      es: { dir: 'ltr', status: 'Bóveda Activa • TON W5', nav: Array.of('Radar', 'Bóveda W5', 'Bóveda NFT', 'Chat E2EE'), toast: '🇪🇸 Idioma: Español' },
+      ar: { dir: 'rtl', status: 'الخزنة نشطة • TON W5', nav: Array.of('الرادار', 'خزنة W5', 'خزنة NFT', 'دردشة سرية'), toast: '🇸🇦 اللغة: العربية' },
+      fr: { dir: 'ltr', status: 'Coffre Actif • TON W5', nav: Array.of('Radar', 'Coffre W5', 'Coffre NFT', 'Chat E2EE'), toast: '🇫🇷 Langue : Français' },
+      de: { dir: 'ltr', status: 'Tresor Aktiv • TON W5', nav: Array.of('Radar', 'W5 Tresor', 'NFT Tresor', 'E2EE Chat'), toast: '🇩🇪 Sprache: Deutsch' },
+      pt: { dir: 'ltr', status: 'Cofre Ativo • TON W5', nav: Array.of('Radar', 'Cofre W5', 'Cofre NFT', 'Chat E2EE'), toast: '🇧🇷 Idioma: Português' },
+      hi: { dir: 'ltr', status: 'वॉल्ट सक्रिय • TON W5', nav: Array.of('रडार', 'W5 वॉल्ट', 'NFT वॉल्ट', 'E2EE चैट'), toast: '🇮🇳 भाषा: हिन्दी' },
+      zh: { dir: 'ltr', status: '金库已激活 • TON W5', nav: Array.of('雷达', 'W5 金库', 'NFT 金库', '加密聊天'), toast: '🇨🇳 语言：中文' },
+      tr: { dir: 'ltr', status: 'Kasa Aktif • TON W5', nav: Array.of('Radar', 'W5 Kasa', 'NFT Kasa', 'E2EE Sohbet'), toast: '🇹🇷 Dil: Türkçe' }
     };
-const I18N_EXTRA = {
-  en: Array.of(
-    Array.of('Сид-приманка на 24 слова в «Избранном»', '24-word decoy seed in Saved Messages'),
-    Array.of('Заморозка без доступа к деньгам', 'Freeze without access to funds'),
-    Array.of('Защитный ПИН и 24ч пауза', 'Security PIN & 24h cooldown'),
-    Array.of('Блокировка настроек (Argon2id)', 'Settings lock (Argon2id)'),
-    Array.of('Резервный канал (Анти-дипфейк)', 'Backup channel (Anti-Deepfake)'),
-    Array.of('Email или второй TG ID для 3 слов', 'Email or 2nd TG ID for 3 words'),
-    Array.of('🔍 Сканер угроз', '🔍 Threat Scanner'),
-    Array.of('Адрес кошелька, ссылка или подарок NFT...', 'Wallet address, link or NFT gift...'),
-    Array.of('Проверить', 'Scan'),
-    Array.of('🧪 Панель демонстрации взлома', '🧪 Breach Demo Panel'),
-    Array.of('⚡ Симулировать взлом аккаунта', '⚡ Simulate Account Breach'),
-    Array.of('Смарт-контракт TON W5', 'TON W5 Smart Contract'),
-    Array.of('🛡️ В УМНОМ СЕЙФЕ', '🛡️ IN SMART VAULT'),
-    Array.of('👛 В кошельке', '👛 In Wallet'),
-    Array.of('Пополнить Сейф', 'Deposit to Vault'),
-    Array.of('Вывести (24ч)', 'Withdraw (24h)'),
-    Array.of('🛡️ Суточный лимит без задержки', '🛡️ Daily Instant Limit'),
-    Array.of('🛡️ Белый список (Whitelist)', '🛡️ Whitelist'),
-    Array.of('Мгновенные переводы без 24ч задержки', 'Instant transfers without 24h delay'),
-    Array.of('Активно', 'Active'),
-    Array.of('Мой основной кошелек', 'My Primary Wallet'),
-    Array.of('Не подключен', 'Not connected'),
-    Array.of('+ Добавить адрес (24ч карантин)', '+ Add address (24h quarantine)'),
-    Array.of('⏳ Цифровое наследство', '⏳ Digital Inheritance'),
-    Array.of('ВКЛ', 'ON'),
-    Array.of('Не назначен', 'Not assigned'),
-    Array.of('⚙️ Изменить', '⚙️ Edit'),
-    Array.of('💓 Подтвердить активность (сбросить таймер)', '💓 Confirm activity (reset timer)'),
-    Array.of('💎 NFT Сейф & Подарки', '💎 NFT Vault & Gifts'),
-    Array.of('Гарантия вывода: 24ч', 'Withdrawal guarantee: 24h'),
-    Array.of('Zero-Trace E2EE • Без серверов', 'Zero-Trace E2EE • Serverless'),
-    Array.of('Видно только при удерживании пальцем', 'Visible only while holding finger'),
-    Array.of('Открыто только последнее сообщение, история скрыта', 'Only latest message visible, history hidden'),
-    Array.of('Таймер жизни переписки', 'Chat self-destruct timer'),
-    Array.of('🔥 Сжечь', '🔥 Burn')
-  ),
-  es: Array.of(
-    Array.of('🔍 Сканер угроз', '🔍 Escáner de amenazas'),
-    Array.of('Проверить', 'Verificar'),
-    Array.of('Смарт-контракт TON W5', 'Contrato inteligente TON W5'),
-    Array.of('Пополнить Сейф', 'Depositar en Bóveda'),
-    Array.of('Вывести (24ч)', 'Retirar (24h)'),
-    Array.of('🛡️ Суточный лимит без задержки', '🛡️ Límite diario instantáneo'),
-    Array.of('🛡️ Белый список (Whitelist)', '🛡️ Lista blanca (Whitelist)'),
-    Array.of('⏳ Цифровое наследство', '⏳ Herencia digital'),
-    Array.of('💎 NFT Сейф & Подарки', '💎 Bóveda NFT y Regalos'),
-    Array.of('🔥 Сжечь', '🔥 Quemar')
-  ),
-  fr: Array.of(
-    Array.of('🔍 Сканер угроз', '🔍 Scanner de menaces'),
-    Array.of('Проверить', 'Vérifier'),
-    Array.of('Смарт-контракт TON W5', 'Contrat intelligent TON W5'),
-    Array.of('Пополнить Сейф', 'Déposer dans le coffre'),
-    Array.of('Вывести (24ч)', 'Retirer (24h)'),
-    Array.of('🛡️ Суточный лимит без задержки', '🛡️ Limite quotidienne instantanée'),
-    Array.of('🛡️ Белый список (Whitelist)', '🛡️ Liste blanche (Whitelist)'),
-    Array.of('⏳ Цифровое наследство', '⏳ Héritage numérique'),
-    Array.of('💎 NFT Сейф & Подарки', '💎 Coffre NFT & Cadeaux'),
-    Array.of('🔥 Сжечь', '🔥 Brûler')
-  ),
-  de: Array.of(
-    Array.of('🔍 Сканер угроз', '🔍 Bedrohungs-Scanner'),
-    Array.of('Проверить', 'Prüfen'),
-    Array.of('Смарт-контракт TON W5', 'TON W5 Smart-Contract'),
-    Array.of('Пополнить Сейф', 'In Tresor einzahlen'),
-    Array.of('Вывести (24ч)', 'Abheben (24h)'),
-    Array.of('🛡️ Суточный лимит без задержки', '🛡️ Tägliches Sofortlimit'),
-    Array.of('🛡️ Белый список (Whitelist)', '🛡️ Whitelist'),
-    Array.of('⏳ Цифровое наследство', '⏳ Digitales Erbe'),
-    Array.of('💎 NFT Сейф & Подарки', '💎 NFT-Tresor & Geschenke'),
-    Array.of('🔥 Сжечь', '🔥 Verbrennen')
-  ),
-  tr: Array.of(
-    Array.of('🔍 Сканер угроз', '🔍 Tehdit Tarayıcı'),
-    Array.of('Проверить', 'Kontrol Et'),
-    Array.of('Смарт-контракт TON W5', 'TON W5 Akıllı Sözleşmesi'),
-    Array.of('Пополнить Сейф', 'Kasaya Yatır'),
-    Array.of('Вывести (24ч)', 'Çek (24s)'),
-    Array.of('🛡️ Суточный лимит без задержки', '🛡️ Günlük Anında Limit'),
-    Array.of('🛡️ Белый список (Whitelist)', '🛡️ Güvenli Liste (Whitelist)'),
-    Array.of('⏳ Цифровое наследство', '⏳ Dijital Miras'),
-    Array.of('💎 NFT Сейф & Подарки', '💎 NFT Kasası & Hediyeler'),
-    Array.of('🔥 Сжечь', '🔥 Yak')
-  )
-};
 
-        function applyAppLang(lang, silent) {
+        const I18N_PHRASES = Array.of();
+    function addTr(ru, en, es, ar, fr, de, pt, hi, zh, tr) {
+      I18N_PHRASES.push(Array.of(ru, { en: en, es: es, ar: ar, fr: fr, de: de, pt: pt, hi: hi, zh: zh, tr: tr }));
+    }
+    addTr('УМНЫЙ СЕЙФ ЗАМОРОЖЕН', 'SMART VAULT FROZEN', 'BÓVEDA INTELIGENTE CONGELADA', 'الخزنة الذكية مجمدة', 'COFFRE INTELLIGENT GELÉ', 'SMART-TRESOR EINGEFROREN', 'COFRE INTELIGENTE CONGELADO', 'स्मार्ट वॉल्ट फ्रीज है', '智能金库已冻结', 'AKILLI KASA DONDURULDU');
+    addTr('Сработала Сид-приманка (< 2 сек). Вывод заблокирован!', 'Decoy seed triggered (< 2 sec). Withdrawals blocked!', 'Semilla trampa activada (< 2 s). ¡Retiros bloqueados!', 'تم تفعيل البذرة الوهمية (< 2 ثانية). السحب محظور!', 'Graine leurre déclenchée (< 2 s). Retraits bloqués !', 'Lockvogel-Seed ausgelöst (< 2 Sek.). Auszahlung blockiert!', 'Semente isca ativada (< 2 s). Saques bloqueados!', 'डिकॉय सीड सक्रिय (< 2 सेकंड)। निकासी अवरुद्ध!', '诱饵助记词已触发（< 2秒）。提现已锁定！', 'Yem tohum tetiklendi (< 2 sn). Çekimler engellendi!');
+    addTr('Разморозить', 'Unfreeze', 'Descongelar', 'إلغاء التجميد', 'Dégeler', 'Entsperren', 'Descongelar', 'अनलॉक करें', '解冻', 'Kilidi Aç');
+    addTr('Сейф активен • TON W5', 'Vault Active • TON W5', 'Bóveda Activa • TON W5', 'الخزنة نشطة • TON W5', 'Coffre Actif • TON W5', 'Tresor Aktiv • TON W5', 'Cofre Ativo • TON W5', 'वॉल्ट सक्रिय • TON W5', '金库已激活 • TON W5', 'Kasa Aktif • TON W5');
+    addTr('ЗАМОРОЖЕНО • Тревога', 'FROZEN • Alert', 'CONGELADO • Alerta', 'مجمد • تنبيه', 'GELÉ • Alerte', 'EINGEFROREN • Alarm', 'CONGELADO • Alerta', 'फ्रीज • अलर्ट', '已冻结 • 警报', 'DONDURULDU • Alarm');
+    addTr('Индекс безопасности', 'Security Score', 'Índice de seguridad', 'مؤشر الأمان', 'Score de sécurité', 'Sicherheitsindex', 'Índice de segurança', 'सुरक्षा स्कोर', '安全指数', 'Güvenlik Puanı');
+    addTr('Уязвимый аккаунт', 'Vulnerable Account', 'Cuenta vulnerable', 'حساب معرض للخطر', 'Compte vulnérable', 'Gefährdetes Konto', 'Conta vulnerável', 'असुरक्षित खाता', '高风险账户', 'Savunmasız Hesap');
+    addTr('Хорошая защита', 'Good Protection', 'Buena protección', 'حماية جيدة', 'Bonne protection', 'Guter Schutz', 'Boa proteção', 'अच्छी सुरक्षा', '良好防护', 'İyi Koruma');
+    addTr('Максимальная защита', 'Maximum Protection', 'Protección máxima', 'أقصى حماية', 'Protection maximale', 'Maximaler Schutz', 'Proteção máxima', 'अधिकतम सुरक्षा', '最高级防护', 'Maksimum Koruma');
+    addTr('Лимит Сейфа', 'Vault Limit', 'Límite de bóveda', 'حد الخزنة', 'Limite du coffre', 'Tresorlimit', 'Limite do cofre', 'वॉल्ट सीमा', '金库限额', 'Kasa Limiti');
+    addTr('Создать ловушку для взломщика', 'Create Hacker Trap', 'Crear trampa para hackers', 'إنشاء فخ للمخترق', 'Créer un piège à pirate', 'Hacker-Falle erstellen', 'Criar armadilha para invasor', 'हैकर ट्रैप बनाएं', '创建黑客诱捕陷阱', 'Hacker Tuzağı Oluştur');
+    addTr('Сид-приманка на 24 слова в «Избранное»', '24-word decoy seed in Saved Messages', 'Semilla trampa de 24 palabras en Guardados', 'عبارة استرداد وهمية من 24 كلمة في الرسائل المحفوظة', 'Phrase leurre de 24 mots dans Messages enregistrés', '24-Wörter-Lockvogel-Seed in Gespeichertes', 'Semente isca de 24 palavras em Mensagens Salvas', 'सेव्ड मैसेज में 24-शब्दों का डिकॉय सीड', '收藏夹中的24词诱饵助记词', 'Kayıtlı Mesajlarda 24 kelimelik yem tohum');
+    addTr('Назначить Доверенного друга', 'Assign Trusted Guardian', 'Asignar guardián de confianza', 'تعيين حارس موثوق', 'Désigner un gardien de confiance', 'Vertrauensperson festlegen', 'Definir guardião de confiança', 'विश्वसनीय मित्र नियुक्त करें', '指定信任守护者', 'Güvenilir Koruyucu Ata');
+    addTr('Заморозка без доступа к деньгам', 'Freeze without access to funds', 'Congelar sin acceso a los fondos', 'تجميد بدون الوصول إلى الأموال', 'Gel sans accès aux fonds', 'Einfrieren ohne Zugriff auf Gelder', 'Congelar sem acesso aos fundos', 'धन तक पहुंच के बिना फ्रीज करें', '无资金权限的一键冻结', 'Fonlara erişim olmadan dondurma');
+    addTr('Защитный ПИН и 24ч пауза', 'Security PIN & 24h cooldown', 'PIN de seguridad y pausa de 24h', 'رمز PIN للحماية وتأخير 24 ساعة', 'Code PIN et délai de 24h', 'Sicherheits-PIN & 24h-Sperre', 'PIN de segurança e pausa de 24h', 'सुरक्षा पिन और 24 घंटे का कूलडाउन', '安全PIN码与24小时冷静期', 'Güvenlik PINi ve 24s bekleme');
+    addTr('Блокировка настроек (Argon2id)', 'Settings lock (Argon2id)', 'Bloqueo de ajustes (Argon2id)', 'قفل الإعدادات (Argon2id)', 'Verrouillage des paramètres (Argon2id)', 'Einstellungssperre (Argon2id)', 'Bloqueio de ajustes (Argon2id)', 'सेटिंग्स लॉक (Argon2id)', '设置锁定 (Argon2id)', 'Ayar kilidi (Argon2id)');
+    addTr('Резервный канал (Анти-дипфейк)', 'Backup channel (Anti-Deepfake)', 'Canal de respaldo (Anti-Deepfake)', 'قناة احتياطية (مكافحة التزييف)', 'Canal de secours (Anti-Deepfake)', 'Ersatzkanal (Anti-Deepfake)', 'Canal de backup (Anti-Deepfake)', 'बैकअप चैनल (एंटी-डीपफेक)', '备用通道（防深度伪造）', 'Yedek kanal (Anti-Deepfake)');
+    addTr('Email или второй TG ID для 3 слов', 'Email or 2nd TG ID for 3 words', 'Email o 2º ID de TG para 3 palabras', 'بريد إلكتروني أو معرف تيليجرام ثانٍ لـ 3 كلمات', 'Email ou 2e ID TG pour 3 mots', 'E-Mail oder 2. TG-ID für 3 Wörter', 'Email ou 2º ID TG para 3 palavras', '3 शब्दों के लिए ईमेल या दूसरा TG ID', '用于接收3个验证词的邮箱或备用TG', '3 kelime için e-posta veya 2. TG ID');
+    addTr('🔍 Сканер угроз', '🔍 Threat Scanner', '🔍 Escáner de amenazas', '🔍 ماسح التهديدات', '🔍 Scanner de menaces', '🔍 Bedrohungs-Scanner', '🔍 Scanner de ameaças', '🔍 खतरा स्कैनर', '🔍 威胁扫描器', '🔍 Tehdit Tarayıcı');
+    addTr('● < 2 сек', '● < 2 sec', '● < 2 s', '● < 2 ثانية', '● < 2 s', '● < 2 Sek.', '● < 2 s', '● < 2 सेकंड', '● < 2秒', '● < 2 sn');
+    addTr('Проверить', 'Scan', 'Verificar', 'فحص', 'Vérifier', 'Prüfen', 'Verificar', 'जांचें', '扫描', 'Kontrol Et');
+    addTr('Кошельки:', 'Wallets:', 'Billeteras:', 'المحافظ:', 'Portefeuilles :', 'Wallets:', 'Carteiras:', 'वॉलेट:', '钱包：', 'Cüzdanlar:');
+    addTr('Ссылки и сайты:', 'Links & sites:', 'Enlaces y sitios:', 'الروابط والمواقع:', 'Liens et sites :', 'Links & Websites:', 'Links e sites:', 'लिंक और साइटें:', '链接与网站：', 'Bağlantılar ve siteler:');
+    addTr('проверка на фишинг, дрейнеры и подмены', 'check for phishing, drainers and spoofing', 'detección de phishing, drainers y suplantación', 'فحص التصيد والاحتيال والروابط المزيفة', 'vérification phishing, drainers et usurpation', 'Prüfung auf Phishing, Drainer & Fälschungen', 'verificação de phishing, drainers e fraudes', 'फ़िशिंग, ड्रेनर और स्पूफिंग की जांच', '检测钓鱼网站、盗币脚本与仿冒', 'oltalama, boşaltıcı ve sahtecilik kontrolü');
+    addTr('Активы TG:', 'TG Assets:', 'Activos TG:', 'أصول تيليجرام:', 'Actifs TG :', 'TG-Assets:', 'Ativos TG:', 'TG संपत्ति:', 'TG 资产：', 'TG Varlıkları:');
+    addTr('подарки NFT (t.me/nft/...) и номера +888', 'NFT gifts (t.me/nft/...) and +888 numbers', 'regalos NFT (t.me/nft/...) y números +888', 'هدايا NFT وأرقام +888 المجهولة', 'cadeaux NFT (t.me/nft/...) et numéros +888', 'NFT-Geschenke (t.me/nft/...) und +888-Nummern', 'presentes NFT (t.me/nft/...) e números +888', 'NFT उपहार (t.me/nft/...) और +888 नंबर', 'NFT 礼物 (t.me/nft/...) 和 +888 匿名号码', 'NFT hediyeleri (t.me/nft/...) ve +888 numaralar');
+    addTr('🧪 Панель демонстрации взлома', '🧪 Breach Demo Panel', '🧪 Panel de demostración de ataque', '🧪 لوحة محاكاة الاختراق', '🧪 Panneau de démonstration de piratage', '🧪 Hack-Demo-Panel', '🧪 Painel de demonstração de invasão', '🧪 हैक डेमो पैनल', '🧪 盗号攻防演示面板', '🧪 İhlal Demo Paneli');
+    addTr('Имитация кражи сессии Telegram и попытки вывода $15 с Сид-приманки:', 'Simulates Telegram session theft and an attempt to withdraw $15 from the Decoy Seed:', 'Simula el robo de sesión de Telegram y un intento de retirar $15 de la semilla trampa:', 'محاكاة سرقة جلسة تيليجرام ومحاولة سحب 15 دولاراً من البذرة الوهمية:', 'Simule le vol de session Telegram et une tentative de retrait de 15 $ depuis la graine leurre :', 'Simuliert Telegram-Sitzungsdiebstahl und einen Auszahlungsversuch von 15 $ vom Lockvogel-Seed:', 'Simula roubo de sessão do Telegram e tentativa de saque de $15 da semente isca:', 'टेलीग्राम सत्र चोरी और डिकॉय सीड से $15 निकालने के प्रयास का अनुकरण:', '模拟 Telegram 会话被盗及尝试从诱饵助记词转出 $15：', 'Telegram oturum hırsızlığını ve yem tohumdan $15 çekme girişimini simüle eder:');
+    addTr('⚡ Симулировать взлом аккаунта', '⚡ Simulate Account Breach', '⚡ Simular robo de cuenta', '⚡ محاكاة اختراق الحساب', '⚡ Simuler un piratage de compte', '⚡ Kontohack simulieren', '⚡ Simular invasão de conta', '⚡ खाता हैक सिमुलेट करें', '⚡ 模拟账号被盗', '⚡ Hesap İhlalini Simüle Et');
+    addTr('Смарт-контракт TON W5', 'TON W5 Smart Contract', 'Contrato inteligente TON W5', 'عقد TON W5 الذكي', 'Contrat intelligent TON W5', 'TON W5 Smart-Contract', 'Contrato inteligente TON W5', 'TON W5 स्मार्ट कॉन्ट्रैक्ट', 'TON W5 智能合约', 'TON W5 Akıllı Sözleşmesi');
+    addTr('🛡️ В УМНОМ СЕЙФЕ', '🛡️ IN SMART VAULT', '🛡️ EN BÓVEDA INTELIGENTE', '🛡️ في الخزنة الذكية', '🛡️ DANS LE COFFRE', '🛡️ IM SMART-TRESOR', '🛡️ NO COFRE INTELIGENTE', '🛡️ स्मार्ट वॉल्ट में', '🛡️ 智能金库余额', '🛡️ AKILLI KASADA');
+    addTr('👛 В кошельке', '👛 In Wallet', '👛 En billetera', '👛 في المحفظة', '👛 Dans le portefeuille', '👛 In Wallet', '👛 Na carteira', '👛 वॉलेट में', '👛 钱包余额', '👛 Cüzdanda');
+    addTr('+ Пополнить Сейф', '+ Deposit to Vault', '+ Depositar en Bóveda', '+ إيداع في الخزنة', '+ Déposer au coffre', '+ In Tresor einzahlen', '+ Depositar no Cofre', '+ वॉल्ट में जमा करें', '+ 存入金库', '+ Kasaya Yatır');
+    addTr('↗ Вывести (24ч)', '↗ Withdraw (24h)', '↗ Retirar (24h)', '↗ سحب (24 ساعة)', '↗ Retirer (24h)', '↗ Abheben (24h)', '↗ Sacar (24h)', '↗ निकासी (24 घंटे)', '↗ 提现（24小时）', '↗ Çek (24s)');
+    addTr('📲 Добавить ярлык Aegis Security на экран', '📲 Add Aegis Security to Home Screen', '📲 Añadir Aegis Security a inicio', '📲 إضافة Aegis Security إلى الشاشة الرئيسية', '📲 Ajouter Aegis Security à l’écran d’accueil', '📲 Aegis Security zum Startbildschirm hinzufügen', '📲 Adicionar Aegis Security à tela inicial', '📲 होम स्क्रीन पर Aegis Security जोड़ें', '📲 添加 Aegis Security 到主屏幕', '📲 Aegis Security kısayolunu ana ekrana ekle');
+    addTr('⏱ Суточный лимит без задержки', '⏱ Daily Instant Limit', '⏱ Límite diario sin demora', '⏱ الحد اليومي الفوري', '⏱ Limite quotidienne instantanée', '⏱ Tägliches Sofortlimit', '⏱ Limite diário instantâneo', '⏱ दैनिक त्वरित सीमा', '⏱ 每日免延迟限额', '⏱ Günlük Anında Limit');
+    addTr('🛡 Белый список (Whitelist)', '🛡 Whitelist', '🛡 Lista blanca (Whitelist)', '🛡 القائمة البيضاء (Whitelist)', '🛡 Liste blanche (Whitelist)', '🛡 Whitelist', '🛡 Lista branca (Whitelist)', '🛡 व्हाइटलिस्ट (Whitelist)', '🛡 白名单 (Whitelist)', '🛡 Güvenli Liste (Whitelist)');
+    addTr('Мгновенные переводы без 24ч задержки', 'Instant transfers without 24h delay', 'Transferencias instantáneas sin espera de 24h', 'تحويلات فورية بدون تأخير 24 ساعة', 'Transferts instantanés sans délai de 24h', 'Sofortüberweisungen ohne 24h-Verzögerung', 'Transferências instantâneas sem atraso de 24h', '24 घंटे की देरी के बिना त्वरित ट्रांसफर', '免24小时延迟的即时转账', '24s gecikmesiz anında transferler');
+    addTr('Активно', 'Active', 'Activo', 'نشط', 'Actif', 'Aktiv', 'Ativo', 'सक्रिय', '已启用', 'Aktif');
+    addTr('Мой основной кошелек', 'My Primary Wallet', 'Mi billetera principal', 'محفظتي الرئيسية', 'Mon portefeuille principal', 'Meine Haupt-Wallet', 'Minha carteira principal', 'मेरा मुख्य वॉलेट', '我的主钱包', 'Ana Cüzdanım');
+    addTr('Не подключен', 'Not connected', 'No conectado', 'غير متصل', 'Non connecté', 'Nicht verbunden', 'Não conectado', 'कनेक्ट नहीं है', '未连接', 'Bağlı değil');
+    addTr('+ Добавить адрес (пауза 24ч)', '+ Add address (24h pause)', '+ Añadir dirección (pausa 24h)', '+ إضافة عنوان (تأخير 24 ساعة)', '+ Ajouter une adresse (pause 24h)', '+ Adresse hinzufügen (24h-Pause)', '+ Adicionar endereço (pausa 24h)', '+ पता जोड़ें (24 घंटे की प्रतीक्षा)', '+ 添加地址（24小时冷静期）', '+ Adres ekle (24s bekleme)');
+    addTr('⏳ Цифровое наследство', '⏳ Digital Inheritance', '⏳ Herencia digital', '⏳ الميراث الرقمي', '⏳ Héritage numérique', '⏳ Digitales Erbe', '⏳ Herança digital', '⏳ डिजिटल विरासत', '⏳ 数字遗产继承', '⏳ Dijital Miras');
+    addTr('ВКЛ', 'ON', 'ACT', 'مفعل', 'ON', 'EIN', 'ON', 'चालू', '开启', 'AÇIK');
+    addTr('Наследник:', 'Heir:', 'Heredero:', 'الوريث:', 'Héritier :', 'Erbe:', 'Herdeiro:', 'उत्तराधिकारी:', '继承人：', 'Mirasçı:');
+    addTr('Не назначен', 'Not assigned', 'No asignado', 'غير معين', 'Non désigné', 'Nicht festgelegt', 'Não designado', 'नियुक्त नहीं', '未指定', 'Atanmadı');
+    addTr('До проверки:', 'Next check:', 'Próxima revisión:', 'الفحص القادم:', 'Prochain contrôle :', 'Nächste Prüfung:', 'Próxima verificação:', 'अगली जांच:', '距下次检测：', 'Kontrole kalan:');
+    addTr('✏️ Изменить', '✏️ Edit', '✏️ Editar', '✏️ تعديل', '✏️ Modifier', '✏️ Bearbeiten', '✏️ Editar', '✏️ बदलें', '✏️ 修改', '✏️ Düzenle');
+    addTr('💓 Подтвердить активность (сбросить таймер)', '💓 Confirm activity (reset timer)', '💓 Confirmar actividad (reiniciar)', '💓 تأكيد النشاط (إعادة ضبط المؤقت)', '💓 Confirmer l’activité (réinitialiser)', '💓 Aktivität bestätigen (Timer zurücksetzen)', '💓 Confirmar atividade (resetar timer)', '💓 गतिविधि की पुष्टि करें (टाइमर रीसेट)', '💓 确认活跃（重置计时器）', '💓 Aktiviteyi onayla (sayacı sıfırla)');
+    addTr('Холодное хранилище • TON NFT', 'Cold Storage • TON NFT', 'Almacenamiento frío • TON NFT', 'تخزين بارد • TON NFT', 'Stockage à froid • TON NFT', 'Cold Storage • TON NFT', 'Armazenamento frio • TON NFT', 'कोल्ड स्टोरेज • TON NFT', '冷存储 • TON NFT', 'Soğuk Depolama • TON NFT');
+    addTr('💎 NFT Сейф & Подарки', '💎 NFT Vault & Gifts', '💎 Bóveda NFT y Regalos', '💎 خزنة NFT والهدايا', '💎 Coffre NFT & Cadeaux', '💎 NFT-Tresor & Geschenke', '💎 Cofre NFT e Presentes', '💎 NFT वॉल्ट और उपहार', '💎 NFT 金库与礼物', '💎 NFT Kasası ve Hediyeler');
+    addTr('🔒 Броня: ВКЛ', '🔒 Armor: ON', '🔒 Blindaje: ON', '🔒 الدرع: مفعل', '🔒 Blindage : ON', '🔒 Panzerung: EIN', '🔒 Blindagem: ON', '🔒 आर्मर: चालू', '🔒 装甲：开启', '🔒 Zırh: AÇIK');
+    addTr('🔓 Броня: ВЫКЛ', '🔓 Armor: OFF', '🔓 Blindaje: OFF', '🔓 الدرع: متوقف', '🔓 Blindage : OFF', '🔓 Panzerung: AUS', '🔓 Blindagem: OFF', '🔓 आर्मर: बंद', '🔓 装甲：关闭', '🔓 Zırh: KAPALI');
+    addTr('+ Внести NFT / Подарок', '+ Deposit NFT / Gift', '+ Depositar NFT / Regalo', '+ إيداع NFT / هدية', '+ Déposer NFT / Cadeau', '+ NFT / Geschenk einzahlen', '+ Depositar NFT / Presente', '+ NFT / उपहार जमा करें', '+ 存入 NFT / 礼物', '+ NFT / Hediye Yatır');
+    addTr('🔄 Из кошелька', '🔄 From Wallet', '🔄 Desde billetera', '🔄 من المحفظة', '🔄 Depuis le portefeuille', '🔄 Aus Wallet', '🔄 Da carteira', '🔄 वॉलेट से', '🔄 从钱包导入', '🔄 Cüzdandan');
+    addTr('🛡️ Активы под защитой (', '🛡️ Protected Assets (', '🛡️ Activos protegidos (', '🛡️ الأصول المحمية (', '🛡️ Actifs protégés (', '🛡️ Geschützte Assets (', '🛡️ Ativos protegidos (', '🛡️ सुरक्षित संपत्तियां (', '🛡️ 受保护资产 (', '🛡️ Korunan Varlıklar (');
+    addTr('Карантин вывода: 24ч', 'Withdrawal quarantine: 24h', 'Cuarentena de retiro: 24h', 'حجر السحب: 24 ساعة', 'Quarantaine de retrait : 24h', 'Auszahlungsquarantäne: 24h', 'Quarentena de saque: 24h', 'निकासी क्वारंटाइन: 24 घंटे', '提现冷静期：24小时', 'Çekim karantinası: 24s');
+    addTr('🔒 Сейф', '🔒 Vault', '🔒 Bóveda', '🔒 الخزنة', '🔒 Coffre', '🔒 Tresor', '🔒 Cofre', '🔒 वॉल्ट', '🔒 金库', '🔒 Kasa');
+    addTr('👁️ Профиль', '👁️ Profile', '👁️ Perfil', '👁️ الملف', '👁️ Profil', '👁️ Profil', '👁️ Perfil', '👁️ प्रोफ़ाइल', '👁️ 主页展示', '👁️ Profil');
+    addTr('👁️ Надеть', '👁️ Wear', '👁️ Usar', '👁️ ارتداء', '👁️ Porter', '👁️ Tragen', '👁️ Usar', '👁️ पहनें', '👁️ 佩戴', '👁️ Tak');
+    addTr('🔒 В сейф', '🔒 To Vault', '🔒 A bóveda', '🔒 للخزنة', '🔒 Au coffre', '🔒 In Tresor', '🔒 Ao cofre', '🔒 वॉल्ट में', '🔒 存回金库', '🔒 Kasaya');
+    addTr('Вывод', 'Withdraw', 'Retirar', 'سحب', 'Retirer', 'Abheben', 'Sacar', 'निकासी', '提现', 'Çek');
+    addTr('Zero-Trace E2EE • Без серверов', 'Zero-Trace E2EE • Serverless', 'Zero-Trace E2EE • Sin servidores', 'تشفير تام • بدون خوادم', 'Zero-Trace E2EE • Sans serveur', 'Zero-Trace E2EE • Serverlos', 'Zero-Trace E2EE • Sem servidores', 'जीरो-ट्रेस E2EE • सर्वरलेस', '零痕迹端到端加密 • 无服务器存储', 'Sıfır İz E2EE • Sunucusuz');
+    addTr('🔐 Зашифрованный чат', '🔐 Encrypted Chat', '🔐 Chat cifrado', '🔐 دردشة مشفرة', '🔐 Chat chiffré', '🔐 Verschlüsselter Chat', '🔐 Chat criptografado', '🔐 एन्क्रिप्टेड चैट', '🔐 加密聊天', '🔐 Şifreli Sohbet');
+    addTr('Бесплатная анонимная переписка напрямую между телефонами. Без регистрации, баз данных и следов в памяти устройства.', 'Free anonymous messaging directly between phones. No registration, no databases, and zero traces in device memory.', 'Mensajería anónima gratuita directamente entre teléfonos. Sin registro, bases de datos ni rastros en memoria.', 'مراسلة مجهولة مجانية مباشرة بين الهواتف. بدون تسجيل أو قواعد بيانات أو آثار في الذاكرة.', 'Messagerie anonyme gratuite directement entre téléphones. Sans inscription, base de données ni trace en mémoire.', 'Kostenlose anonyme Nachrichten direkt zwischen Smartphones. Ohne Registrierung, Datenbanken oder Speicherspuren.', 'Mensagens anônimas gratuitas diretamente entre celulares. Sem cadastro, bancos de dados ou rastros na memória.', 'सीधे फ़ोन के बीच मुफ़्त गुमनाम चैट। बिना पंजीकरण, डेटाबेस या डिवाइस मेमोरी में किसी निशान के।', '手机之间直接点对点免费匿名聊天。无需注册、无数据库、设备内存中零痕迹。', 'Telefonlar arasında doğrudan ücretsiz anonim mesajlaşma. Kayıt, veritabanı ve cihaz belleğinde iz yok.');
+    addTr('+ Создать секретный чат', '+ Create Secret Chat', '+ Crear chat secreto', '+ إنشاء محادثة سرية', '+ Créer un chat secret', '+ Geheimen Chat erstellen', '+ Criar chat secreto', '+ गुप्त चैट बनाएं', '+ 创建加密聊天', '+ Gizli Sohbet Oluştur');
+    addTr('Войти', 'Join', 'Entrar', 'دخول', 'Entrer', 'Beitreten', 'Entrar', 'प्रवेश', '加入', 'Katıl');
+    addTr('Размывать текст в чате', 'Blur text in chat', 'Difuminar texto en el chat', 'تمويه النص في الدردشة', 'Flouter le texte du chat', 'Chat-Text unscharf machen', 'Desfocar texto no chat', 'चैट में टेक्स्ट धुंधला करें', '模糊聊天文字', 'Sohbette metni bulanıklaştır');
+    addTr('Видно только при удержании пальцем', 'Visible only while holding finger', 'Visible solo al mantener pulsado', 'مرئي فقط عند الضغط المستمر', 'Visible uniquement en maintenant le doigt', 'Nur beim Gedrückthalten sichtbar', 'Visível apenas ao segurar o dedo', 'केवल उंगली दबाए रखने पर दिखाई देगा', '仅在手指按住时可见', 'Yalnızca parmak basılı tutulduğunda görünür');
+    addTr('Частичное размытие (у обоих)', 'Partial blur (both sides)', 'Difuminado parcial (ambos)', 'تمويه جزئي (للطرفين)', 'Flou partiel (les deux)', 'Teilweise Unschärfe (beide)', 'Desfoque parcial (ambos)', 'आंशिक धुंधलापन (दोनों तरफ)', '双向部分模糊', 'Kısmi bulanıklık (iki tarafta)');
+    addTr('Открыто только последнее сообщение, история скрыта', 'Only latest message visible, history hidden', 'Solo visible el último mensaje, historial oculto', 'تظهر آخر رسالة فقط ويتم إخفاء السجل', 'Seul le dernier message est visible, historique masqué', 'Nur letzte Nachricht sichtbar, Verlauf verborgen', 'Apenas a última mensagem visível, histórico oculto', 'केवल अंतिम संदेश दिखाई देगा, इतिहास छिपा रहेगा', '仅显示最新消息，历史记录隐藏', 'Yalnızca son mesaj görünür, geçmiş gizlenir');
+    addTr('Автоудаление сообщений', 'Auto-delete messages', 'Autodestrucción de mensajes', 'الحذف التلقائي للرسائل', 'Suppression automatique', 'Nachrichten automatisch löschen', 'Autoexclusão de mensagens', 'संदेश स्वतः हटाएं', '消息自动销毁', 'Mesajları otomatik sil');
+    addTr('Таймер жизни переписки', 'Chat self-destruct timer', 'Temporizador de autodestrucción', 'مؤقت التدمير الذاتي للمحادثة', 'Minuteur d’autodestruction', 'Selbstzerstörungs-Timer', 'Temporizador de autodestruição', 'चैट आत्म-विनाश टाइमर', '聊天自毁计时器', 'Sohbet kendini imha sayacı');
+    addTr('При закрытии', 'On close', 'Al cerrar', 'عند الإغلاق', 'À la fermeture', 'Beim Schließen', 'Ao fechar', 'बंद करने पर', '关闭时销毁', 'Kapatıldığında');
+    addTr('Через 30 сек', 'After 30 sec', 'En 30 seg', 'بعد 30 ثانية', 'Après 30 s', 'Nach 30 Sek.', 'Após 30 seg', '30 सेकंड बाद', '30秒后', '30 sn sonra');
+    addTr('Через 5 мин', 'After 5 min', 'En 5 min', 'بعد 5 دقائق', 'Après 5 min', 'Nach 5 Min.', 'Após 5 min', '5 मिनट बाद', '5分钟后', '5 dk sonra');
+    addTr('⏳ Ожидание...', '⏳ Waiting...', '⏳ Esperando...', '⏳ في الانتظار...', '⏳ En attente...', '⏳ Warten...', '⏳ Aguardando...', '⏳ प्रतीक्षा...', '⏳ 等待连接...', '⏳ Bekleniyor...');
+    addTr('🔥 Сжечь', '🔥 Burn', '🔥 Quemar', '🔥 حرق', '🔥 Brûler', '🔥 Verbrennen', '🔥 Queimar', '🔥 जलाएं', '🔥 焚毁', '🔥 Yak');
+    addTr('📞 E2EE Звонок...', '📞 E2EE Call...', '📞 Llamada E2EE...', '📞 مكالمة مشفرة...', '📞 Appel E2EE...', '📞 E2EE-Anruf...', '📞 Chamada E2EE...', '📞 E2EE कॉल...', '📞 加密通话...', '📞 E2EE Arama...');
+    addTr('📞 Принять', '📞 Accept', '📞 Aceptar', '📞 قبول', '📞 Accepter', '📞 Annehmen', '📞 Aceitar', '📞 स्वीकारें', '📞 接听', '📞 Kabul Et');
+    addTr('Собеседник печатает...', 'Peer is typing...', 'Escribiendo...', 'يكتب الآن...', 'En train d’écrire...', 'Schreibt...', 'Digitando...', 'टाइप कर रहा है...', '对方正在输入...', 'Yazıyor...');
+    addTr('Захват экрана заблокирован', 'Screen Capture Blocked', 'Captura de pantalla bloqueada', 'تم حظر التقاط الشاشة', 'Capture d’écran bloquée', 'Bildschirmaufnahme blockiert', 'Captura de tela bloqueada', 'स्क्रीन कैप्चर अवरुद्ध', '已拦截屏幕截图', 'Ekran Görüntüsü Engellendi');
+    addTr('Обнаружена попытка скриншота или потери фокуса. Переписка и ключи шифрования уничтожены.', 'Screenshot or focus loss detected. Chat history and encryption keys destroyed.', 'Se detectó captura de pantalla o pérdida de foco. Chat y claves destruidos.', 'تم اكتشاف محاولة لقطة شاشة. تم تدمير المحادثة ومفاتيح التشفير.', 'Capture d’écran ou perte de focus détectée. Discussion et clés détruites.', 'Screenshot oder Fokusverlust erkannt. Chat und Schlüssel vernichtet.', 'Captura de tela ou perda de foco detectada. Conversa e chaves destruídas.', 'स्क्रीनशॉट या फ़ोकस हानि का पता चला। चैट और एन्क्रिप्शन कुंजियां नष्ट कर दी गईं।', '检测到截屏或切出页面，聊天记录与密钥已立即销毁。', 'Ekran görüntüsü veya odak kaybı algılandı. Sohbet ve şifreleme anahtarları yok edildi.');
+    addTr('ℹ️ Информация и инструкция', 'ℹ️ Information & Guide', 'ℹ️ Información e instrucciones', 'ℹ️ المعلومات والتعليمات', 'ℹ️ Informations et guide', 'ℹ️ Informationen & Anleitung', 'ℹ️ Informações e instruções', 'ℹ️ जानकारी और निर्देश', 'ℹ️ 信息与使用指南', 'ℹ️ Bilgi ve Talimatlar');
+    addTr('⚙️ Выберите язык / Language', '⚙️ Select Language', '⚙️ Seleccionar idioma', '⚙️ اختر اللغة', '⚙️ Choisir la langue', '⚙️ Sprache wählen', '⚙️ Selecionar idioma', '⚙️ भाषा चुनें', '⚙️ 选择语言', '⚙️ Dil Seçin');
+    addTr('ℹ️ Умный Сейф TON W5', 'ℹ️ TON W5 Smart Vault', 'ℹ️ Bóveda Inteligente TON W5', 'ℹ️ خزنة TON W5 الذكية', 'ℹ️ Coffre Intelligent TON W5', 'ℹ️ TON W5 Smart-Tresor', 'ℹ️ Cofre Inteligente TON W5', 'ℹ️ TON W5 स्मार्ट वॉल्ट', 'ℹ️ TON W5 智能金库', 'ℹ️ TON W5 Akıllı Kasa');
+    addTr('🪤 Ваша Сид-приманка TON', '🪤 Your TON Decoy Seed', '🪤 Tu semilla trampa TON', '🪤 عبارة الاسترداد الوهمية TON', '🪤 Votre graine leurre TON', '🪤 Ihr TON-Lockvogel-Seed', '🪤 Sua semente isca TON', '🪤 आपका TON डिकॉय सीड', '🪤 您的 TON 诱饵助记词', '🪤 TON Yem Tohumunuz');
+    addTr('🎲 Новая', '🎲 New', '🎲 Nueva', '🎲 جديد', '🎲 Nouveau', '🎲 Neu', '🎲 Nova', '🎲 नया', '🎲 刷新', '🎲 Yeni');
+    addTr('Копировать', 'Copy', 'Copiar', 'نسخ', 'Copier', 'Kopieren', 'Copiar', 'कॉपी करें', '复制', 'Kopyala');
+    addTr('📋 Скопировать 24 слова и активировать (+20%)', '📋 Copy 24 words & activate (+20%)', '📋 Copiar 24 palabras y activar (+20%)', '📋 نسخ 24 كلمة وتفعيل (+20%)', '📋 Copier 24 mots et activer (+20%)', '📋 24 Wörter kopieren & aktivieren (+20%)', '📋 Copiar 24 palavras e ativar (+20%)', '📋 24 शब्द कॉपी करें और सक्रिय करें (+20%)', '📋 复制24个助记词并激活 (+20%)', '📋 24 kelimeyi kopyala ve etkinleştir (+20%)');
+    addTr('🤝 Доверенный Страж', '🤝 Trusted Guardian', '🤝 Guardián de confianza', '🤝 الحارس الموثوق', '🤝 Gardien de confiance', '🤝 Vertrauensperson', '🤝 Guardião de confiança', '🤝 विश्वसनीय रक्षक', '🤝 信任守护者', '🤝 Güvenilir Koruyucu');
+    addTr('Сохранить Стража (+25%)', 'Save Guardian (+25%)', 'Guardar guardián (+25%)', 'حفظ الحارس (+25%)', 'Enregistrer le gardien (+25%)', 'Vertrauensperson speichern (+25%)', 'Salvar guardião (+25%)', 'रक्षक सहेजें (+25%)', '保存守护者 (+25%)', 'Koruyucuyu Kaydet (+25%)');
+    addTr('🔐 Защитный ПИН-код', '🔐 Security PIN', '🔐 PIN de seguridad', '🔐 رمز PIN للحماية', '🔐 Code PIN de sécurité', '🔐 Sicherheits-PIN', '🔐 PIN de segurança', '🔐 सुरक्षा पिन', '🔐 安全 PIN 码', '🔐 Güvenlik PIN Kodu');
+    addTr('Установить ПИН-код (+30%)', 'Set PIN (+30%)', 'Establecer PIN (+30%)', 'تعيين رمز PIN (+30%)', 'Définir le PIN (+30%)', 'PIN festlegen (+30%)', 'Definir PIN (+30%)', 'पिन सेट करें (+30%)', '设置 PIN 码 (+30%)', 'PIN Belirle (+30%)');
+    addTr('📧 Резервный канал связи', '📧 Backup Contact Channel', '📧 Canal de respaldo', '📧 قناة الاتصال الاحتياطية', '📧 Canal de contact de secours', '📧 Ersatz-Kontaktkanal', '📧 Canal de contato reserva', '📧 बैकअप संपर्क चैनल', '📧 备用联系通道', '📧 Yedek İletişim Kanalı');
+    addTr('Подтвердить канал (+15%)', 'Confirm Channel (+15%)', 'Confirmar canal (+15%)', 'تأكيد القناة (+15%)', 'Confirmer le canal (+15%)', 'Kanal bestätigen (+15%)', 'Confirmar canal (+15%)', 'चैनल की पुष्टि करें (+15%)', '确认通道 (+15%)', 'Kanalı Onayla (+15%)');
+    addTr('🎥 Защита от ИИ-дипфейков', '🎥 Anti-Deepfake Verification', '🎥 Verificación Anti-Deepfake', '🎥 الحماية من التزييف العميق', '🎥 Vérification Anti-Deepfake', '🎥 Anti-Deepfake-Schutz', '🎥 Proteção Anti-Deepfake', '🎥 एंटी-डीपफेक सत्यापन', '🎥 防 AI 深度伪造验证', '🎥 Yapay Zeka Deepfake Koruması');
+    addTr('📹 Записать видеокружок в боте', '📹 Record Video Note in Bot', '📹 Grabar videomensaje en el bot', '📹 تسجيل فيديو دائري في البوت', '📹 Enregistrer une note vidéo dans le bot', '📹 Videonachricht im Bot aufnehmen', '📹 Gravar vídeo redondo no bot', '📹 बॉट में वीडियो नोट रिकॉर्ड करें', '📹 在机器人中录制圆形视频', '📹 Botta Video Notu Kaydet');
+    addTr('✅ Подтвердить и разморозить', '✅ Confirm & Unfreeze', '✅ Confirmar y descongelar', '✅ تأكيد وإلغاء التجميد', '✅ Confirmer et dégeler', '✅ Bestätigen & entsperren', '✅ Confirmar e descongelar', '✅ पुष्टि करें और अनलॉक करें', '✅ 确认并解冻', '✅ Onayla ve Kilidi Aç');
+    addTr('⏳ Настройка наследника', '⏳ Heir Settings', '⏳ Configuración de heredero', '⏳ إعدادات الوريث', '⏳ Paramètres d’héritier', '⏳ Erben-Einstellungen', '⏳ Configuração de herdeiro', '⏳ उत्तराधिकारी सेटिंग्स', '⏳ 继承人设置', '⏳ Mirasçı Ayarları');
+    addTr('Сохранить наследника', 'Save Heir', 'Guardar heredero', 'حفظ الوريث', 'Enregistrer l’héritier', 'Erben speichern', 'Salvar herdeiro', 'उत्तराधिकारी सहेजें', '保存继承人', 'Mirasçıyı Kaydet');
+    addTr('🛡️ Пополнить Умный Сейф', '🛡️ Deposit to Smart Vault', '🛡️ Depositar en Bóveda Inteligente', '🛡️ إيداع في الخزنة الذكية', '🛡️ Déposer dans le Coffre Intelligent', '🛡️ In Smart-Tresor einzahlen', '🛡️ Depositar no Cofre Inteligente', '🛡️ स्मार्ट वॉल्ट में जमा करें', '🛡️ 向智能金库充值', '🛡️ Akıllı Kasaya Yatır');
+    addTr('Перевести в Умный Сейф', 'Transfer to Smart Vault', 'Transferir a Bóveda Inteligente', 'تحويل إلى الخزنة الذكية', 'Transférer vers le Coffre', 'In Smart-Tresor übertragen', 'Transferir para o Cofre', 'स्मार्ट वॉल्ट में ट्रांसफर करें', '转入智能金库', 'Akıllı Kasaya Aktar');
+    addTr('↗ Перевод из Умного Сейфа', '↗ Transfer from Smart Vault', '↗ Transferencia desde Bóveda', '↗ تحويل من الخزنة الذكية', '↗ Transfert depuis le Coffre', '↗ Auszahlung aus Smart-Tresor', '↗ Transferência do Cofre', '↗ स्मार्ट वॉल्ट से ट्रांसफर', '↗ 从智能金库转出', '↗ Akıllı Kasadan Transfer');
+    addTr('Отправить запрос в контракт W5', 'Send Request to W5 Contract', 'Enviar solicitud al contrato W5', 'إرسال طلب إلى عقد W5', 'Envoyer la demande au contrat W5', 'Anfrage an W5-Contract senden', 'Enviar solicitação ao contrato W5', 'W5 कॉन्ट्रैक्ट को अनुरोध भेजें', '向 W5 合约发送请求', 'W5 Sözleşmesine İstek Gönder');
+    addTr('🛡 Новый адрес в Whitelist', '🛡 New Whitelist Address', '🛡 Nueva dirección en Whitelist', '🛡 عنوان جديد في القائمة البيضاء', '🛡 Nouvelle adresse Whitelist', '🛡 Neue Whitelist-Adresse', '🛡 Novo endereço na Whitelist', '🛡 व्हाइटलिस्ट में नया पता', '🛡 添加白名单地址', '🛡 Whitelist’e Yeni Adres');
+    addTr('Поставить в очередь на 24ч', 'Queue for 24h Quarantine', 'Poner en cola de 24h', 'إضافة إلى طابور 24 ساعة', 'Mettre en file d’attente 24h', 'Für 24h-Quarantäne einreihen', 'Colocar na fila de 24h', '24 घंटे की कतार में लगाएं', '加入 24 小时冷静期队列', '24s karantina sırasına al');
+    addTr('💎 Внести NFT в Сейф', '💎 Deposit NFT to Vault', '💎 Depositar NFT en Bóveda', '💎 إيداع NFT في الخزنة', '💎 Déposer un NFT au Coffre', '💎 NFT in Tresor einzahlen', '💎 Depositar NFT no Cofre', '💎 वॉल्ट में NFT जमा करें', '💎 将 NFT 存入金库', '💎 Kasaya NFT Yatır');
+    addTr('🛡️ Поместить под защиту Aegis', '🛡️ Place under Aegis Protection', '🛡️ Poner bajo protección Aegis', '🛡️ وضع تحت حماية Aegis', '🛡️ Placer sous protection Aegis', '🛡️ Unter Aegis-Schutz stellen', '🛡️ Colocar sob proteção Aegis', '🛡️ Aegis सुरक्षा के अंतर्गत रखें', '🛡️ 放入 Aegis 保护', '🛡️ Aegis Koruması Altına Al');
+    addTr('АДРЕС ПРИМАНКИ GRAM', 'DECOY ADDRESS (GRAM)', 'DIRECCIÓN TRAMPA (GRAM)', 'عنوان الفخ (GRAM)', 'ADRESSE LEURRE (GRAM)', 'LOCKVOGEL-ADRESSE (GRAM)', 'ENDEREÇO ISCA (GRAM)', 'डिकॉय पता (GRAM)', '诱饵地址 (GRAM)', 'YEM ADRESİ (GRAM)');
+    addTr('Скрыть профиль Стража в интерфейсе', 'Hide Guardian profile in UI', 'Ocultar perfil del guardián en la interfaz', 'إخفاء ملف الحارس في الواجهة', 'Masquer le profil du gardien dans l’interface', 'Profil der Vertrauensperson ausblenden', 'Ocultar perfil do guardião na interface', 'इंटरफ़ेस में रक्षक की प्रोफ़ाइल छिपाएं', '在界面中隐藏守护者资料', 'Arayüzde koruyucu profilini gizle');
+    addTr('Галерея пуста. Нажмите «+ Внести NFT» или «Из кошелька».', 'Gallery is empty. Tap "+ Deposit NFT" or "From Wallet".', 'Galería vacía. Pulsa "+ Depositar NFT" o "Desde billetera".', 'المعرض فارغ. اضغط على "+ إيداع NFT" أو "من المحفظة".', 'Galerie vide. Appuyez sur "+ Déposer NFT" ou "Depuis le portefeuille".', 'Galerie leer. Tippen Sie auf "+ NFT einzahlen" oder "Aus Wallet".', 'Galeria vazia. Toque em "+ Depositar NFT" ou "Da carteira".', 'गैलरी खाली है। "+ NFT जमा करें" या "वॉलेट से" पर टैप करें।', '画廊为空。点击“+ 存入 NFT”或“从钱包导入”。', 'Galeri boş. "+ NFT Yatır" veya "Cüzdandan" dokunun.');
+
+        const I18N_MAP = new Map();
+    I18N_PHRASES.forEach(function(entry) { I18N_MAP.set(entry.at(0), entry.at(1)); });
+
+    const I18N_PH = {
+      'Или введите код комнаты...': { en: 'Or enter room code...', es: 'O ingrese código de sala...', ar: 'أو أدخل رمز الغرفة...', fr: 'Ou entrez le code...', de: 'Oder Raumcode eingeben...', pt: 'Ou digite o código...', hi: 'या रूम कोड दर्ज करें...', zh: '或输入房间代码...', tr: 'Veya oda kodunu girin...' },
+      'Секретное сообщение...': { en: 'Secret message...', es: 'Mensaje secreto...', ar: 'رسالة سرية...', fr: 'Message secret...', de: 'Geheime Nachricht...', pt: 'Mensagem secreta...', hi: 'गुप्त संदेश...', zh: '输入加密消息...', tr: 'Gizli mesaj...' },
+      'Адрес кошелька, ссылка или подарок NFT...': { en: 'Wallet address, link or NFT gift...', es: 'Dirección de billetera, enlace o regalo NFT...', ar: 'عنوان المحفظة أو الرابط أو هدية NFT...', fr: 'Adresse de portefeuille, lien ou cadeau NFT...', de: 'Wallet-Adresse, Link oder NFT-Geschenk...', pt: 'Endereço da carteira, link ou presente NFT...', hi: 'वॉलेट पता, लिंक या NFT उपहार...', zh: '钱包地址、链接或 NFT 礼物...', tr: 'Cüzdan adresi, bağlantı veya NFT hediyesi...' },
+      '@username или ID друга': { en: '@username or friend ID', es: '@username o ID de amigo', ar: '@username أو معرف الصديق', fr: '@username ou ID d’ami', de: '@username oder Freundes-ID', pt: '@username ou ID do amigo', hi: '@username या मित्र आईडी', zh: '@username 或好友 ID', tr: '@username veya arkadaş ID' },
+      'Придумайте 6 цифр ПИН-кода': { en: 'Create a 6-digit PIN', es: 'Crea un PIN de 6 dígitos', ar: 'أنشئ رمز PIN من 6 أرقام', fr: 'Créez un code PIN à 6 chiffres', de: '6-stellige PIN erstellen', pt: 'Crie um PIN de 6 dígitos', hi: '6 अंकों का पिन बनाएं', zh: '设置6位数字 PIN 码', tr: '6 haneli bir PIN oluşturun' },
+      'Ваш Email или резервный @username': { en: 'Your Email or backup @username', es: 'Tu Email o @username de respaldo', ar: 'بريدك الإلكتروني أو @username الاحتياطي', fr: 'Votre Email ou @username de secours', de: 'Ihre E-Mail oder Ersatz-@username', pt: 'Seu Email ou @username reserva', hi: 'आपका ईमेल या बैकअप @username', zh: '您的邮箱或备用 @username', tr: 'E-postanız veya yedek @username' },
+      'Введите 6-значный код из бота': { en: 'Enter 6-digit code from bot', es: 'Ingresa el código de 6 dígitos del bot', ar: 'أدخل الرمز المكون من 6 أرقام من البوت', fr: 'Entrez le code à 6 chiffres du bot', de: '6-stelligen Code aus dem Bot eingeben', pt: 'Digite o código de 6 dígitos do bot', hi: 'बॉट से 6 अंकों का कोड दर्ज करें', zh: '输入机器人发送的6位验证码', tr: 'Bottan gelen 6 haneli kodu girin' },
+      '@username или UQ...': { en: '@username or UQ...', es: '@username o UQ...', ar: '@username أو UQ...', fr: '@username ou UQ...', de: '@username oder UQ...', pt: '@username ou UQ...', hi: '@username या UQ...', zh: '@username 或 UQ...', tr: '@username veya UQ...' },
+      'Сумма пополнения в GRAM (например: 0.5)': { en: 'Deposit amount in GRAM (e.g. 0.5)', es: 'Monto a depositar en GRAM (ej. 0.5)', ar: 'مبلغ الإيداع بعملة GRAM (مثال: 0.5)', fr: 'Montant du dépôt en GRAM (ex. 0.5)', de: 'Einzahlungsbetrag in GRAM (z.B. 0.5)', pt: 'Valor do depósito em GRAM (ex: 0.5)', hi: 'GRAM में जमा राशि (जैसे: 0.5)', zh: '充值金额 GRAM（例如：0.5）', tr: 'GRAM yatırma tutarı (örn. 0.5)' },
+      'Адрес получателя UQ.../EQ...': { en: 'Recipient address UQ.../EQ...', es: 'Dirección destinatario UQ.../EQ...', ar: 'عنوان المستلم UQ.../EQ...', fr: 'Adresse du destinataire UQ.../EQ...', de: 'Empfängeradresse UQ.../EQ...', pt: 'Endereço do destinatário UQ.../EQ...', hi: 'प्राप्तकर्ता पता UQ.../EQ...', zh: '接收方地址 UQ.../EQ...', tr: 'Alıcı adresi UQ.../EQ...' },
+      'Сумма перевода': { en: 'Transfer amount', es: 'Monto de transferencia', ar: 'مبلغ التحويل', fr: 'Montant du transfert', de: 'Überweisungsbetrag', pt: 'Valor da transferência', hi: 'ट्रांसफर राशि', zh: '转账金额', tr: 'Transfer tutarı' },
+      'Название (например: Ledger)': { en: 'Label (e.g. Ledger)', es: 'Nombre (ej. Ledger)', ar: 'الاسم (مثال: Ledger)', fr: 'Nom (ex. Ledger)', de: 'Bezeichnung (z.B. Ledger)', pt: 'Nome (ex: Ledger)', hi: 'नाम (जैसे: Ledger)', zh: '名称（例如：Ledger）', tr: 'Ad (örn. Ledger)' },
+      'Адрес кошелька UQ.../EQ...': { en: 'Wallet address UQ.../EQ...', es: 'Dirección de billetera UQ.../EQ...', ar: 'عنوان المحفظة UQ.../EQ...', fr: 'Adresse du portefeuille UQ.../EQ...', de: 'Wallet-Adresse UQ.../EQ...', pt: 'Endereço da carteira UQ.../EQ...', hi: 'वॉलेट पता UQ.../EQ...', zh: '钱包地址 UQ.../EQ...', tr: 'Cüzdan adresi UQ.../EQ...' },
+      'Название (например: Plush Pepe #774)': { en: 'Title (e.g. Plush Pepe #774)', es: 'Título (ej. Plush Pepe #774)', ar: 'الاسم (مثال: Plush Pepe #774)', fr: 'Titre (ex. Plush Pepe #774)', de: 'Titel (z.B. Plush Pepe #774)', pt: 'Título (ex: Plush Pepe #774)', hi: 'शीर्षक (जैसे: Plush Pepe #774)', zh: '名称（例如：Plush Pepe #774）', tr: 'Başlık (örn. Plush Pepe #774)' },
+      'Ссылка t.me/nft/... или адрес EQ...': { en: 'Link t.me/nft/... or address EQ...', es: 'Enlace t.me/nft/... o dirección EQ...', ar: 'رابط t.me/nft/... أو عنوان EQ...', fr: 'Lien t.me/nft/... ou adresse EQ...', de: 'Link t.me/nft/... oder Adresse EQ...', pt: 'Link t.me/nft/... ou endereço EQ...', hi: 'लिंक t.me/nft/... या पता EQ...', zh: '链接 t.me/nft/... 或地址 EQ...', tr: 'Bağlantı t.me/nft/... veya adres EQ...' }
+    };
+       function translateNodeText(raw, lang) {
+      const t = raw.trim();
+      if (!t) return raw;
+      const hit = I18N_MAP.get(t);
+      if (hit && Object.prototype.hasOwnProperty.call(hit, lang)) return raw.replace(t, Reflect.get(hit, lang));
+      let s = t;
+      if (lang === 'en') {
+        s = s.replace(/\/ сутки/g, '/ day').replace(/Всё, что выше (.+?), уходит на 24ч карантин/g, 'Anything above $1 goes to 24h quarantine').replace(/В Сейфе: ≈ \$([0-9.]+) \(\$([0-9.]+)\/GRAM\) • Подпись сид-фразой отключена/g, 'In Vault: ≈ $$1 ($$2/GRAM) • Seed phrase signing disabled').replace(/Dead Man's Switch • Таймер (\d+) дней/g, "Dead Man's Switch • $1 days timer").replace(/^(\d+) дней$/g, '$1 days').replace(/Таймер неактивности: (\d+) дней/g, 'Inactivity timer: $1 days').replace(/Подключен: /g, 'Connected: ');
+      } else if (lang === 'es') {
+        s = s.replace(/\/ сутки/g, '/ día').replace(/Всё, что выше (.+?), уходит на 24ч карантин/g, 'Todo lo que supere $1 entra en cuarentena de 24h').replace(/(\d+) дней/g, '$1 días').replace(/Подключен: /g, 'Conectado: ');
+      } else if (lang === 'ar') {
+        s = s.replace(/\/ сутки/g, '/ يوم').replace(/Всё, что выше (.+?), уходит на 24ч карантин/g, 'أي مبلغ يتجاوز $1 يخضع للحجر لمدة 24 ساعة').replace(/(\d+) дней/g, '$1 يوم').replace(/Подключен: /g, 'متصل: ');
+      } else if (lang === 'fr') {
+        s = s.replace(/\/ сутки/g, '/ jour').replace(/Всё, что выше (.+?), уходит на 24ч карантин/g, 'Tout montant supérieur à $1 passe en quarantaine 24h').replace(/(\d+) дней/g, '$1 jours').replace(/Подключен: /g, 'Connecté : ');
+      } else if (lang === 'de') {
+        s = s.replace(/\/ сутки/g, '/ Tag').replace(/Всё, что выше (.+?), уходит на 24ч карантин/g, 'Alles über $1 geht in eine 24h-Quarantäne').replace(/(\d+) дней/g, '$1 Tage').replace(/Подключен: /g, 'Verbunden: ');
+      } else if (lang === 'pt') {
+        s = s.replace(/\/ сутки/g, '/ dia').replace(/Всё, что выше (.+?), уходит на 24ч карантин/g, 'Tudo acima de $1 entra em quarentena de 24h').replace(/(\d+) дней/g, '$1 dias').replace(/Подключен: /g, 'Conectado: ');
+      } else if (lang === 'hi') {
+        s = s.replace(/\/ сутки/g, '/ दिन').replace(/Всё, что выше (.+?), уходит на 24ч карантин/g, '$1 से अधिक की राशि 24 घंटे के क्वारंटाइन में जाएगी').replace(/(\d+) дней/g, '$1 दिन').replace(/Подключен: /g, 'कनेक्टेड: ');
+      } else if (lang === 'zh') {
+        s = s.replace(/\/ сутки/g, '/ 天').replace(/Всё, что выше (.+?), уходит на 24ч карантин/g, '超出 $1 的转账将进入 24 小时冷静期').replace(/(\d+) дней/g, '$1 天').replace(/Подключен: /g, '已连接：');
+      } else if (lang === 'tr') {
+        s = s.replace(/\/ сутки/g, '/ gün').replace(/Всё, что выше (.+?), уходит на 24ч карантин/g, '$1 üzerindeki işlemler 24s karantinaya alınır').replace(/(\d+) дней/g, '$1 gün').replace(/Подключен: /g, 'Bağlandı: ');
+      }
+      return s !== t ? raw.replace(t, s) : raw;
+    }
+
+    function applyAppLang(lang, silent) {
       const d = Object.prototype.hasOwnProperty.call(I18N_DICT, lang) ? Reflect.get(I18N_DICT, lang) : I18N_DICT.ru;
       document.documentElement.lang = lang;
       document.documentElement.dir = d.dir || 'ltr';
-      const stEl = document.getElementById('statusText');
-      if (stEl) stEl.textContent = d.status;
       const navIds = Array.of('nRadar', 'nVault', 'nNft', 'nWhisper');
       navIds.forEach(function(id, idx) {
         const btn = document.getElementById(id);
-        if (btn && btn.lastElementChild) btn.lastElementChild.textContent = d.nav.at(idx);
+        if (btn && btn.lastElementChild) {
+          if (!btn.lastElementChild.dataset.ruOrig) btn.lastElementChild.dataset.ruOrig = btn.lastElementChild.textContent.trim();
+          btn.lastElementChild.textContent = (lang === 'ru') ? btn.lastElementChild.dataset.ruOrig : d.nav.at(idx);
+        }
       });
-      const createBtn = document.querySelector('#whisperLobby button.btn');
-      if (createBtn) createBtn.textContent = d.create;
-      const joinInp = document.getElementById('wJoinCode');
-      if (joinInp) joinInp.placeholder = d.joinPh;
-      if (joinInp && joinInp.nextElementSibling) joinInp.nextElementSibling.textContent = d.joinBtn;
-      const msgInp = document.getElementById('whisperInp');
-      if (msgInp) msgInp.placeholder = d.msgPh;
-      const accBtn = document.getElementById('btnRtcAccept');
-      if (accBtn) accBtn.textContent = d.accept;
-      const nodes = document.querySelectorAll('.caps, .btn, .btn-sec, .btn-warn, .btn-white, h3, h4, p, strong, label, div, span');
-        const extra = (typeof I18N_EXTRA !== 'undefined' && Object.prototype.hasOwnProperty.call(I18N_EXTRA, lang)) ? Reflect.get(I18N_EXTRA, lang) : Array.of();
-  const pairs = (d.tr || Array.of()).concat(extra);
-  nodes.forEach(function(el) {
-    if (el.children.length > 0) return;
-    const raw = (el.dataset && el.dataset.ruOrig) ? el.dataset.ruOrig : el.textContent.trim();
-    if (!raw) return;
-    if (!el.dataset.ruOrig) el.dataset.ruOrig = raw;
-    if (lang === 'ru') {
-      el.textContent = el.dataset.ruOrig;
-      return;
-    }
-    for (let i = 0; i < pairs.length; i++) {
-      const p = pairs.at(i);
-      if (p && p.at(0) === el.dataset.ruOrig) {
-        el.textContent = p.at(1);
-        break;
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+      let node = walker.nextNode();
+      while (node) {
+        const parent = node.parentElement;
+        if (parent && parent.tagName !== 'SCRIPT' && parent.tagName !== 'STYLE' && !parent.closest('#ton-connect')) {
+          const cur = node.nodeValue || '';
+          const trimmed = cur.trim();
+          if (trimmed) {
+            if (!node._ruOrig || (!node._lastTr || node._lastTr !== cur)) {
+              if (/[А-Яа-яЁё]/.test(trimmed) || !node._ruOrig) node._ruOrig = cur;
+            }
+            if (lang === 'ru') {
+              if (node._ruOrig) node.nodeValue = node._ruOrig;
+              node._lastTr = node.nodeValue;
+            } else if (node._ruOrig) {
+              const out = translateNodeText(node._ruOrig, lang);
+              node.nodeValue = out;
+              node._lastTr = out;
+            }
+          }
+        }
+        node = walker.nextNode();
       }
+      document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(function(inp) {
+        const curPh = (inp.placeholder || '').trim();
+        if (!curPh) return;
+        if (!inp.dataset.ruPh || /[А-Яа-яЁё]/.test(curPh)) inp.dataset.ruPh = curPh;
+        const origPh = inp.dataset.ruPh;
+        if (lang === 'ru') { inp.placeholder = origPh; }
+        else {
+          const m = Object.prototype.hasOwnProperty.call(I18N_PH, origPh) ? Reflect.get(I18N_PH, origPh) : null;
+          inp.placeholder = (m && Object.prototype.hasOwnProperty.call(m, lang)) ? Reflect.get(m, lang) : origPh;
+        }
+      });
+      if (!silent) toast(d.toast);
     }
-  });
-  document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(function(inp) {
-    const rawPh = (inp.dataset && inp.dataset.ruPh) ? inp.dataset.ruPh : (inp.placeholder || '').trim();
-    if (!rawPh) return;
-    if (!inp.dataset.ruPh) inp.dataset.ruPh = rawPh;
-    if (lang === 'ru') { inp.placeholder = inp.dataset.ruPh; return; }
-    for (let i = 0; i < pairs.length; i++) {
-      const p = pairs.at(i);
-      if (p && p.at(0) === inp.dataset.ruPh) { inp.placeholder = p.at(1); break; }
+
+    function setAppLang(lang) {
+      try { localStorage.setItem('aegis_lang', lang); } catch (e) {}
+      applyAppLang(lang, false);
+      closeModal('mLang');
     }
-  });
-  if (!silent) toast(d.toast);
-}
 
-function setAppLang(lang) {
-  try { localStorage.setItem('aegis_lang', lang); } catch (e) {}
-  applyAppLang(lang, false);
-  closeModal('mLang');
-}
-
-(function() {
-  let savedLang = 'ru';
-  try { savedLang = localStorage.getItem('aegis_lang') || 'ru'; } catch (e) {}
-  if (savedLang && savedLang !== 'ru') applyAppLang(savedLang, true);
-  const origRender = window.render;
-  if (typeof origRender === 'function') {
-    window.render = function() {
-      origRender.apply(this, arguments);
-      let curL = 'ru';
-      try { curL = localStorage.getItem('aegis_lang') || 'ru'; } catch (e) {}
-      if (curL && curL !== 'ru') applyAppLang(curL, true);
-    };
-  }
-})();
+    (function() {
+      let savedLang = 'ru';
+      try { savedLang = localStorage.getItem('aegis_lang') || 'ru'; } catch (e) {}
+      if (savedLang && savedLang !== 'ru') applyAppLang(savedLang, true);
+      Array.of('render', 'renderNfts', 'switchTab', 'openModal').forEach(function(fnName) {
+        const orig = Reflect.get(window, fnName);
+        if (typeof orig === 'function') {
+          Reflect.set(window, fnName, function() {
+            orig.apply(this, arguments);
+            let curL = 'ru';
+            try { curL = localStorage.getItem('aegis_lang') || 'ru'; } catch (e) {}
+            if (curL && curL !== 'ru') applyAppLang(curL, true);
+          });
+        }
+      });
+    })();
+ 
 </script>
 </body>
 </html>
