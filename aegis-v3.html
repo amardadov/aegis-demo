@@ -3391,21 +3391,26 @@ refreshTestnetBalance();
       } else if (lang === 'tr') {
         s = s.replace(/\/ сутки/g, '/ gün').replace(/Всё, что выше (.+?), уходит на 24ч карантин/g, '$1 üzerindeki işlemler 24s karantinaya alınır').replace(/(\d+) дней/g, '$1 gün').replace(/Подключен: /g, 'Bağlandı: ');
       }
-              const roomMsg = {
-        en: 'Room created. Tap «🔗» to share link or send code ',
-        es: 'Sala creada. Pulsa «🔗» para enviar enlace o comparte el código ',
-        ar: 'تم إنشاء الغرفة. اضغط «🔗» لمشاركة الرابط أو أرسل الرمز ',
-        fr: 'Salon créé. Appuyez sur «🔗» pour partager le lien ou envoyez le code ',
-        de: 'Raum erstellt. Tippen Sie auf «🔗» für den Link oder senden Sie Code ',
-        pt: 'Sala criada. Toque em «🔗» para enviar o link ou envie o código ',
-        hi: 'रूम बन गया है। लिंक भेजने के लिए «🔗» दबाएं या कोड भेजें ',
-        zh: '房间已创建。点击 «🔗» 发送链接或分享代码 ',
-        tr: 'Oda oluşturuldu. Bağlantı için «🔗» dokunun veya kodu paylaşın '
+                const chatSys = {
+        en: Array.of('Room created. Tap «🔗» to share link or send code ', 'Peer connected! E2EE active.', 'Peer online', 'Message expired', 'Room burned'),
+        es: Array.of('Sala creada. Pulsa «🔗» para enviar enlace o comparte el código ', '¡Contacto conectado! E2EE activo.', 'En línea', 'Mensaje expirado', 'Sala quemada'),
+        ar: Array.of('تم إنشاء الغرفة. اضغط «🔗» لمشاركة الرابط أو أرسل الرمز ', 'تم اتصال الطرف الآخر! التشفير نشط.', 'متصل الآن', 'انتهت صلاحية الرسالة', 'تم حرق الغرفة'),
+        fr: Array.of('Salon créé. Appuyez sur «🔗» pour partager le lien ou envoyez le code ', 'Pair connecté ! E2EE actif.', 'En ligne', 'Message expiré', 'Salon brûlé'),
+        de: Array.of('Raum erstellt. Tippen Sie auf «🔗» für den Link oder senden Sie Code ', 'Kontakt verbunden! E2EE aktiv.', 'Online', 'Nachricht abgelaufen', 'Raum verbrannt'),
+        pt: Array.of('Sala creada. Toque em «🔗» para enviar o link ou envie o código ', 'Contato conectado! E2EE ativo.', 'Online', 'Mensagem expirada', 'Sala queimada'),
+        hi: Array.of('रूम बन गया है। लिंक भेजने के लिए «🔗» दबाएं या कोड भेजें ', 'साथी जुड़ गया! E2EE सक्रिय।', 'ऑनलाइन', 'संदेश समाप्त हो गया', 'रूम नष्ट हो गया'),
+        zh: Array.of('房间已创建。点击 «🔗» 发送链接或分享代码 ', '对方已连接！端到端加密已激活。', '对方在线', '消息已过期销毁', '房间已焚毁'),
+        tr: Array.of('Oda oluşturuldu. Bağlantı için «🔗» dokunun veya kodu paylaşın ', 'Kişi bağlandı! E2EE aktif.', 'Çevrimiçi', 'Mesaj süresi doldu', 'Oda yakıldı')
       };
-      if (Object.prototype.hasOwnProperty.call(roomMsg, lang)) {
-        s = s.replace(/Комната создана\. Нажмите «🔗» для отправки ссылки или передайте код /g, Reflect.get(roomMsg, lang));
+      if (Object.prototype.hasOwnProperty.call(chatSys, lang)) {
+        const cs = Reflect.get(chatSys, lang);
+        s = s.replace(/Комната создана\. Нажмите.+?для отправки ссылки или передайте код /g, cs.at(0));
+        s = s.replace(/Собеседник подключился! E2EE активно\./g, cs.at(1));
+        s = s.replace(/Собеседник в сети/g, cs.at(2));
+        s = s.replace(/Сообщение истекло/g, cs.at(3));
+        s = s.replace(/Комната сожжена/g, cs.at(4));
       }
- 
+    
       return s !== t ? raw.replace(t, s) : raw;
     }
 
@@ -3478,7 +3483,22 @@ refreshTestnetBalance();
             if (curL && curL !== 'ru') applyAppLang(curL, true);
           });
         }
-      });
+           });
+      const chatBox = document.getElementById('viewWhisper');
+      if (chatBox && typeof MutationObserver === 'function') {
+        let obsLock = false;
+        const obs = new MutationObserver(function() {
+          if (obsLock) return;
+          let curL = 'ru';
+          try { curL = localStorage.getItem('aegis_lang') || 'ru'; } catch (e) {}
+          if (curL && curL !== 'ru') {
+            obsLock = true;
+            try { applyAppLang(curL, true); } catch (e) {}
+            obsLock = false;
+          }
+        });
+        obs.observe(chatBox, { childList: true, subtree: true, characterData: true });
+      }
     })();
  
 </script>
