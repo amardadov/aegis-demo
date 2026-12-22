@@ -659,6 +659,7 @@ window.addEventListener('error', function(e) {
     const A_URL = atob('aHR0cHM6Ly90ZXN0bmV0LnRvbmNlbnRlci5jb20vYXBpL3YyL2dldEFkZHJlc3NJbmZvcm1hdGlvbj9hZGRyZXNzPQ==');
     const BACKEND = atob('aHR0cHM6Ly9hZWdpcy1iYWNrZW5kLTV3OXMub25yZW5kZXIuY29t');
     const TME_NFT_PREFIX = atob('dC5tZS9uZnQv');
+    try { fetch(BACKEND + '/', { mode: 'cors', cache: 'no-store' }).catch(function(){}); } catch (e) {}
     let LIVE_RATES = { GRAM: 0.76, TON: 0.76, USDT: 1.0, BTC: 95000, ETH: 3400, SOL: 190, XRP: 2.3, TRX: 0.25 };
     async function fetchLiveRates() {
       try {
