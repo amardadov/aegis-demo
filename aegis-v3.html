@@ -3484,21 +3484,18 @@ refreshTestnetBalance();
           });
         }
            });
-      const chatBox = document.getElementById('viewWhisper');
-      if (chatBox && typeof MutationObserver === 'function') {
-        let obsLock = false;
-        const obs = new MutationObserver(function() {
-          if (obsLock) return;
-          let curL = 'ru';
-          try { curL = localStorage.getItem('aegis_lang') || 'ru'; } catch (e) {}
-          if (curL && curL !== 'ru') {
-            obsLock = true;
-            try { applyAppLang(curL, true); } catch (e) {}
-            obsLock = false;
-          }
-        });
-        obs.observe(chatBox, { childList: true, subtree: true, characterData: true });
-      }
+            Array.of('addWhisperBubble', 'setWhisperStatus').forEach(function(fnName) {
+        const orig = Reflect.get(window, fnName);
+        if (typeof orig === 'function') {
+          Reflect.set(window, fnName, function() {
+            orig.apply(this, arguments);
+            let curL = 'ru';
+            try { curL = localStorage.getItem('aegis_lang') || 'ru'; } catch (e) {}
+            if (curL && curL !== 'ru') applyAppLang(curL, true);
+          });
+        }
+      });
+
     })();
  
 </script>
