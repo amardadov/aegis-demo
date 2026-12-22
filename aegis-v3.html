@@ -390,18 +390,18 @@
         </div>
       </div>
 
-      <div id="whisperRoom" class="chat-box">
-        <div class="chat-head">
-          <div style="display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap;">
-            <span id="chatSas" class="chat-sas">⏳ Ожидание...</span>
-            <span id="chatRoomCode" class="chat-room-code" title="Нажмите, чтобы скопировать код" onclick="copyWhisperCode()"></span>
-          </div>
-                       <button type="button" class="btn-sec chat-burn" onclick="burnWhisper()">🔥 Сжечь</button>
-        </div>
-              </div>
-    <div id="whisperCamBox" style="display:none;background:#050811;border-bottom:1px solid var(--border-active);padding:10px;text-align:center;">
-      <div style="position:relative;width:100%;max-height:46vh;background:#000;border-radius:12px;overflow:hidden;margin-bottom:8px;border:1px solid rgba(56,189,248,0.35);">
-        <video id="whisperCamPreview" autoplay playsinline muted style="width:100%;height:42vh;max-height:320px;object-fit:cover;display:block;background:#000;transform:scaleX(-1);"></video>
+        <div id="whisperRoom" class="chat-box">
+    <div class="chat-head">
+      <div style="display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap;">
+        <span id="chatSas" class="chat-sas">⏳ Ожидание...</span>
+        <span id="chatRoomCode" class="chat-room-code" title="Нажмите, чтобы скопировать код" onclick="copyWhisperCode()">#----</span>
+      </div>
+      <button type="button" class="btn-sec chat-burn" onclick="burnWhisper()">🔥 Сжечь</button>
+    </div>
+
+    <div id="whisperCamBox" style="display:none;flex-shrink:0;background:#050811;border-bottom:1px solid var(--border-active);padding:10px;text-align:center;">
+      <div style="position:relative;width:100%;max-height:42vh;background:#000;border-radius:12px;overflow:hidden;margin-bottom:8px;border:1px solid rgba(56,189,248,0.35);">
+        <video id="whisperCamPreview" autoplay playsinline muted style="width:100%;height:38vh;max-height:280px;object-fit:cover;display:block;background:#000;transform:scaleX(-1);"></video>
         <div id="whisperCamTimer" style="display:none;position:absolute;top:8px;left:8px;background:rgba(239,68,68,0.9);color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;">● REC 0с</div>
       </div>
       <div style="display:flex;justify-content:center;align-items:center;gap:10px;">
@@ -421,17 +421,18 @@
       </div>
     </div>
 
-    <div id="whisperTyping" style="display:none;font-size:11px;color:var(--cyan);padding:2px 12px 6px;">Собеседник печатает...</div>
+    <div id="whisperTyping" style="display:none;font-size:11px;color:var(--cyan);padding:2px 12px 6px;flex-shrink:0;">Собеседник печатает...</div>
     <input type="file" id="whisperFileInp" style="display:none;" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.zip" onchange="handleWhisperFileSelect(this)" />
-    <div class="chat-bar" style="gap:6px;">
-      <button type="button" class="btn-sec" style="padding:10px;font-size:15px;flex-shrink:0;" title="Прикрепить фото, видео, аудио или документ" onclick="document.getElementById('whisperFileInp').click()">📎</button>
-      <button type="button" class="btn-sec" style="padding:10px;font-size:15px;flex-shrink:0;" title="Открыть камеру (фото / видео)" onclick="openWhisperCam()">📷</button>
-      <button type="button" id="btnVoiceRec" class="btn-sec" style="padding:10px;font-size:15px;flex-shrink:0;user-select:none;-webkit-user-select:none;" title="Удерживайте для записи голосового">🎤</button>
+    <div class="chat-bar" style="gap:6px;flex-shrink:0;">
+      <button type="button" class="btn-sec" style="padding:10px;font-size:15px;flex-shrink:0;" title="Прикрепить файл" onclick="wState.mediaPrompt=true;clearTimeout(wState.mediaPromptTimer);wState.mediaPromptTimer=setTimeout(function(){wState.mediaPrompt=false;},35000);document.getElementById('whisperFileInp').click()">📎</button>
+      <button type="button" class="btn-sec" style="padding:10px;font-size:15px;flex-shrink:0;" title="Камера" onclick="openWhisperCam()">📷</button>
+      <button type="button" id="btnVoiceRec" class="btn-sec" style="padding:10px;font-size:15px;flex-shrink:0;user-select:none;-webkit-user-select:none;" title="Голосовое">🎤</button>
       <input id="whisperInp" class="inp" type="text" placeholder="Сообщение..." oninput="notifyWhisperTyping()" onkeydown="if(event.key==='Enter')sendWhisperMsg()">
       <button type="button" class="btn" style="padding:10px 13px;flex-shrink:0;" onclick="sendWhisperMsg()">➤</button>
     </div>
+  </div>
+</div>
 
-    </div>
   </main>
 <div id="antiScreenShield" style="display:none;position:fixed;inset:0;background:#000;z-index:999999;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:#fff;">
   <div style="font-size:42px;margin-bottom:12px;">🛡️</div>
@@ -1160,14 +1161,14 @@ async function decryptWhisperVoice(ivB64, ctB64) {
       for (let i = 0; i < total; i++) {
         const part = total === 1 ? raw : raw.slice(i * chunkSize, (i + 1) * chunkSize);
         const wire = total === 1 ? part : JSON.stringify({ sid: wState.myId, t: 'chunk', cid: seq, idx: i, tot: total, data: part });
-        const sendAt = delay + i * 55;
+        const sendAt = delay + i * 20;
         setTimeout(function() {
           if (whisperNetReady() && wState.topic === startTopic && !wState.burned) {
             sendWhisperRawTransport(wire);
           }
         }, sendAt);
       }
-      wState.txTailMs = now + delay + total * 55;
+      wState.txTailMs = now + delay + total * 20;
     }
 
     async function handleWhisperRawMessage(raw) {
@@ -1180,7 +1181,7 @@ async function decryptWhisperVoice(ivB64, ctB64) {
           const key = m.sid + ':' + m.cid;
           let entry = wState.rxChunks.get(key);
           if (!entry) {
-            if (wState.rxChunks.size > 12) wState.rxChunks.clear();
+            if (wState.rxChunks.size > 400) wState.rxChunks.clear();
             entry = { parts: new Map(), tot: m.tot };
             wState.rxChunks.set(key, entry);
           }
