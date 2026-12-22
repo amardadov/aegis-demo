@@ -315,13 +315,17 @@
     </div>
     <div id="viewNft" class="view">
       <div class="card" style="border-color:var(--border-active);">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <div>
-            <div class="caps" style="color:var(--cyan);">Холодное хранилище • TON NFT</div>
-            <div style="font-size:16px;font-weight:700;margin-top:2px;">💎 NFT Сейф & Подарки</div>
-          </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <div style="min-width:0;">
+          <div class="caps" style="color:var(--cyan);">Холодное хранилище • TON NFT</div>
+          <div style="font-size:16px;font-weight:700;margin-top:2px;">💎 NFT Сейф & Подарки</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button type="button" class="btn-sec" style="width:30px;height:30px;padding:0;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;" onclick="openModal('mNftInfo')" title="Инструкция">ℹ️</button>
           <button id="btnNftArmor" class="badge" style="cursor:pointer;padding:6px 10px;" onclick="toggleNftArmor()">🔒 Броня: ВКЛ</button>
         </div>
+      </div>
+
         <p style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.4;">
           Защита Telegram Gifts, анонимных номеров <b>+888</b> и коллекций. При включённой броне вывод NFT невозможен даже при взломе сессии.
         </p>
@@ -626,7 +630,19 @@
       <button class="btn" style="width:100%;" onclick="addNftToSafe()">🛡️ Поместить под защиту Aegis</button>
     </div>
   </div>
-  
+     <div id="mNftInfo" class="modal">
+    <div class="modal-card">
+      <div class="modal-head"><h3>💎 Инструкция: NFT Сейф</h3><button class="x-btn" onclick="closeModal('mNftInfo')">✕</button></div>
+
+      <div style="font-size:12.5px;color:var(--muted);line-height:1.5;display:flex;flex-direction:column;gap:8px;">
+        <div><b>Для чего нужен NFT Сейф:</b> защищает дорогие подарки Telegram Gifts, анонимные номера +888 и редкие NFT от кражи при взломе аккаунта или фишинге.</div>
+        <div><b>🔒 Броня (ВКЛ / ВЫКЛ):</b> пока Броня включена, смарт-контракт W5 блокирует любой вывод и передачу NFT — даже если мошенник получил доступ к вашей сессии.</div>
+        <div><b>⏳ Карантин 24 часа:</b> при отключении Брони или запросе вывода запускается 24-часовая задержка, за которую вы или Доверенный Страж можете заморозить сейф.</div>
+        <div><b>👁️ Профиль / 🔒 Сейф:</b> вы можете носить NFT или номер +888 в профиле под 24/7 Радар-защитой либо убрать в холодный сейф.</div>
+      </div>
+    </div>
+  </div>
+
 <script>
 window.addEventListener('error', function(e) {
   var box = document.getElementById('toast');
@@ -3315,6 +3331,17 @@ refreshTestnetBalance();
     addTr('АДРЕС ПРИМАНКИ GRAM', 'DECOY ADDRESS (GRAM)', 'DIRECCIÓN TRAMPA (GRAM)', 'عنوان الفخ (GRAM)', 'ADRESSE LEURRE (GRAM)', 'LOCKVOGEL-ADRESSE (GRAM)', 'ENDEREÇO ISCA (GRAM)', 'डिकॉय पता (GRAM)', '诱饵地址 (GRAM)', 'YEM ADRESİ (GRAM)');
     addTr('Скрыть профиль Стража в интерфейсе', 'Hide Guardian profile in UI', 'Ocultar perfil del guardián en la interfaz', 'إخفاء ملف الحارس في الواجهة', 'Masquer le profil du gardien dans l’interface', 'Profil der Vertrauensperson ausblenden', 'Ocultar perfil do guardião na interface', 'इंटरफ़ेस में रक्षक की प्रोफ़ाइल छिपाएं', '在界面中隐藏守护者资料', 'Arayüzde koruyucu profilini gizle');
     addTr('Галерея пуста. Нажмите «+ Внести NFT» или «Из кошелька».', 'Gallery is empty. Tap "+ Deposit NFT" or "From Wallet".', 'Galería vacía. Pulsa "+ Depositar NFT" o "Desde billetera".', 'المعرض فارغ. اضغط على "+ إيداع NFT" أو "من المحفظة".', 'Galerie vide. Appuyez sur "+ Déposer NFT" ou "Depuis le portefeuille".', 'Galerie leer. Tippen Sie auf "+ NFT einzahlen" oder "Aus Wallet".', 'Galeria vazia. Toque em "+ Depositar NFT" ou "Da carteira".', 'गैलरी खाली है। "+ NFT जमा करें" या "वॉलेट से" पर टैप करें।', '画廊为空。点击“+ 存入 NFT”或“从钱包导入”。', 'Galeri boş. "+ NFT Yatır" veya "Cüzdandan" dokunun.');
+    addTr('Защита Telegram Gifts, анонимных номеров', 'Protection for Telegram Gifts, anonymous numbers', 'Protección de Telegram Gifts, números anónimos', 'حماية هدايا تيليجرام والأرقام المجهولة', 'Protection des Telegram Gifts, numéros anonymes', 'Schutz für Telegram-Geschenke, anonyme Nummern', 'Proteção de Telegram Gifts, números anônimos', 'टेलीग्राम उपहार, गुमनाम नंबरों', '保护 Telegram 礼物、匿名号码', 'Telegram Hediyeleri, anonim numaralar');
+    addTr('и коллекций. При включённой броне вывод NFT невозможен даже при взломе сессии.', 'and collections. With Armor ON, NFT withdrawal is impossible even if session is hacked.', 'y colecciones. Con blindaje activo es imposible retirar NFT incluso con sesión robada.', 'والمجموعات. عند تفعيل الدرع يستحيل سحب NFT حتى عند اختراق الجلسة.', 'et collections. Blindage activé, tout retrait NFT est impossible même en cas de piratage.', 'und Sammlungen. Bei aktiver Panzerung ist kein NFT-Abzug möglich, selbst bei gehackter Sitzung.', 'e coleções. Com blindagem ativa, o saque de NFT é impossível mesmo com sessão invadida.', 'और संग्रह की सुरक्षा। आर्मर चालू होने पर सत्र हैक होने पर भी NFT निकासी असंभव है।', '及藏品。开启装甲后，即使会话被盗也无法转出 NFT。', 've koleksiyon koruması. Zırh açıkken oturum çalınsa bile NFT çekilemez.');
+    addTr('💎 Инструкция: NFT Сейф', '💎 Guide: NFT Vault', '💎 Guía: Bóveda NFT', '💎 دليل: خزنة NFT', '💎 Guide : Coffre NFT', '💎 Anleitung: NFT-Tresor', '💎 Guia: Cofre NFT', '💎 गाइड: NFT वॉल्ट', '💎 使用指南：NFT 金库', '💎 Kılavuz: NFT Kasası');
+    addTr('Для чего нужен NFT Сейф:', 'What NFT Vault is for:', 'Para qué sirve la Bóveda NFT:', 'لماذا تحتاج إلى خزنة NFT:', 'À quoi sert le Coffre NFT :', 'Wofür der NFT-Tresor dient:', 'Para que serve o Cofre NFT:', 'NFT वॉल्ट किस लिए है:', 'NFT 金库的作用：', 'NFT Kasası ne işe yarar:');
+    addTr('защищает дорогие подарки Telegram Gifts, анонимные номера +888 и редкие NFT от кражи при взломе аккаунта или фишинге.', 'protects valuable Telegram Gifts, +888 anonymous numbers, and rare NFTs from theft during account hacks or phishing.', 'protege regalos valiosos Telegram Gifts, números anónimos +888 y NFT raros contra robos por hackeo o phishing.', 'يحمي هدايا تيليجرام الثمينة وأرقام +888 المجهولة و NFT النادرة من السرقة عند اختراق الحساب أو التصيد.', 'protège les précieux Telegram Gifts, numéros anonymes +888 et NFT rares contre le vol par piratage ou phishing.', 'schützt wertvolle Telegram-Geschenke, anonyme +888-Nummern und seltene NFTs vor Diebstahl bei Kontohacks oder Phishing.', 'protege presentes valiosos Telegram Gifts, números anônimos +888 e NFTs raros contra roubo em invasões ou phishing.', 'खाता हैक या फ़िशिंग के दौरान कीमती टेलीग्राम उपहार, +888 गुमनाम नंबर और दुर्लभ NFT को चोरी से बचाता है।', '在账号被盗或遭遇钓鱼攻击时，保护贵重的 Telegram 礼物、+888 匿名号码和稀有 NFT 不被盗取。', 'hesap ele geçirme veya oltalama sırasında değerli Telegram Hediyelerini, +888 anonim numaraları ve nadir NFTleri korur.');
+    addTr('🔒 Броня (ВКЛ / ВЫКЛ):', '🔒 Armor (ON / OFF):', '🔒 Blindaje (ON / OFF):', '🔒 الدرع (مفعل / متوقف):', '🔒 Blindage (ON / OFF) :', '🔒 Panzerung (EIN / AUS):', '🔒 Blindagem (ON / OFF):', '🔒 आर्मर (चालू / बंद):', '🔒 装甲（开启 / 关闭）：', '🔒 Zırh (AÇIK / KAPALI):');
+    addTr('пока Броня включена, смарт-контракт W5 блокирует любой вывод и передачу NFT — даже если мошенник получил доступ к вашей сессии.', 'while Armor is ON, the W5 smart contract blocks any NFT withdrawal or transfer — even if an attacker hijacked your session.', 'mientras el Blindaje está activo, el contrato inteligente W5 bloquea cualquier retiro o transferencia de NFT, incluso si roban tu sesión.', 'طالما الدرع مفعل، يمنع عقد W5 الذكي أي سحب أو نقل لـ NFT — حتى لو وصل المخترق إلى جلستك.', 'tant que le Blindage est activé, le contrat intelligent W5 bloque tout retrait ou transfert de NFT — même en cas de session piratée.', 'solange die Panzerung aktiv ist, blockiert der W5-Smart-Contract jede NFT-Auszahlung — selbst bei gekaperter Sitzung.', 'enquanto a Blindagem estiver ativa, o contrato inteligente W5 bloqueia qualquer saque ou transferência de NFT — mesmo com sessão invadida.', 'जब तक आर्मर चालू है, W5 स्मार्ट कॉन्ट्रैक्ट किसी भी NFT निकासी या ट्रांसफर को रोकता है — भले ही हमलावर ने आपके सत्र तक पहुंच बना ली हो।', '开启装甲后，即使攻击者劫持了您的会话，W5 智能合约也会阻止任何 NFT 转出或转移。', 'Zırh açıkken, saldırgan oturumunuzu ele geçirse bile W5 akıllı sözleşmesi tüm NFT çekim ve transferlerini engeller.');
+    addTr('⏳ Карантин 24 часа:', '⏳ 24h Quarantine:', '⏳ Cuarentena de 24 horas:', '⏳ حجر لمدة 24 ساعة:', '⏳ Quarantaine de 24 heures :', '⏳ 24-Stunden-Quarantäne:', '⏳ Quarentena de 24 horas:', '⏳ 24 घंटे का क्वारंटाइन:', '⏳ 24 小时冷静期：', '⏳ 24 Saat Karantina:');
+    addTr('при отключении Брони или запросе вывода запускается 24-часовая задержка, за которую вы или Доверенный Страж можете заморозить сейф.', 'turning Armor OFF or requesting a withdrawal starts a 24-hour delay, giving you or your Trusted Guardian time to freeze the vault.', 'al desactivar el Blindaje o solicitar un retiro se activa una espera de 24 horas para que tú o tu Guardián puedan congelar la bóveda.', 'عند إيقاف الدرع أو طلب السحب يبدأ تأخير لمدة 24 ساعة يتيح لك أو لحارسك الموثوق تجميد الخزنة.', 'désactiver le Blindage ou demander un retrait lance un délai de 24 heures vous permettant, à vous ou à votre Gardien, de geler le coffre.', 'beim Deaktivieren der Panzerung oder einer Auszahlung startet eine 24h-Verzögerung, in der Sie oder Ihre Vertrauensperson den Tresor einfrieren können.', 'ao desativar a Blindagem ou solicitar saque, inicia-se um atraso de 24 horas para você ou seu Guardião congelar o cofre.', 'आर्मर बंद करने या निकासी का अनुरोध करने पर 24 घंटे की देरी शुरू होती है, जिससे आपको या आपके विश्वसनीय रक्षक को वॉल्ट फ्रीज करने का समय मिलता है।', '关闭装甲或发起提现时会触发 24 小时延迟，让您或信任守护者有充足时间冻结金库。', 'Zırhı kapatmak veya çekim talep etmek 24 saatlik bir gecikme başlatır; bu sürede siz veya Güvenilir Koruyucunuz kasayı dondurabilirsiniz.');
+    addTr('👁️ Профиль / 🔒 Сейф:', '👁️ Profile / 🔒 Vault:', '👁️ Perfil / 🔒 Bóveda:', '👁️ الملف / 🔒 الخزنة:', '👁️ Profil / 🔒 Coffre :', '👁️ Profil / 🔒 Tresor:', '👁️ Perfil / 🔒 Cofre:', '👁️ प्रोफ़ाइल / 🔒 वॉल्ट:', '👁️ 主页展示 / 🔒 金库：', '👁️ Profil / 🔒 Kasa:');
+    addTr('вы можете носить NFT или номер +888 в профиле под 24/7 Радар-защитой либо убрать в холодный сейф.', 'you can display your NFT or +888 number on your profile under 24/7 Radar protection or lock it away in cold storage.', 'puedes lucir tu NFT o número +888 en tu perfil bajo protección Radar 24/7 o guardarlo en la bóveda fría.', 'يمكنك عرض NFT أو رقم +888 في ملفك الشخصي تحت حماية الرادار على مدار الساعة أو حفظه في الخزنة الباردة.', 'vous pouvez afficher votre NFT ou numéro +888 sur votre profil sous protection Radar 24/7 ou le placer dans le coffre froid.', 'Sie können Ihr NFT oder Ihre +888-Nummer unter 24/7-Radarschutz im Profil tragen oder sicher im Cold-Tresor verwahren.', 'você pode exibir seu NFT ou número +888 no perfil sob proteção Radar 24/7 ou guardá-lo no cofre frio.', 'आप 24/7 रडार सुरक्षा के तहत अपनी प्रोफ़ाइल पर अपना NFT या +888 नंबर प्रदर्शित कर सकते हैं या इसे कोल्ड वॉल्ट में सुरक्षित रख सकते हैं।', '您可以在 24/7 雷达防护下将 NFT 或 +888 号码佩戴在个人主页，或将其存入冷金库。', 'NFT veya +888 numaranızı 7/24 Radar koruması altında profilinizde sergileyebilir ya da soğuk kasaya kilitleyebilirsiniz.');
 
         const I18N_MAP = new Map();
     I18N_PHRASES.forEach(function(entry) { I18N_MAP.set(entry.at(0), entry.at(1)); });
@@ -3361,6 +3388,21 @@ refreshTestnetBalance();
       } else if (lang === 'tr') {
         s = s.replace(/\/ сутки/g, '/ gün').replace(/Всё, что выше (.+?), уходит на 24ч карантин/g, '$1 üzerindeki işlemler 24s karantinaya alınır').replace(/(\d+) дней/g, '$1 gün').replace(/Подключен: /g, 'Bağlandı: ');
       }
+              const roomMsg = {
+        en: 'Room created. Tap «🔗» to share link or send code ',
+        es: 'Sala creada. Pulsa «🔗» para enviar enlace o comparte el código ',
+        ar: 'تم إنشاء الغرفة. اضغط «🔗» لمشاركة الرابط أو أرسل الرمز ',
+        fr: 'Salon créé. Appuyez sur «🔗» pour partager le lien ou envoyez le code ',
+        de: 'Raum erstellt. Tippen Sie auf «🔗» für den Link oder senden Sie Code ',
+        pt: 'Sala criada. Toque em «🔗» para enviar o link ou envie o código ',
+        hi: 'रूम बन गया है। लिंक भेजने के लिए «🔗» दबाएं या कोड भेजें ',
+        zh: '房间已创建。点击 «🔗» 发送链接或分享代码 ',
+        tr: 'Oda oluşturuldu. Bağlantı için «🔗» dokunun veya kodu paylaşın '
+      };
+      if (Object.prototype.hasOwnProperty.call(roomMsg, lang)) {
+        s = s.replace(/Комната создана\. Нажмите «🔗» для отправки ссылки или передайте код /g, Reflect.get(roomMsg, lang));
+      }
+ 
       return s !== t ? raw.replace(t, s) : raw;
     }
 
@@ -3423,7 +3465,7 @@ refreshTestnetBalance();
       let savedLang = 'ru';
       try { savedLang = localStorage.getItem('aegis_lang') || 'ru'; } catch (e) {}
       if (savedLang && savedLang !== 'ru') applyAppLang(savedLang, true);
-      Array.of('render', 'renderNfts', 'switchTab', 'openModal').forEach(function(fnName) {
+            Array.of('render', 'renderNfts', 'switchTab', 'openModal', 'createWhisperRoom', 'joinWhisperRoom').forEach(function(fnName) {
         const orig = Reflect.get(window, fnName);
         if (typeof orig === 'function') {
           Reflect.set(window, fnName, function() {
