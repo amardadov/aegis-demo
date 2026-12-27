@@ -965,34 +965,33 @@ function addWhisperVoiceBubble(kind, cleanBuf, durSec) {
       setTimeout(function() { if (div.parentNode) div.remove(); }, 1500);
     }
   }
-  div.onclick = async function() {
+    div.onclick = async function() {
     if (played || !audioData) return;
     played = true;
     div.textContent = '🔊 Воспроизведение из RAM...';
+    let blobUrl = '';
     try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      const ctx = new AudioCtx();
-      if (ctx.state === 'suspended') await ctx.resume();
-      const copyBuf = audioData.slice(0);
-      const decoded = await ctx.decodeAudioData(copyBuf);
-      const src = ctx.createBufferSource();
-      src.buffer = decoded;
-      src.connect(ctx.destination);
-      src.onended = function() {
-        try {
-          for (let ch = 0; ch < decoded.numberOfChannels; ch++) {
-            decoded.getChannelData(ch).fill(0);
-          }
-          ctx.close();
-        } catch (e) {}
+      const blob = new Blob([audioData], { type: 'audio/wav' });
+      blobUrl = URL.createObjectURL(blob);
+      const au = new Audio(blobUrl);
+      au.setAttribute('playsinline', '');
+      au.onended = function() {
+        if (blobUrl) { try { URL.revokeObjectURL(blobUrl); } catch (e) {} }
         destroyVoice();
       };
-      src.start(0);
+      au.onerror = function() {
+        if (blobUrl) { try { URL.revokeObjectURL(blobUrl); } catch (e) {} }
+        destroyVoice();
+        toast('⚠️ Не удалось воспроизвести голосовое');
+      };
+      await au.play();
     } catch (e) {
+      if (blobUrl) { try { URL.revokeObjectURL(blobUrl); } catch (e) {} }
       destroyVoice();
-      toast('⚠️ Не удалось декодировать аудиоформат на этом устройстве');
+      toast('⚠️ Ошибка запуска аудио');
     }
   };
+
   feed.appendChild(div);
   feed.scrollTop = feed.scrollHeight;
 }
@@ -1595,7 +1594,8 @@ async function decryptWhisperVoice(ivB64, ctB64) {
   let requesting = false;
 
   function encodeWav16k(chunks, count, inRate) {
-    const ratio = inRate / 16000;
+    const validRate = (Number.isFinite(inRate) && inRate >= 8000 && inRate <= 192000) ? inRate : 48000;
+    const ratio = validRate / 16000;
     const outLen = Math.max(1, Math.floor(count / ratio));
     const buf = new ArrayBuffer(44 + outLen * 2);
     const view = new DataView(buf);
