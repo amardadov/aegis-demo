@@ -1097,7 +1097,10 @@ async function encryptWhisperBinary(rawBuf, maxBytes) {
   }
   const totalLen = Math.ceil((raw.length + 4) / 4096) * 4096;
   const padded = new Uint8Array(totalLen);
-  crypto.getRandomValues(padded);
+    for (let pOff = 0; pOff < totalLen; pOff += 65536) {
+    crypto.getRandomValues(padded.subarray(pOff, Math.min(totalLen, pOff + 65536)));
+  }
+
   new DataView(padded.buffer).setUint32(0, raw.length, false);
   padded.set(raw, 4);
   const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, wState.aesKey, padded);
