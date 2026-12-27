@@ -1087,34 +1087,46 @@ async function decryptWhisperText(ivB64, ctB64) {
   return txt;
 }
 
-async function encryptWhisperVoice(rawBuf) {
+async function encryptWhisperBinary(rawBuf, maxBytes) {
+  const limit = maxBytes || 3200000;
   const iv = new Uint8Array(12);
   crypto.getRandomValues(iv);
   const raw = new Uint8Array(rawBuf);
-  const safeRaw = raw.length > 131060 ? raw.subarray(0, 131060) : raw;
-  const totalLen = Math.ceil((safeRaw.length + 4) / 4096) * 4096;
+  if (raw.length > limit) {
+    raw.fill(0);
+    throw new Error('FILE_TOO_LARGE');
+  }
+  const totalLen = Math.ceil((raw.length + 4) / 4096) * 4096;
   const padded = new Uint8Array(totalLen);
   crypto.getRandomValues(padded);
-  new DataView(padded.buffer).setUint32(0, safeRaw.length, false);
-  padded.set(safeRaw, 4);
+  new DataView(padded.buffer).setUint32(0, raw.length, false);
+  padded.set(raw, 4);
   const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, wState.aesKey, padded);
   padded.fill(0);
   raw.fill(0);
   return { iv: wBufToB64(iv.buffer), ct: wBufToB64(ct) };
 }
 
-async function decryptWhisperVoice(ivB64, ctB64) {
+async function decryptWhisperBinary(ivB64, ctB64) {
   const pt = await crypto.subtle.decrypt(
     { name: 'AES-GCM', iv: new Uint8Array(wB64ToBuf(ivB64)) },
     wState.aesKey,
     wB64ToBuf(ctB64)
   );
   const u8 = new Uint8Array(pt);
-  const audioLen = new DataView(pt).getUint32(0, false);
-  const safeLen = Math.min(audioLen, Math.max(0, u8.length - 4));
+  const binLen = new DataView(pt).getUint32(0, false);
+  const safeLen = Math.min(binLen, Math.max(0, u8.length - 4));
   const cleanCopy = u8.slice(4, 4 + safeLen).buffer;
   u8.fill(0);
   return cleanCopy;
+}
+
+async function encryptWhisperVoice(rawBuf) {
+  return encryptWhisperBinary(rawBuf, 200000);
+}
+
+async function decryptWhisperVoice(ivB64, ctB64) {
+  return decryptWhisperBinary(ivB64, ctB64);
 }
 
     function whisperNetReady() {
@@ -1234,17 +1246,24 @@ async function decryptWhisperVoice(ivB64, ctB64) {
             if (wState.seenSeqs.size > 64) wState.seenSeqs.clear();
             wState.seenSeqs.add(pktSeq);
           }
-          if (m.t === 'msg' && m.iv && m.ct && wState.aesKey) {
+                    if (m.t === 'msg' && m.iv && m.ct && wState.aesKey) {
             const txt = await decryptWhisperText(m.iv, m.ct);
             const typ = document.getElementById('whisperTyping');
             if (typ) typ.style.display = 'none';
-                      if (txt && txt.indexOf('__AEGIS_MEDIA__') === 0) {
-            try { renderWhisperMediaBubble(JSON.parse(txt.slice(15)), false); } catch (e) {}
-          } else {
-            addWhisperBubble('in', txt, m.ttl || 0);
-          }
-
+            if (txt && txt.indexOf('__AEGIS_MEDIA__') === 0) {
+              try { renderWhisperMediaBubble(JSON.parse(txt.slice(15)), false, m.ttl || 0); } catch (e) {}
+            } else {
+              addWhisperBubble('in', txt, m.ttl || 0);
+            }
             haptic();
+          } else if (m.t === 'media' && m.iv && m.ct && wState.aesKey) {
+            const cleanBuf = await decryptWhisperBinary(m.iv, m.ct);
+            const jsonStr = new TextDecoder().decode(new Uint8Array(cleanBuf));
+            try { new Uint8Array(cleanBuf).fill(0); } catch (e) {}
+            const mediaObj = JSON.parse(jsonStr);
+            renderWhisperMediaBubble(mediaObj, false, m.ttl || 0);
+            haptic();
+
           } else if (m.t === 'voice' && m.iv && m.ct && wState.aesKey) {
             const cleanBuf = await decryptWhisperVoice(m.iv, m.ct);
             addWhisperVoiceBubble('in', cleanBuf, m.dur || 1);
@@ -1562,27 +1581,82 @@ async function decryptWhisperVoice(ivB64, ctB64) {
 (function bindWhisperVoiceRec() {
   const btn = document.getElementById('btnVoiceRec');
   if (!btn) return;
-  let rec = null;
+  let audioCtx = null;
+  let sourceNode = null;
+  let procNode = null;
+  let muteGain = null;
   let stream = null;
-  let chunks = Array.of();
+  let pcmChunks = [];
+  let totalSamples = 0;
   let startMs = 0;
   let maxTimer = null;
   let active = false;
-
-    let isHolding = false;
+  let isHolding = false;
   let requesting = false;
 
-  function muteTracks() {
+  function encodeWav16k(chunks, count, inRate) {
+    const ratio = inRate / 16000;
+    const outLen = Math.max(1, Math.floor(count / ratio));
+    const buf = new ArrayBuffer(44 + outLen * 2);
+    const view = new DataView(buf);
+    function wrStr(off, s) {
+      for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+    }
+    wrStr(0, 'RIFF');
+    view.setUint32(4, 36 + outLen * 2, true);
+    wrStr(8, 'WAVE');
+    wrStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, 16000, true);
+    view.setUint32(28, 32000, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    wrStr(36, 'data');
+    view.setUint32(40, outLen * 2, true);
+
+    const flat = new Float32Array(count);
+    let pos = 0;
+    for (let i = 0; i < chunks.length; i++) {
+      flat.set(chunks[i], pos);
+      pos += chunks[i].length;
+    }
+    let off = 44;
+    for (let i = 0; i < outLen; i++) {
+      const idx = Math.min(count - 1, Math.floor(i * ratio));
+      const s = Math.max(-1, Math.min(1, flat[idx]));
+      view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+      off += 2;
+    }
+    flat.fill(0);
+    return buf;
+  }
+
+  function cleanupAudioNodes() {
     clearTimeout(maxTimer);
+    try { if (procNode) procNode.disconnect(); } catch (e) {}
+    try { if (muteGain) muteGain.disconnect(); } catch (e) {}
+    try { if (sourceNode) sourceNode.disconnect(); } catch (e) {}
+    try { if (audioCtx && audioCtx.state !== 'closed') audioCtx.close(); } catch (e) {}
+    procNode = null;
+    muteGain = null;
+    sourceNode = null;
+    audioCtx = null;
+  }
+
+  function muteTracks() {
+    cleanupAudioNodes();
     if (stream) {
-      try { stream.getAudioTracks().forEach(function(tr) { tr.enabled = false; }); } catch (e) {}
+      try { stream.getTracks().forEach(function(tr) { tr.enabled = false; }); } catch (e) {}
     }
   }
 
   window.killWhisperMic = function() {
-    clearTimeout(maxTimer);
     isHolding = false;
     requesting = false;
+    active = false;
+    muteTracks();
     if (stream) {
       try { stream.getTracks().forEach(function(tr) { tr.stop(); }); } catch (e) {}
       stream = null;
@@ -1593,27 +1667,26 @@ async function decryptWhisperVoice(ivB64, ctB64) {
     if (e && e.cancelable) e.preventDefault();
     if (active || requesting) return;
     if (!wState.aesKey || wState.burned) return toast('⏳ Дождитесь подключения собеседника');
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       return toast('⚠️ Запись голоса не поддерживается в этом браузере');
     }
     try { if (e && e.pointerId != null) btn.setPointerCapture(e.pointerId); } catch (err) {}
     isHolding = true;
     try {
       const hasLive = stream && stream.active && stream.getAudioTracks().some(function(t) { return t.readyState === 'live'; });
-            if (!hasLive) {
+      if (!hasLive) {
         requesting = true;
         wState.mediaPrompt = true;
         clearTimeout(wState.mediaPromptTimer);
-        wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 10000);
+        wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 60000);
         let newStream = null;
         try {
           newStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
         } finally {
           requesting = false;
           clearTimeout(wState.mediaPromptTimer);
-          wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 1000);
+          wState.mediaPromptTimer = setTimeout(function() { wState.mediaPrompt = false; }, 1200);
         }
-
         if (wState.burned) {
           try { newStream.getTracks().forEach(function(tr) { tr.stop(); }); } catch (err) {}
           return;
@@ -1628,46 +1701,37 @@ async function decryptWhisperVoice(ivB64, ctB64) {
           return;
         }
       }
+      stream.getAudioTracks().forEach(function(tr) { tr.enabled = true; });
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') await audioCtx.resume();
+      sourceNode = audioCtx.createMediaStreamSource(stream);
+      procNode = audioCtx.createScriptProcessor(4096, 1, 1);
+      muteGain = audioCtx.createGain();
+      muteGain.gain.value = 0;
+      pcmChunks = [];
+      totalSamples = 0;
+
+      procNode.onaudioprocess = function(ev) {
+        if (!active) return;
+        const inp = ev.inputBuffer.getChannelData(0);
+        const copy = new Float32Array(inp.length);
+        copy.set(inp);
+        pcmChunks.push(copy);
+        totalSamples += copy.length;
+      };
+
+      sourceNode.connect(procNode);
+      procNode.connect(muteGain);
+      muteGain.connect(audioCtx.destination);
+
       active = true;
-      chunks = Array.of();
       btn.style.background = 'rgba(239,68,68,0.25)';
       btn.style.borderColor = '#ef4444';
       btn.textContent = '🔴';
-      stream.getAudioTracks().forEach(function(tr) { tr.enabled = true; });
-            let mime = '';
-      if (typeof MediaRecorder !== 'undefined' && typeof MediaRecorder.isTypeSupported === 'function') {
-        if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) mime = 'audio/webm;codecs=opus';
-        else if (MediaRecorder.isTypeSupported('audio/webm')) mime = 'audio/webm';
-        else if (MediaRecorder.isTypeSupported('audio/mp4')) mime = 'audio/mp4';
-      }
-      rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
-      rec.onstop = async function() {
-        muteTracks();
-        const elapsedMs = Date.now() - startMs;
-        const durSec = Math.max(1, Math.round(elapsedMs / 1000));
-        const blob = new Blob(chunks, { type: mime || rec.mimeType || 'audio/mp4' });
-        chunks = Array.of();
-        if (wState.burned || !wState.aesKey) return;
-        if (elapsedMs >= 1200 && blob.size < 400) { window.killWhisperMic(); return toast('⚠️ Сбой аудиопотока, нажмите 🎤 ещё раз'); }
-        if (elapsedMs < 1000 || blob.size < 400) return toast('⚠️ Удерживайте кнопку 🎤 дольше 1 сек');
-        if (blob.size > 180000) return toast('⚠️ Голосовое слишком длинное (макс. 18 сек)');
-        let rawBuf = null;
-        try {
-          rawBuf = await blob.arrayBuffer();
-          const enc = await encryptWhisperVoice(rawBuf);
-          sendWhisperPacket({ t: 'voice', iv: enc.iv, ct: enc.ct, dur: durSec });
-          addWhisperBubble('out', '🎤 Голосовое (' + durSec + 'с) отправлено', wState.ttlSec);
-          haptic('ok');
-        } catch (err) {
-          toast('⚠️ Ошибка шифрования голосового');
-        } finally {
-          if (rawBuf) { try { new Uint8Array(rawBuf).fill(0); } catch (e) {} rawBuf = null; }
-        }
-      };
       startMs = Date.now();
-      rec.start();
       haptic();
-      maxTimer = setTimeout(function() { finishRec(); }, 18000);
+      maxTimer = setTimeout(function() { finishRec(); }, 6000);
     } catch (err) {
       active = false;
       isHolding = false;
@@ -1680,25 +1744,50 @@ async function decryptWhisperVoice(ivB64, ctB64) {
     }
   }
 
-  function finishRec() {
+  async function finishRec() {
     isHolding = false;
     if (!active) return;
     active = false;
     btn.style.background = '';
     btn.style.borderColor = '';
     btn.textContent = '🎤';
+    const sampleRate = audioCtx ? audioCtx.sampleRate : 48000;
+    const chunksCopy = pcmChunks;
+    const samplesCount = totalSamples;
+    pcmChunks = [];
+    totalSamples = 0;
+    muteTracks();
+
+    const elapsedMs = Date.now() - startMs;
+    const durSec = Math.max(1, Math.min(6, Math.round(elapsedMs / 1000)));
+    if (wState.burned || !wState.aesKey) return;
+    if (elapsedMs < 800 || samplesCount < 4000) {
+      chunksCopy.forEach(function(c) { c.fill(0); });
+      return toast('⚠️ Удерживайте кнопку 🎤 дольше 1 сек');
+    }
+    let wavBuf = null;
     try {
-      if (rec && rec.state !== 'inactive') rec.stop();
-      else muteTracks();
-    } catch (e) { muteTracks(); }
+      wavBuf = encodeWav16k(chunksCopy, samplesCount, sampleRate);
+      chunksCopy.forEach(function(c) { c.fill(0); });
+      const enc = await encryptWhisperVoice(wavBuf);
+      sendWhisperPacket({ t: 'voice', iv: enc.iv, ct: enc.ct, dur: durSec });
+      addWhisperVoiceBubble('out', '🎤 Голосовое (' + durSec + ' с) отправлено', wState.ttlSec);
+      haptic('ok');
+    } catch (e) {
+      toast('⚠️ Ошибка шифрования голосового');
+    } finally {
+      if (wavBuf) { try { new Uint8Array(wavBuf).fill(0); } catch (e) {} wavBuf = null; }
+    }
   }
 
-      btn.style.touchAction = 'none';
-    btn.addEventListener('pointerdown', function(e) { if (e.pointerType !== 'touch') startRec(e); });
-    btn.addEventListener('pointerup', function(e) { if (e.pointerType !== 'touch') finishRec(e); });
-    btn.addEventListener('touchstart', function(e) { e.preventDefault(); startRec(e); }, { passive: false });
-    btn.addEventListener('touchend', function(e) { e.preventDefault(); finishRec(e); }, { passive: false });
-    btn.addEventListener('contextmenu', function(e) { e.preventDefault(); });
+  btn.style.touchAction = 'none';
+  btn.addEventListener('pointerdown', function(e) { if (e.pointerType !== 'touch') startRec(e); });
+  btn.addEventListener('pointerup', function(e) { if (e.pointerType !== 'touch') finishRec(e); });
+  btn.addEventListener('pointercancel', function(e) { if (e.pointerType !== 'touch') finishRec(e); });
+  btn.addEventListener('touchstart', function(e) { e.preventDefault(); startRec(e); }, { passive: false });
+  btn.addEventListener('touchend', function(e) { e.preventDefault(); finishRec(e); }, { passive: false });
+  btn.addEventListener('touchcancel', function(e) { e.preventDefault(); finishRec(e); }, { passive: false });
+  btn.addEventListener('contextmenu', function(e) { e.preventDefault(); });
   window.addEventListener('blur', finishRec);
   window.addEventListener('pagehide', window.killWhisperMic);
 })();
@@ -1793,51 +1882,6 @@ function handleWhisperHide() {
   triggerAntiScreenshot();
 }
 
-const rtcState = {
-  pc: null,
-  localStream: null,
-  pendingOffer: null,
-  pendingIce: Array.of(),
-  isVideo: false,
-  micMuted: false,
-  camOff: false,
-  facing: 'user'
-};
-
-function getRtcMediaOpts(withVideo, facing) {
-  const audioCfg = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
-  if (!withVideo) return { audio: audioCfg, video: false };
-  return {
-    audio: audioCfg,
-    video: { facingMode: facing || 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 } }
-  };
-}
-
-async function boostVideoQuality(pc) {
-  if (!pc || typeof pc.getSenders !== 'function') return;
-  const senders = pc.getSenders();
-  for (let i = 0; i < senders.length; i++) {
-    const s = senders.at(i);
-    if (s && s.track && s.track.kind === 'video' && typeof s.getParameters === 'function') {
-      try {
-        const p = s.getParameters();
-        if (!Array.isArray(p.encodings)) p.encodings = Array.of({});
-        if (!p.encodings.at(0)) p.encodings.push({});
-        p.encodings.at(0).maxBitrate = 900000;
-        await s.setParameters(p);
-      } catch (e) {}
-    }
-  }
-}
-
-function hardenSdp(sdp) {
-  if (!sdp) return '';
-  return sdp.split('\r\n').map(function(line) {
-    if (line.indexOf('a=fmtp:111 ') === 0) return line + ';usedtx=0;cbr=1';
-    return line;
-  }).join('\r\n');
-}
-
 const camState = { stream: null, facing: 'user', recorder: null, chunks: [], timer: null, sec: 0 };
 
 function closeWhisperCam() {
@@ -1929,24 +1973,30 @@ function toggleWhisperCamVideo() {
   }
   camState.chunks = [];
   camState.sec = 0;
-  const opts = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')
-    ? { mimeType: 'video/webm;codecs=vp8,opus', videoBitsPerSecond: 650000 }
-    : { videoBitsPerSecond: 650000 };
+  let mime = '';
+  if (typeof MediaRecorder !== 'undefined' && typeof MediaRecorder.isTypeSupported === 'function') {
+    if (MediaRecorder.isTypeSupported('video/mp4')) mime = 'video/mp4';
+    else if (MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')) mime = 'video/webm;codecs=vp8,opus';
+    else if (MediaRecorder.isTypeSupported('video/webm')) mime = 'video/webm';
+  }
+  const opts = mime ? { mimeType: mime, videoBitsPerSecond: 550000 } : { videoBitsPerSecond: 550000 };
   try {
     camState.recorder = new MediaRecorder(camState.stream, opts);
   } catch (e) {
     camState.recorder = new MediaRecorder(camState.stream);
   }
+  const realMime = camState.recorder.mimeType || mime || 'video/mp4';
+  const ext = realMime.indexOf('mp4') !== -1 ? 'mp4' : 'webm';
   camState.recorder.ondataavailable = function(ev) {
     if (ev.data && ev.data.size > 0) camState.chunks.push(ev.data);
   };
   camState.recorder.onstop = async function() {
-    const blob = new Blob(camState.chunks, { type: camState.recorder.mimeType || 'video/webm' });
+    const blob = new Blob(camState.chunks, { type: realMime });
     closeWhisperCam();
-    if (blob.size > 2200000) return toast('⚠️ Видео слишком длинное (макс. 2 МБ)');
+    if (blob.size > 2000000) return toast('⚠️ Видео слишком длинное (макс. 2 МБ)');
     const reader = new FileReader();
     reader.onload = async function() {
-      await sendWhisperMediaPayload({ kind: 'vid', name: 'video.webm', mime: blob.type, data: reader.result });
+      await sendWhisperMediaPayload({ kind: 'vid', name: 'video.' + ext, mime: realMime, data: reader.result });
     };
     reader.readAsDataURL(blob);
   };
@@ -2009,52 +2059,88 @@ async function handleWhisperFileSelect(inp) {
 
 async function sendWhisperMediaPayload(mediaObj) {
   try {
-    const packed = '__AEGIS_MEDIA__' + JSON.stringify(mediaObj);
-    const enc = await encryptWhisperText(packed);
-    sendWhisperPacket({ t: 'msg', iv: enc.iv, ct: enc.ct });
-    renderWhisperMediaBubble(mediaObj, true);
-    haptic();
+    toast('⏳ Шифрование и отправка...');
+    const rawBytes = new TextEncoder().encode(JSON.stringify(mediaObj));
+    const enc = await encryptWhisperBinary(rawBytes.buffer, 3200000);
+    sendWhisperPacket({ t: 'media', iv: enc.iv, ct: enc.ct, ttl: wState.ttlSec });
+    renderWhisperMediaBubble(mediaObj, true, wState.ttlSec);
+    haptic('ok');
   } catch (e) {
-    toast('🚫 Ошибка шифрования файла');
+    if (e && e.message === 'FILE_TOO_LARGE') {
+      toast('⚠️ Файл слишком большой после шифрования (макс. 2 МБ)');
+    } else {
+      toast('🚫 Ошибка шифрования файла');
+    }
   }
 }
 
-function renderWhisperMediaBubble(mediaObj, isMine) {
+function renderWhisperMediaBubble(mediaObj, isMine, ttl) {
   const feed = document.getElementById('whisperFeed');
   if (!feed || !mediaObj || !mediaObj.data) return;
+  const dataStr = String(mediaObj.data);
+  if (dataStr.indexOf('data:') !== 0) return;
+
   const wrap = document.createElement('div');
-  wrap.className = 'msg ' + (isMine ? 'mine' : 'theirs');
-  wrap.style.maxWidth = '84%';
+  wrap.className = 'bubble ' + (isMine ? 'bubble-out' : 'bubble-in');
+  wrap.style.padding = '6px';
+
   if (mediaObj.kind === 'img') {
     const im = document.createElement('img');
-    im.src = mediaObj.data;
+    im.src = dataStr;
     im.style.cssText = 'max-width:100%;max-height:260px;border-radius:10px;display:block;cursor:pointer;';
-    im.onclick = function() { const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.95);display:flex;align-items:center;justify-content:center;padding:12px;'; ov.innerHTML = '<img src="' + mediaObj.data + '" style="max-width:100%;max-height:92vh;border-radius:12px;object-fit:contain;"><button type="button" style="position:fixed;top:16px;right:16px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,0.3);background:rgba(15,23,42,0.85);color:#fff;font-size:18px;font-weight:800;">✕</button>'; ov.onclick = function() { ov.remove(); }; document.body.appendChild(ov); };
+    im.onclick = function() {
+      const ov = document.createElement('div');
+      ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.95);display:flex;align-items:center;justify-content:center;padding:12px;';
+      const fullImg = document.createElement('img');
+      fullImg.src = dataStr;
+      fullImg.style.cssText = 'max-width:100%;max-height:92vh;border-radius:12px;object-fit:contain;';
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.textContent = '✕';
+      closeBtn.style.cssText = 'position:fixed;top:16px;right:16px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,0.3);background:rgba(15,23,42,0.85);color:#fff;font-size:18px;font-weight:800;cursor:pointer;';
+      ov.appendChild(fullImg);
+      ov.appendChild(closeBtn);
+      ov.onclick = function() { ov.remove(); };
+      document.body.appendChild(ov);
+    };
     wrap.appendChild(im);
   } else if (mediaObj.kind === 'vid') {
     const vd = document.createElement('video');
-    vd.src = mediaObj.data;
+    vd.src = dataStr;
     vd.controls = true;
     vd.playsInline = true;
+    vd.setAttribute('playsinline', '');
     vd.style.cssText = 'max-width:100%;max-height:260px;border-radius:10px;display:block;background:#000;';
     wrap.appendChild(vd);
   } else if (mediaObj.kind === 'aud') {
     const au = document.createElement('audio');
-    au.src = mediaObj.data;
+    au.src = dataStr;
     au.controls = true;
     au.style.cssText = 'width:220px;max-width:100%;display:block;';
     wrap.appendChild(au);
   } else {
     const a = document.createElement('a');
-    a.href = mediaObj.data;
+    a.href = dataStr;
     a.download = mediaObj.name || 'file';
     a.textContent = '📄 ' + (mediaObj.name || 'Документ') + ' (скачать)';
-    a.style.cssText = 'color:var(--cyan);font-weight:700;text-decoration:none;font-size:13px;display:block;';
+    a.style.cssText = 'color:#fff;font-weight:700;text-decoration:underline;font-size:13px;display:block;padding:4px 6px;';
     wrap.appendChild(a);
   }
+
   feed.appendChild(wrap);
   feed.scrollTop = feed.scrollHeight;
-  if (typeof scheduleWhisperAutoBurn === 'function') scheduleWhisperAutoBurn(wrap);
+
+  const sec = Number(ttl) || 0;
+  if (sec > 0) {
+    setTimeout(function() {
+      if (wrap.parentNode) {
+        wrap.innerHTML = '';
+        wrap.textContent = '💨 Медиафайл истёк и удалён';
+        wrap.style.opacity = '0.45';
+        setTimeout(function() { if (wrap.parentNode) wrap.remove(); }, 1800);
+      }
+    }, sec * 1000);
+  }
 }
 
 (function bindPerimeterGuard() {
