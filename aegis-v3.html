@@ -1765,16 +1765,21 @@ async function decryptWhisperVoice(ivB64, ctB64) {
       chunksCopy.forEach(function(c) { c.fill(0); });
       return toast('⚠️ Удерживайте кнопку 🎤 дольше 1 сек');
     }
-    let wavBuf = null;
+        let wavBuf = null;
     try {
       wavBuf = encodeWav16k(chunksCopy, samplesCount, sampleRate);
       chunksCopy.forEach(function(c) { c.fill(0); });
-      const enc = await encryptWhisperVoice(wavBuf);
+      if (wavBuf.byteLength > 580000) {
+        wavBuf = wavBuf.slice(0, 580000);
+        new DataView(wavBuf).setUint32(4, wavBuf.byteLength - 8, true);
+        new DataView(wavBuf).setUint32(40, wavBuf.byteLength - 44, true);
+      }
+      const enc = await encryptWhisperBinary(wavBuf, 600000);
       sendWhisperPacket({ t: 'voice', iv: enc.iv, ct: enc.ct, dur: durSec });
       addWhisperVoiceBubble('out', '🎤 Голосовое (' + durSec + ' с) отправлено', wState.ttlSec);
       haptic('ok');
     } catch (e) {
-      toast('⚠️ Ошибка шифрования голосового');
+      toast('⚠️ Ошибка ГС: ' + (e && e.message ? e.message : 'сбой'));
     } finally {
       if (wavBuf) { try { new Uint8Array(wavBuf).fill(0); } catch (e) {} wavBuf = null; }
     }
@@ -2018,16 +2023,86 @@ function compressImageFile(file) {
     const url = URL.createObjectURL(file);
     img.onload = function() {
       URL.revokeObjectURL(url);
-      const scale = Math.min(1, 640 / Math.max(img.width, img.height));
-      const cv = document.createElement('canvas');
-      cv.width = Math.round(img.width * scale);
-      cv.height = Math.round(img.height * scale);
-      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-      resolve(cv.toDataURL('image/jpeg', 0.62));
+      let maxSide = 960;
+      let q = 0.72;
+      let res = '';
+      for (let step = 0; step < 5; step++) {
+        const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+        const cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round((img.width || 1) * scale));
+        cv.height = Math.max(1, Math.round((img.height || 1) * scale));
+        const ctx = cv.getContext('2d');
+        ctx.drawImage(img, 0, 0, cv.width, cv.height);
+        res = cv.toDataURL('image/jpeg', q);
+        if (res.length <= 450000) break;
+        maxSide = Math.round(maxSide * 0.75);
+        q = Math.max(0.35, q - 0.12);
+      }
+      resolve(res || null);
     };
-    img.onerror = function() { URL.revokeObjectURL(url); resolve(null); };
+    img.onerror = function() {
+      URL.revokeObjectURL(url);
+      resolve(null);
+    };
     img.src = url;
   });
+}
+
+async function compressAudioFile(file) {
+  try {
+    toast('⏳ Сжатие аудиофайла...');
+    const arrBuf = await file.arrayBuffer();
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
+    const decoded = await ctx.decodeAudioData(arrBuf);
+    try { await ctx.close(); } catch (e) {}
+
+    const targetRate = 16000;
+    const maxSec = 45;
+    const dur = Math.min(decoded.duration, maxSec);
+    const outLen = Math.max(1, Math.floor(dur * targetRate));
+    const ratio = decoded.sampleRate / targetRate;
+    const ch0 = decoded.getChannelData(0);
+    const ch1 = decoded.numberOfChannels > 1 ? decoded.getChannelData(1) : null;
+
+    const wavBuf = new ArrayBuffer(44 + outLen * 2);
+    const view = new DataView(wavBuf);
+    function wrStr(off, s) {
+      for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+    }
+    wrStr(0, 'RIFF');
+    view.setUint32(4, 36 + outLen * 2, true);
+    wrStr(8, 'WAVE');
+    wrStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, targetRate, true);
+    view.setUint32(28, targetRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    wrStr(36, 'data');
+    view.setUint32(40, outLen * 2, true);
+
+    let off = 44;
+    for (let i = 0; i < outLen; i++) {
+      const idx = Math.min(ch0.length - 1, Math.floor(i * ratio));
+      const s = ch1 ? (ch0[idx] + ch1[idx]) * 0.5 : ch0[idx];
+      const clamped = Math.max(-1, Math.min(1, s));
+      view.setInt16(off, clamped < 0 ? clamped * 0x8000 : clamped * 0x7FFF, true);
+      off += 2;
+    }
+
+    const blob = new Blob([wavBuf], { type: 'audio/wav' });
+    return await new Promise(function(resolve) {
+      const r = new FileReader();
+      r.onload = function() { resolve(r.result); };
+      r.onerror = function() { resolve(null); };
+      r.readAsDataURL(blob);
+    });
+  } catch (e) {
+    return null;
+  }
 }
 
 async function handleWhisperFileSelect(inp) {
@@ -2039,19 +2114,35 @@ async function handleWhisperFileSelect(inp) {
   }
   try {
     const fType = String(file.type || '').toLowerCase();
-    const isImg = fType.indexOf('image/') === 0;
-    const isVid = fType.indexOf('video/') === 0;
-    const isAud = fType.indexOf('audio/') === 0;
+    const fName = String(file.name || '').toLowerCase();
+    const isImg = fType.indexOf('image/') === 0 || /\.(jpg|jpeg|png|webp|gif|bmp|heic|heif)$/i.test(fName);
+    const isVid = fType.indexOf('video/') === 0 || /\.(mp4|mov|webm|m4v|avi)$/i.test(fName);
+    const isAud = fType.indexOf('audio/') === 0 || /\.(mp3|wav|ogg|m4a|aac|flac|opus)$/i.test(fName);
+
     if (isImg) {
       const compressed = await compressImageFile(file);
       if (compressed) {
         await sendWhisperMediaPayload({ kind: 'img', name: file.name || 'image.jpg', mime: 'image/jpeg', data: compressed });
         return;
       }
+      if (file.size > 2000000) {
+        return toast('⚠️ Формат фото не поддерживается браузером для сжатия');
+      }
     }
+
+    if (isAud && file.size > 1800000) {
+      const compressedAud = await compressAudioFile(file);
+      if (compressedAud) {
+        await sendWhisperMediaPayload({ kind: 'aud', name: (file.name || 'audio') + '.wav', mime: 'audio/wav', data: compressedAud });
+        return;
+      }
+      return toast('⚠️ Не удалось сжать аудиофайл');
+    }
+
     if (file.size > 2000000) {
-      return toast('⚠️ Макс. размер файла в E2EE RAM — 2 МБ');
+      return toast('⚠️ Макс. размер файла/видео в E2EE RAM — 2 МБ');
     }
+
     const reader = new FileReader();
     reader.onload = async function() {
       const kind = isVid ? 'vid' : (isAud ? 'aud' : 'doc');
